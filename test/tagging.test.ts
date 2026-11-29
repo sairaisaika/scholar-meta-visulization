@@ -410,3 +410,25 @@ describe('⑧ 结论用到统计上', () => {
     expect(await broken.getTagCounts('adhd')).toEqual({ ok: false, error: 'unavailable' })
   })
 })
+
+describe('0.6.6：词表匹配不认被否定的命中', () => {
+  const t = createVocabularyTagger({ entries: [{ tag: 'Pharmacotherapy', aliases: ['pharmacological treatment', 'medication'] }, { tag: 'Stimulants', aliases: ['stimulant'] }, { tag: 'ADHD' }] })
+  const tags = async (doc: Partial<Parameters<typeof t.tag>[0]>) => ((await t.tag({ work_id: "w", title: "", ...doc })) ?? []).map((s) => s.tag)
+  it('前一个词是 non / not / no / without，或后一个词是 naive / naïve：不算', async () => {
+    expect(await tags({ title: 'Non-pharmacological treatment of ADHD' })).toEqual(['ADHD'])
+    expect(await tags({ title: 'Stimulant-naive children with ADHD' })).toEqual(['ADHD'])
+    expect(await tags({ title: 'Stimulant-naïve adults' })).toEqual([])
+    expect(await tags({ title: 'Outcomes without medication' })).toEqual([])
+  })
+  it('「with and / or without X」不算否定；free 不当否定（gluten-free diet 讲的正是饮食）', async () => {
+    expect(await tags({ title: 'Children with and without ADHD' })).toEqual(['ADHD'])
+    expect(await tags({ title: 'Exercise with or without stimulant medication' })).toEqual(['Pharmacotherapy', 'Stimulants'])
+    const diet = createVocabularyTagger({ entries: [{ tag: 'Gluten' }, { tag: 'Relapse' }] })
+    expect(((await diet.tag({ work_id: 'w', title: 'Gluten-free diet and relapse-free survival' })) ?? []).map((s) => s.tag)).toEqual(['Gluten', 'Relapse'])
+  })
+  it('同一段里还有一处没被否定的命中，照常算；更远的否定不认', async () => {
+    expect(await tags({ title: 'Non-pharmacological treatment versus pharmacological treatment' })).toEqual(['Pharmacotherapy'])
+    expect(await tags({ title: 'Children not treated with any medication' })).toEqual(['Pharmacotherapy'])
+    expect(await tags({ keywords: ['stimulant'] })).toEqual(['Stimulants'])
+  })
+})

@@ -28,7 +28,7 @@
  * 契约版本：本文件最近一次变化随的那个包版本。接入方拷贝本文件时据此核对（CHANGELOG 里必须有这一版的一节，
  * 破坏性改动写在那一节的「破坏性」下）。改本文件时把它改成将要发布的版本号（见 CONTRIBUTING.md 第三节）。
  */
-export const EVIDENCE_CONTRACT_VERSION = '0.6.4'
+export const EVIDENCE_CONTRACT_VERSION = '0.6.6'
 
 /** 文献来源。站内文章与站外文献在本层**同形**——这正是「加一个源 = 加一行」的前提。`onsite` = 宿主自己的文章（任何站点）。 */
 export type EvidenceSourceId =
@@ -1115,6 +1115,11 @@ export interface EvidenceConcept {
   broader: string[]
   /** 可核对的外部 id（如 `mesh` → `D003863`）；不导入整部词表 */
   mappings?: Record<string, string>
+  /**
+   * 0.6.6：只用来归类的概念（如「产前暴露」「药物治疗」）。研究框架对齐时，两边都写了它只算对到同一个上位、不算一样——
+   * 与「词表里还有下位的概念」同样对待；研究对象这一组不受影响（它是限定条件，同一个概念就是一样）。缺省视为否。
+   */
+  grouping?: boolean
   /** 结局概念的缺省数据类型与方向——只作表单默认值，行上仍要人确认 */
   default_kind?: 'continuous' | 'binary' | 'ordinal' | 'rate' | 'survival' | 'correlation' | 'qualitative' | 'composite' | 'metadata' | null
   default_higher_is_better?: boolean | null

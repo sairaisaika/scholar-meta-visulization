@@ -8,7 +8,7 @@
  * 研究框架不带数字，永不参与数值合并；森林图仍只来自核对过的结果行（`buildSynthesisTable` 的闸不变）。
  *
  * 对齐规则：
- *   · 一个值对另一个值：同一个**具体**概念（词表里没有更下位的概念）⇒ exact；同一个泛概念（如「药物治疗」，词表里还有下位）、
+ *   · 一个值对另一个值：同一个**具体**概念（词表里没有更下位的概念，也没标 `grouping`）⇒ exact；同一个泛概念（如「药物治疗」，词表里还有下位）、
  *     或沿 `broader` 往上（各自最多 3 级）有共同的上位 ⇒ broader；否则 none。没解析到概念的标签只能按标签键 exact。
  *     泛概念不算 exact：一篇锻炼研究顺带被打了「药物治疗」，不等于它和一篇药物综述研究的是同一个干预。研究对象不用这条（见下）。
  *   · 一个槽：任一边没有值 ⇒ unknown（不算对上也不算对不上）；双方至少有一对 exact ⇒ exact；至少一对 broader ⇒ broader；否则 none。
@@ -72,7 +72,7 @@ export interface StudyFrameOptions {
 interface ConceptIndex { sig: string; byKey: Map<string, EvidenceConcept>; byId: Map<string, EvidenceConcept>; lineage: Map<string, Set<string>>; generic: Set<string> }
 const indexCache = new WeakMap<readonly EvidenceConcept[], ConceptIndex>()
 /** 词表的签名：调用方改了数组（加、删、换概念）就重建索引 */
-const signature = (concepts: readonly EvidenceConcept[]) => `${concepts.length}\u0000${concepts.map((c) => `${c?.id}|${c?.status}|${(c?.broader ?? []).join(',')}|${(c?.aliases ?? []).length}`).join('\u0001')}`
+const signature = (concepts: readonly EvidenceConcept[]) => `${concepts.length}\u0000${concepts.map((c) => `${c?.id}|${c?.status}|${(c?.broader ?? []).join(',')}|${(c?.aliases ?? []).length}|${c?.grouping === true ? 1 : 0}`).join('\u0001')}`
 
 function indexConcepts(concepts: readonly EvidenceConcept[]): ConceptIndex {
   const sig = signature(concepts)
@@ -89,9 +89,9 @@ function indexConcepts(concepts: readonly EvidenceConcept[]): ConceptIndex {
       if (k && !byKey.has(k)) byKey.set(k, c)
     }
   }
-  // 泛概念：词表里有别的 active 概念把它当上位
+  // 泛概念：词表里有别的 active 概念把它当上位，或者词表把它标成只用来归类（0.6.6）
   const generic = new Set<string>()
-  for (const c of byId.values()) for (const b of c.broader ?? []) generic.add(b)
+  for (const c of byId.values()) { for (const b of c.broader ?? []) generic.add(b); if (c.grouping === true) generic.add(c.id) }
   const out = { sig, byKey, byId, lineage: new Map<string, Set<string>>(), generic }
   indexCache.set(concepts, out)
   return out

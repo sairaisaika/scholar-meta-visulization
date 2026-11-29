@@ -228,7 +228,32 @@ function matchForm(raw: unknown): string {
 }
 
 /**
+ * 否定（0.6.6）：拉丁词条命中处紧挨着的前一个词是 non / not / no / without，或后一个词是 naive / naïve，
+ * 这一处不算命中（「non-pharmacological treatment」不是药物治疗，「stimulant-naive」也不是用过兴奋剂）。
+ * 例外：「with and without X」「with or without X」里的 without 不算否定（「children with and without ADHD」讲的正是 ADHD）。
+ * 「free」不当否定：「gluten-free diet」「relapse-free survival」里它说的正是主题；代价是「medication-free」仍会打出药物标签。
+ * 同一段正文里只要还有一处没被否定的命中，就照常算。只看紧挨着的一个词：更远的否定（「not treated with any medication」）不认，宁可漏也不猜。
+ * 已知局限：标点在匹配前折成空格，否定会跨过句号或括号（「… ADHD. No …」不受影响，但「X. Non-…」这类少见情形会误判）；中日韩词条不处理否定。
+ */
+const NEGATION_BEFORE = new Set(['non', 'not', 'no', 'without'])
+const NEGATION_AFTER = new Set(['naive', 'naïve'])
+function findAffirmed(padded: string, pattern: string): boolean {
+  if (!hasLatin(pattern)) return padded.includes(pattern)
+  const needle = ` ${pattern} `
+  for (let at = padded.indexOf(needle); at >= 0; at = padded.indexOf(needle, at + 1)) {
+    const words = padded.slice(0, at).trimEnd().split(' ')
+    const before = words[words.length - 1] ?? ''
+    const after = padded.slice(at + needle.length).trimStart().split(' ')[0] ?? ''
+    // 「with and without X」「with or without X」：X 正是讲的东西
+    const withOrWithout = before === 'without' && words[words.length - 3] === 'with' && (words[words.length - 2] === 'and' || words[words.length - 2] === 'or')
+    if ((!NEGATION_BEFORE.has(before) || withOrWithout) && !NEGATION_AFTER.has(after)) return true
+  }
+  return false
+}
+
+/**
  * 词表匹配：在关键词 / 外部主题 / 标题 / 摘要里找整词（拉丁文按词边界，中日韩按子串），置信度按命中的字段定。
+ * 被否定的命中不算（见 `findAffirmed`）。
  * 正文与词条（标签与别名）过同一个匹配用归一（`matchForm`）：正文不受标签长度上限限制，`/` 与标点一样当分隔。
  * 输出的 `tag` 是词条原文，标签键仍由 `runTagger` 按 `normalizeTag` 归一。
  */
@@ -238,7 +263,7 @@ export function createVocabularyTagger(input: { entries: readonly VocabularyEntr
     .filter((e) => e.patterns.length > 0)
   // 正文两头各垫一个空格：拉丁词条按 ` 词 ` 找（词边界），中日韩词条按子串找
   const pad = (raw: unknown) => { const t = matchForm(raw); return t ? ` ${t} ` : '' }
-  const find = (padded: string, pattern: string) => padded.includes(hasLatin(pattern) ? ` ${pattern} ` : pattern)
+  const find = findAffirmed
   return {
     id: input.id ?? 'vocabulary',
     version: input.version ?? '1',

@@ -58,6 +58,10 @@ const run = await runTagger(myModel, { work_id: 'openalex:W2741809807', title, a
 
 **参考实现** `createVocabularyTagger`：按词表（含人维护的别名）在关键词、外部主题、标题、摘要里找整词（拉丁文按词边界，中日韩按子串）。透明、可复现，适合当基线或冷启动。
 
+否定（0.6.6 起）：命中处紧挨着的前一个词是 non / not / no / without（「with and / or without X」除外），或后一个词是 naive / naïve，这一处不算命中（「non-pharmacological treatment」不是药物治疗）；同一段里还有没被否定的命中就照常算，更远的否定不认。「free」不当否定。
+
+写词条时注意：匹配前一律小写，全大写的缩写别名会撞上普通词（如一氧化氮的「NO」会命中「No difference between …」）。
+
 匹配规则（0.6.3 起）：正文与词条（标签与别名）过同一个「匹配用归一」，它与标签键的归一（`normalizeTag`）是两回事——
 
 - 折叠规则与标签键相同：全角转半角、小写、连字符 / 下划线 / 空白折成一个空格；

@@ -237,3 +237,12 @@ describe('研究框架：真实数据暴露的两条', () => {
     expect([nb.neighbors[0]!.ring, nb.counts.core]).toEqual(['near', 0])
   })
 })
+
+describe('0.6.6：只用来归类的概念', () => {
+  it('两边都写了标成 grouping 的概念只算同一个上位，进不了核心', () => {
+    const withGrouping = [...CONCEPTS, { ...concept('c:intervention/prenatal-exposure', 'intervention', 'Prenatal exposure'), grouping: true }]
+    const f = (id: string) => studyFrameOf({ work_id: id, tags: ['Children', 'Prenatal exposure', 'ADHD symptoms'].map((label) => ({ label, source: 'model' as const })) }, withGrouping)
+    const nb = alignStudyFrames(f('a'), [f('b')], withGrouping)
+    expect([nb.neighbors[0]!.slots.find((s) => s.slot === 'intervention')!.match, nb.neighbors[0]!.ring]).toEqual(['broader', 'near'])
+  })
+})

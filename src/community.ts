@@ -555,6 +555,7 @@ function readExtras(
       id: c.id, facet: c.facet as EvidenceFacetId, label: Object.fromEntries(Object.entries(c.label).filter(([, v]) => text(v))) as Record<string, string>,
       aliases: Array.isArray(c.aliases) ? c.aliases.filter(text) : [], broader: Array.isArray(c.broader) ? c.broader.filter(text) : [],
       ...(isRecord(c.mappings) ? { mappings: Object.fromEntries(Object.entries(c.mappings).filter(([, v]) => text(v))) as Record<string, string> } : {}),
+      ...(c.grouping === true ? { grouping: true } : {}),
       default_kind: text(c.default_kind) ? (c.default_kind as NonNullable<EvidenceConcept['default_kind']>) : null,
       default_higher_is_better: typeof c.default_higher_is_better === 'boolean' ? c.default_higher_is_better : null,
       status: c.status === 'deprecated' || c.status === 'orphan' ? c.status : 'active', replaced_by: text(c.replaced_by) ? c.replaced_by : null,

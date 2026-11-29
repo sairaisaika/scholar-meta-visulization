@@ -3,6 +3,21 @@
 版本号遵循 semver 的 0.x 约定：0.x 期间，**次版本号**变化可能带破坏性改动，这里逐条写明。
 契约（`src/types.ts`）默认只做加法；破坏性改动只在这里登记过的地方发生。
 
+## 0.6.6（2026-11-29）
+
+契约（`src/types.ts`）只做加法，`EVIDENCE_CONTRACT_VERSION` 改为 0.6.6。两件事：**词表打标签器不认被否定的命中**（行为变化）与**概念可以标成「只用来归类」**（契约加法）。
+
+### 行为变化
+- `createVocabularyTagger`：拉丁词条命中处紧挨着的前一个词是 non / not / no / without，或后一个词是 naive / naïve，这一处不算命中——「non-pharmacological treatment」不再打出「药物治疗」，「stimulant-naive」也不再打出药物标签。「with and without X」「with or without X」里的 without 不算否定；「free」不当否定（「gluten-free diet」「relapse-free survival」讲的正是这个主题），代价是「medication-free」仍会打出药物标签。同一段正文里还有一处没被否定的命中就照常算；更远的否定（「not treated with any medication」）不认。标点在匹配前折成空格，否定可能跨过句号或括号（少见）。中日韩词条不处理否定。
+  在一个 2623 篇的真实语料上，70 篇的建议因此变了：65 篇不再被标「药物治疗」（非药物干预、认知行为治疗、体育锻炼、正念、神经反馈等）、4 篇不再被标「兴奋剂」、1 篇不再被标「随机对照试验」（原文是 non-randomized）；没有新打出的标签。
+  按版本区分新旧结论的宿主，升级时把打标签器的 `version` 一起换。
+
+### 新增（契约，只做加法）
+- `EvidenceConcept.grouping?`：只用来归类的概念（如「产前暴露」）。研究框架对齐时，两边都写了它只算对到同一个上位、不算一样，与「词表里还有下位的概念」同样对待；研究对象这一组不受影响。`readCommunityExport` 读概念时保留这个字段。
+
+### 公开接口
+- 没有新增或删除的导出。
+
 ## 0.6.5（2026-11-28）
 
 契约（`src/types.ts`）没变，`EVIDENCE_CONTRACT_VERSION` 仍是 0.6.4。一件事：**研究框架的对齐规则收紧**（行为变化，只影响 0.6.4 新加的 `alignStudyFrames`）。
