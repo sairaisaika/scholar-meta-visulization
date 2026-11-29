@@ -76,8 +76,9 @@ describe('研究框架：三圈对齐', () => {
   const slot = (id: string, s: string) => nb.neighbors.find((x) => x.work_id === id)!.slots.find((x) => x.slot === s)!
 
   it('同药同人群同结局 ⇒ 核心；同类药、或结局不知道 ⇒ 相近；干预不同或人群不同 ⇒ 相关；无关的不出现', () => {
-    expect([ring('doi:a'), ring('doi:a2'), ring('doi:s'), ring('doi:b'), ring('doi:c'), ring('doi:e'), ring('doi:d')]).toEqual(['core', 'core', 'near', 'near', 'related', 'related', null])
-    expect(nb.counts).toEqual({ core: 2, near: 2, related: 2 })
+    // 种子是综述：同药同人群同结局的试验因设计不同档进相近（0.6.7），不进核心
+    expect([ring('doi:a'), ring('doi:a2'), ring('doi:s'), ring('doi:b'), ring('doi:c'), ring('doi:e'), ring('doi:d')]).toEqual(['near', 'near', 'near', 'near', 'related', 'related', null])
+    expect(nb.counts).toEqual({ core: 0, near: 4, related: 2 })
   })
 
   it('逐槽说明对到哪一级：同类药对到「兴奋剂」；种子没写对照 ⇒ 不知道；成人试验的研究对象只对上 ADHD', () => {
@@ -109,7 +110,7 @@ describe('研究框架：三圈对齐', () => {
 
   it('limit 截断要报出来；没有词表时如实提示', () => {
     const cut = alignStudyFrames(SEED, POOL, CONCEPTS, { limit: 2, maxShare: 1, minSharedTags: 1 })
-    expect([cut.neighbors.length, cut.truncated, cut.counts.core]).toEqual([2, 4, 2])
+    expect([cut.neighbors.length, cut.truncated, cut.counts.near]).toEqual([2, 4, 4])
     const none = alignStudyFrames(frame('x', ['ADHD']), POOL, [])
     expect(none.caveats).toEqual(expect.arrayContaining(['no_concepts', 'few_slots']))
   })
@@ -122,7 +123,7 @@ describe('研究框架：视图', () => {
     expect(v.groups.map((g) => [g.title, g.chips.map((c) => c.label)])).toEqual([['研究对象', ['ADHD', 'Children']], ['干预 / 暴露', ['Methylphenidate', 'Atomoxetine']], ['对照', []], ['结局', ['ADHD symptoms']]])
     expect(v.groups[1]!.chips[0]!.source_text).toBe('模型建议 · 不计票')
     expect(v.design_text).toBe('研究设计：综述 / meta 分析')
-    expect(v.counts_text).toBe('核心 2 篇 · 相近 2 篇 · 相关 2 篇')
+    expect(v.counts_text).toBe('核心 0 篇 · 相近 4 篇 · 相关 2 篇')
     const b = v.rings[1]!.items.find((i) => i.work_id === 'doi:b')!
     expect([v.rings[1]!.label, b.slot_texts[1], b.unknown_text]).toEqual(['相近', '干预 / 暴露：同一个上位（Pharmacotherapy、Stimulants）', '有一边不知道：对照'])
     expect(v.queue_text).toContain('1 篇原始研究还没有抽出数字')
@@ -132,7 +133,7 @@ describe('研究框架：视图', () => {
     const zhConcepts = CONCEPTS.map((c) => (c.id === 'c:intervention/methylphenidate' ? { ...c, label: { en: 'Methylphenidate', zh: '哌甲酯' } } : c))
     const v = presentFrameNeighborhood(alignStudyFrames(SEED, POOL, zhConcepts, { maxShare: 1, minSharedTags: 1 }), { locale: 'zh' })
     expect(v.map.interventions).toEqual(['Amphetamine', '哌甲酯'])
-    expect(v.rings[0]!.items.find((i) => i.work_id === 'doi:a')!.slot_texts).toContain('干预 / 暴露：一样（哌甲酯）')
+    expect(v.rings[1]!.items.find((i) => i.work_id === 'doi:a')!.slot_texts).toContain('干预 / 暴露：一样（哌甲酯）')
   })
   it('英文：没有中文标点', () => {
     const v = presentFrameNeighborhood(nb, { locale: 'en' })
@@ -244,5 +245,26 @@ describe('0.6.6：只用来归类的概念', () => {
     const f = (id: string) => studyFrameOf({ work_id: id, tags: ['Children', 'Prenatal exposure', 'ADHD symptoms'].map((label) => ({ label, source: 'model' as const })) }, withGrouping)
     const nb = alignStudyFrames(f('a'), [f('b')], withGrouping)
     expect([nb.neighbors[0]!.slots.find((s) => s.slot === 'intervention')!.match, nb.neighbors[0]!.ring]).toEqual(['broader', 'near'])
+  })
+})
+
+describe('0.6.7：核心圈要求设计同档', () => {
+  const f = (id: string, tags: string[], extra: Partial<Parameters<typeof studyFrameOf>[0]> = {}) => frame(id, ['Children', 'Methylphenidate', 'ADHD symptoms', ...tags], extra)
+  it('试验对试验 ⇒ 核心；试验对综述 ⇒ 相近；设计不知道 ⇒ 不拦', () => {
+    const nb = alignStudyFrames(f('t', ['Randomized controlled trial']), [f('t2', ['Randomized controlled trial']), f('c', ['Cohort study']), f('r', ['Systematic review']), f('u', [])], CONCEPTS)
+    const ring = (id: string) => nb.neighbors.find((x) => x.work_id === id)!.ring
+    expect([ring('t2'), ring('c'), ring('r'), ring('u')]).toEqual(['core', 'core', 'near', 'core'])
+  })
+  it('种子是综述：内容上做同一件事的试验在相近圈，但照样进缺数字的队列', () => {
+    const nb = alignStudyFrames(f('r', ['Systematic review']), [f('t', ['Randomized controlled trial']), f('t2', ['Randomized controlled trial'], { rows: 2 })], CONCEPTS)
+    expect([nb.counts.core, nb.counts.near, nb.queue]).toEqual([0, 2, ['t']])
+  })
+})
+
+describe('0.6.7：标题明说是综述 / meta 分析的算二次研究', () => {
+  const p = (title: string) => studyFrameOf({ work_id: 'w', title, tags: [] }, CONCEPTS).primary
+  it('综述、meta 分析、伞形 / 范围综述 ⇒ 不是原始研究；病历回顾与普通试验 ⇒ 看不出', () => {
+    expect(['Exercise for ADHD: a systematic review and meta-analysis', 'A meta analysis of neurofeedback', 'Umbrella review of ADHD treatments', 'A review of the efficacy of atomoxetine', 'Review of reviews on stimulants', 'Scoping review: digital therapeutics'].map(p)).toEqual([false, false, false, false, false, false])
+    expect(['A retrospective chart review of stimulant use', 'Medical records review of ADHD diagnoses', 'A randomized trial of methylphenidate', 'Peer relationships in children with ADHD'].map(p)).toEqual([null, null, null, null])
   })
 })

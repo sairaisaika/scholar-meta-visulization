@@ -15,9 +15,10 @@
  *     「至少一对」而不是「全部」：一篇综述讲五种药，一项只试其中一种药的试验也该和它同组。
  *     研究对象例外：它的值是**限定条件**（病症、年龄段）。这一槽里只有「同一个概念」或「一个是另一个的上位」（ADHD 与成人 ADHD）算配上；
  *     同属一个上位的兄弟（儿童 / 成人）不算。两边各剩下配不上的值 ⇒ none——成人试验不能和儿童试验同组。
- *   · 设计槽只报告（同一设计 exact；同为原始研究或同为二次研究 broader；一边原始一边二次 none），不决定圈——
- *     读者打开一篇综述，正要看它讲的那些原始试验。能不能成为森林图的一行看 `primary`。
- *   · 圈：核心＝干预与结局都 exact、其余已知的内容槽也都 exact（同一个比较、量同一个结局——森林图的前提）；
+ *   · 设计槽：同一设计 exact；同为原始研究或同为二次研究 broader；一边原始一边二次 none。none 时进不了核心（0.6.7），
+ *     但内容上做同一件事的原始研究仍进「缺数字的队列」——读者打开一篇综述，正要看它讲的那些原始试验。
+ *   · 圈：核心＝干预与结局都 exact、其余已知的内容槽也都 exact（同一个比较、量同一个结局——森林图的前提），
+ *     而且设计同档（0.6.7：一边原始研究、一边综述 / meta 分析的进相近；设计「不知道」不算不同档）；
  *     相近＝已知的内容槽没有 none、至少 2 个、干预或结局至少对到上位；
  *     相关＝前两圈之外，共享至少 1 个主题并共享至少 `minSharedTags` 个标签，或至少一个内容槽 exact。
  *     池（含种子）至少 `minPoolForShare` 篇时，出现在超过 `maxShare` 比例作品上的主题与标签不算「共享」（人人都有的词没有信息）；
@@ -49,6 +50,11 @@ export const FRAME_DESIGN_TAGS: Readonly<Record<string, EvidenceStudyDesign>> = 
 }
 
 export const FRAME_DEFAULTS = { limit: 50, minSharedTags: 2, maxShare: 0.2, minPoolForShare: 20 } as const
+
+/** 标题里明说是二次研究的写法（0.6.7）：只用来判断「是不是原始研究」，不推具体设计 */
+const SECONDARY_TITLE = /\b(systematic(?:\s+literature)?\s+review|meta-?\s?analys[ie]s|meta-?\s?regression|umbrella\s+review|scoping\s+review|narrative\s+review|literature\s+review|review\s+of\s+(?:reviews|the\s+literature)|^(?:an?\s+)?(?:(?:updated|comprehensive|critical|systematic|brief|narrative)\s+)?review\b)/i
+/** 带「review」但其实是原始研究的写法：病历 / 记录回顾 */
+const PRIMARY_REVIEW_TITLE = /\b(chart|records?|medical\s+records?|case\s+notes?|file)\s+review\b/i
 
 /** 研究框架的输入：与平台无关的最小形状（社区导出的作品用 `studyFrameFromCommunity` 换成它） */
 export interface StudyFrameInput {
@@ -138,7 +144,8 @@ export function studyFrameOf(input: StudyFrameInput, concepts: readonly Evidence
     if (slot) slots[slot].push(value)
     else other.push(value)
   }
-  const isReview = /review/i.test(input.publication_type ?? '')
+  // 0.6.7：出版物形态是综述，或标题明说是综述 / meta 分析（病历回顾除外，那是原始研究），都算二次研究
+  const isReview = /review/i.test(input.publication_type ?? '') || SECONDARY_TITLE.test(input.title ?? '') && !PRIMARY_REVIEW_TITLE.test(input.title ?? '')
   let design: EvidenceStudyFrame['design'] = input.design ? { value: input.design, source: 'community' } : null
   // 出版物形态是综述时，模型从标签推出的原始研究设计不用（对照实验里一篇综述被标成横断面研究）
   if (!design && modelDesign && !(isReview && PRIMARY.has(modelDesign))) design = { value: modelDesign, source: 'model' }
@@ -239,6 +246,8 @@ export function alignStudyFrames(
   const seedTopics = new Set(seed.topic_ids)
 
   const neighbors: EvidenceFrameNeighbor[] = []
+  // 内容上做同一件事（干预与结局都一样、其余已知的组也一样）的作品：不论设计，都是「缺数字队列」的来源
+  const sameThing = new Set<string>()
   for (const f of others) {
     const slots: EvidenceFrameSlotAlignment[] = EVIDENCE_FRAME_SLOTS.map((slot) => {
       if (slot === 'design') return { slot, match: alignDesign(seed, f), via: [], seed: seed.design ? [seed.design.value] : [], other: f.design ? [f.design.value] : [] }
@@ -251,7 +260,11 @@ export function alignStudyFrames(
     const sharedTopics = f.topic_ids.filter((t) => seedTopics.has(t) && informative(`t\u0000${t}`)).sort()
     const sharedTags = [...new Set(allValues(f).map((v) => v.key))].filter((k) => seedKeys.has(k) && informative(`k\u0000${k}`)).sort()
     let ring: EvidenceFrameRing | null = null
-    if (at('intervention') === 'exact' && at('outcome') === 'exact' && known.every((s) => s.match === 'exact')) ring = 'core'
+    const same = at('intervention') === 'exact' && at('outcome') === 'exact' && known.every((s) => s.match === 'exact')
+    if (same) sameThing.add(f.work_id)
+    // 0.6.7：核心还要求设计同档——一边原始研究、一边综述 / meta 分析的进相近（设计「不知道」不算不同档）
+    if (same && slots.find((s) => s.slot === 'design')!.match !== 'none') ring = 'core'
+    else if (same) ring = 'near'
     else if (known.length >= 2 && known.every((s) => s.match !== 'none') && (at('intervention') !== 'unknown' || at('outcome') !== 'unknown')) ring = 'near'
     else if ((sharedTopics.length >= 1 && sharedTags.length >= minShared) || known.some((s) => s.match === 'exact')) ring = 'related'
     if (!ring) continue
@@ -279,7 +292,8 @@ export function alignStudyFrames(
 
   const queue = [
     ...(seed.primary === true && seed.rows === 0 ? [seed.work_id] : []),
-    ...neighbors.filter((x) => x.ring === 'core' && x.primary === true && x.rows === 0).map((x) => x.work_id),
+    // 内容上做同一件事的原始研究（种子是综述时它们在相近圈，照样是该去抽数字的）
+    ...neighbors.filter((x) => sameThing.has(x.work_id) && x.primary === true && x.rows === 0).map((x) => x.work_id),
   ]
   const caveats: EvidenceFrameCaveat[] = []
   if (concepts.length === 0) caveats.push('no_concepts')

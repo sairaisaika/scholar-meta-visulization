@@ -1513,7 +1513,7 @@ export interface EvidenceFrameNeighborhood {
   truncated: number
   /** 种子与核心、相近圈里的原始研究：干预 × 结局各有几篇（只数，不合并任何数字） */
   map: { interventions: EvidenceFrameTerm[]; outcomes: EvidenceFrameTerm[]; cells: number[][]; studies: number }
-  /** 核心圈里还没有结果行的原始研究（含种子自己）：下一步该去抽数字的 */
+  /** 内容上做同一件事（干预与结局都一样）、还没有结果行的原始研究（含种子自己）：下一步该去抽数字的。0.6.7 起不论它在核心还是相近圈（种子是综述时这些试验在相近圈） */
   queue: string[]
   caveats: EvidenceFrameCaveat[]
 }
