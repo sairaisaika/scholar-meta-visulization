@@ -54,6 +54,8 @@
 pnpm check        # tsc + 边界闸 + 私有词闸 + jest（含行为快照）+ 打包与产物闸 + 安装包闸 + 演示页（CI 在每次推送时跑同一条）
 ```
 
+本地开发目录是仓根的 `local/`（实验数据、演示、草稿、给自己看的笔记都放这里）：整个目录被 `.gitignore` 忽略，代理的记忆文档（`memory/`、`MEMORY.md`、`.claude/`）与私有项目文档（仓根的 `PROJECT*.md`、`PRODUCT*.md`、`ROADMAP*.md`、`NOTES*.md`、任何 `*.local.md`）同样被忽略；`scripts/check-local-files.sh`（在 `pnpm check` 里）查已跟踪与已暂存的路径，`git add -f` 进去的也会被拦。
+
 在本机仓根建 `.private-terms`（已 gitignore，每行一个不分大小写的正则），列上你自己接入的站点的私有词。
 私有词闸查会被提交的文件、未推送的提交信息、未推送提交里加进去的行（先加后删也算），分支名给警告。
 公开发布前再跑一次 `bash scripts/check-private-terms.sh --history`，审计全部历史与所有引用名。

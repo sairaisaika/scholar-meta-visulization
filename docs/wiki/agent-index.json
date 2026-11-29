@@ -2588,7 +2588,7 @@
           "role": "contract",
           "reason": "六视图的当前边界和行为定位",
           "line": 2,
-          "sha256": "23e67ee014358e54317edbfe62441bb703bbfd847ae13ca6acff62ce9e67ae82"
+          "sha256": "1499e6acfd2bcf7df2ccb0f1f9ae293f8d63f106237e7b02a327f3e3d385b81a"
         },
         {
           "id": "ports",
@@ -4460,6 +4460,190 @@
           "visibility": "public",
           "line": 1310,
           "sha256": "94f7deb11048b53ac6bd8956f24284f5ce3bc3d26d425b9b730be871fe63c897"
+        }
+      ]
+    },
+    {
+      "id": "study-frames",
+      "title": "研究框架：按角色分槽的多级标签，圈出同一件事的研究",
+      "kind": "plan",
+      "aliases": [
+        "研究框架",
+        "study frame",
+        "同议题",
+        "同议题文章",
+        "复合标签",
+        "多级标签",
+        "三圈对齐",
+        "逐槽对齐",
+        "证据地图 药 结局",
+        "抽取队列",
+        "主题树外圈"
+      ],
+      "sources": [
+        {
+          "id": "concept-shape",
+          "path": "src/types.ts",
+          "needle": "export interface EvidenceConcept",
+          "role": "contract",
+          "reason": "概念词表的形状；broader 是对齐用的上位关系"
+        },
+        {
+          "id": "topic-ref",
+          "path": "src/types.ts",
+          "needle": "export interface EvidenceTopicRef",
+          "role": "contract",
+          "reason": "外圈要在这里加可选的层级路径"
+        },
+        {
+          "id": "frame-key",
+          "path": "src/synthesis.ts",
+          "needle": "export function synthesisFrameKey",
+          "role": "contract",
+          "reason": "结果行的同框规则；论文层框架对齐不能比它宽"
+        },
+        {
+          "id": "chart-menu",
+          "path": "src/charts.ts",
+          "needle": "export function chartAvailabilityFor",
+          "role": "contract",
+          "reason": "每种图要什么形状；证据地图复用它"
+        }
+      ],
+      "docs": [
+        "docs/wiki/Study-frames.md",
+        "docs/wiki/Tagging-model.md",
+        "docs/wiki/Outcome-synthesis.md"
+      ],
+      "tests": [
+        "test/synthesis.test.ts",
+        "test/charts.test.ts"
+      ],
+      "checks": [
+        {
+          "command": "pnpm exec jest --runInBand test/synthesis.test.ts test/charts.test.ts",
+          "scope": "现有的同框与图种判据；框架对齐的测试在实现后加入"
+        }
+      ],
+      "boundary": "引擎提供框架的契约、逐槽对齐、三圈、地图与队列的纯函数和视图模型；概念词表、模型提议、旁路文件、投票与页面在平台仓。框架不带数字，永不参与数值合并。",
+      "interface": {
+        "inputs": [
+          "论文的框架（槽 → 概念 id，带出处层）、概念词表（带 broader）、出版物形态与研究设计、可选的主题层级与关键词"
+        ],
+        "outputs": [
+          "每篇的三圈邻居与逐槽对齐说明；干预 × 结局的原始研究计数；缺数字的队列"
+        ],
+        "errors": [
+          "概念 id 不在词表里 ⇒ 这一槽当作没有并报出来；上位关系有环 ⇒ 平台结构闸拦"
+        ],
+        "compatibility": "契约只做加法；现有结果行、同框与合成闸不变",
+        "failure_modes": {
+          "returned": [
+            "对齐结果里的空槽与未知概念"
+          ],
+          "thrown": [
+            "引擎函数不抛"
+          ],
+          "unsupported": [
+            "不给相似度分数；不从框架推数字；不替社区裁决"
+          ]
+        }
+      },
+      "impact": [
+        "tagging-model（论文层多一层框架）",
+        "community-annotation（模型提议的新断言与旁路文件）",
+        "synthesis（森林图的候选来自核心圈）"
+      ],
+      "unknowns": [
+        "社区对框架槽投票的表单与裁决规则（下一轮）",
+        "全量分母的趋势（下一轮）",
+        "概念词表要扩到多大才够用"
+      ],
+      "reviewed_at": "2026-11-28",
+      "evidence": {
+        "implementation": "planned",
+        "observations": []
+      },
+      "plan": {
+        "outcomes": [
+          "F1 引擎：框架契约、对齐、三圈、地图与队列、视图模型",
+          "F2 发版并让平台钉到新版本",
+          "F3 平台概念词表扩充与模型提议框架",
+          "F4 平台 frames 旁路文件与三圈，重放比对",
+          "F5 作品页显示框架、三圈、逐槽说明、地图与队列",
+          "F6 两仓本地开发目录被忽略并由闸拦",
+          "F7 对照实验重做并写回结束对照"
+        ],
+        "dependencies": [
+          "F3–F5 依赖 F2",
+          "F7 依赖 F5"
+        ],
+        "interfaces": [
+          "tagging-model",
+          "community-annotation",
+          "synthesis"
+        ],
+        "deliverables": [
+          "引擎：契约加法、函数、视图模型、测试、CHANGELOG、API 快照、发版",
+          "平台：词表、提议脚本、旁路文件、页面、浏览器测试",
+          "Wiki：本页与结束对照"
+        ],
+        "exit_evidence": [
+          "引擎 pnpm check 与发版 tag；平台 check / replay 运行号；site:test 用例；对照实验重做的逐行表"
+        ],
+        "unknowns": [
+          "社区投票与全量分母趋势在下一轮"
+        ]
+      },
+      "diagrams": [],
+      "rules": [
+        {
+          "id": "frames-never-pool",
+          "statement": "论文层框架只决定圈哪些研究，永不参与数值合并；森林图只来自核对过的结果行",
+          "source_ids": [
+            "frame-key"
+          ],
+          "tests": [
+            "test/synthesis.test.ts"
+          ]
+        }
+      ],
+      "locations": [
+        {
+          "id": "concept-shape",
+          "path": "src/types.ts",
+          "needle": "export interface EvidenceConcept",
+          "role": "contract",
+          "reason": "概念词表的形状；broader 是对齐用的上位关系",
+          "line": 1107,
+          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+        },
+        {
+          "id": "topic-ref",
+          "path": "src/types.ts",
+          "needle": "export interface EvidenceTopicRef",
+          "role": "contract",
+          "reason": "外圈要在这里加可选的层级路径",
+          "line": 163,
+          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+        },
+        {
+          "id": "frame-key",
+          "path": "src/synthesis.ts",
+          "needle": "export function synthesisFrameKey",
+          "role": "contract",
+          "reason": "结果行的同框规则；论文层框架对齐不能比它宽",
+          "line": 97,
+          "sha256": "24b3533dfcadcd48e6f58de92a3d7d192e00833ce73724a4b76af997548a5aa5"
+        },
+        {
+          "id": "chart-menu",
+          "path": "src/charts.ts",
+          "needle": "export function chartAvailabilityFor",
+          "role": "contract",
+          "reason": "每种图要什么形状；证据地图复用它",
+          "line": 128,
+          "sha256": "7db6835ecc3878f49d7b30d7078cd2afb7c192d799594c907920ad752080ec4f"
         }
       ]
     }

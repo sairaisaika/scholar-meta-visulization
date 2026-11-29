@@ -110,8 +110,9 @@
     "build": "tsup && node scripts/check-dist.mjs && node scripts/manifest.mjs --check",
     "check:boundary": "bash scripts/check-boundary.sh",
     "check:private": "bash scripts/check-private-terms.sh",
+    "check:local": "bash scripts/check-local-files.sh",
     "check:package": "node scripts/check-package.mjs",
-    "check": "pnpm typecheck && pnpm typecheck:src && pnpm check:boundary && pnpm check:private && pnpm test && pnpm build && pnpm check:package && pnpm demo",
+    "check": "pnpm typecheck && pnpm typecheck:src && pnpm check:boundary && pnpm check:private && pnpm check:local && pnpm test && pnpm build && pnpm check:package && pnpm demo",
     "prepublishOnly": "pnpm check",
     "manifest": "tsup && node scripts/manifest.mjs",
     "demo": "node scripts/build-demo.mjs"

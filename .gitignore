@@ -10,3 +10,15 @@ dist/
 demo/dist/
 demo/.build/
 __pycache__/
+
+# 本地开发目录：实验数据、演示、草稿、给自己看的笔记；整个目录不进仓（scripts/check-local-files.sh 也会拦）
+/local/
+# 代理的记忆与私有项目文档：不进仓
+/.claude/
+memory/
+MEMORY.md
+*.local.md
+/PROJECT*.md
+/PRODUCT*.md
+/ROADMAP*.md
+/NOTES*.md

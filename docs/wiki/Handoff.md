@@ -95,6 +95,7 @@ bash scripts/check-private-terms.sh                                 # 平台仓�
 ```
 
 - 平台仓原先没有自己的 `pnpm-workspace.yaml`：上级目录里恰好有别的工程留下的一份时，`pnpm install --frozen-lockfile` 会报锁文件过期。`7a9ba48` 已补上（引擎仓早就有）。
+- **本地开发目录**：两个仓根各有一个被忽略的 `local/`，实验与草稿放那里；代理记忆与私有项目文档的路径也被忽略，`scripts/check-local-files.sh` 兜底拦截（引擎仓在 `pnpm check` 里，平台仓在 `pnpm check` 开头）。本仓 `local/experiments/` 里有研究框架那一页用到的两次探索实验。
 - **私有词表要自己建**：两个仓根各放一份 `.private-terms`（已 gitignore；每行一个不分大小写的正则），列上你自己接入的站点的私有词。内容问维护者，不要写进任何会进仓的文件。没有这份文件，私有词闸什么都拦不住。引擎仓的 `pnpm check` 带着这道闸；平台仓的不带，提交前要自己跑 `bash scripts/check-private-terms.sh`。
 - **改了 Wiki 要另外过 Wiki 的闸**（要 Python 3；引擎仓的 `pnpm check` 不带它，CI 里是单独一步）：`python tools/wiki.py build && python tools/wiki.py check`，`python tools/wiki_route.py --build && python tools/wiki_route.py --check`，`python -m unittest discover -s tools -p test_wiki_route.py`。
 - 平台仓要求提交用 GitHub 的 noreply 邮箱（见它的 `CONTRIBUTING.md`）；本地克隆默认用的是你机器上的 git 身份，先设好。
