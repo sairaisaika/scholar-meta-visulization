@@ -584,3 +584,33 @@ const { community, external } = m
 - 同一次下载的分片之间有同一篇作品 ⇒ 刷新失败（`incomplete`）。新下载的分片与没变的分片有同一篇时刷新看不到：读取时只留先读到的一条，`readCommunityShards` 的 `duplicates` 记着条数；要整份核对仍可用 `refreshCommunityExport`。
 - 索引指着的分片读不到（`missing_shard`）说明存储丢了东西。刷新不会自己发现（没变的分片它不去读）：宿主把自己存的索引删掉，再刷新一次就是全量重建。
 - 两个刷新同时跑不在保证之内：宿主的定时任务自己保证同一时刻只有一个。
+
+## 10. 研究框架与「同议题」（可选，0.6.4）
+
+一篇论文研究的是谁、用了什么、对比什么、量什么——标签经概念词表分成这几组，再按组对齐，圈出「做同一件事」的研究。
+设计与依据见 Wiki 的 [研究框架](wiki/Study-frames.md)。只圈研究、不合并任何数字；森林图仍只来自核对过的结果行。
+
+```ts
+import { studyFrameFromCommunity, alignStudyFrames, presentFrameNeighborhood, checkConceptHierarchy } from 'scholar-meta'
+
+const { export: exp } = readCommunityExport(manifest, shardArrays, { concepts })   // 见第 9 节
+if (checkConceptHierarchy(exp.concepts).length > 0) { /* 词表有环、超过 3 级、上位不存在…：先修词表 */ }
+const frames = exp.works.map((w) => studyFrameFromCommunity(w, exp.concepts, { suggestions: modelSuggestionsOf(w.work_id) }))
+const seed = frames.find((f) => f.work_id === workId)!
+const nb = alignStudyFrames(seed, frames, exp.concepts)          // 三圈、逐槽说明、干预 × 结局、缺数字的队列
+const view = presentFrameNeighborhood(nb, { locale: 'zh' })      // 四组芯片（注明模型建议 / 社区确认）、各圈列表、地图、提示
+```
+
+- 标签不必标明属于哪一组：它解析到哪个概念，就进那个概念的分面对应的组（研究对象 / 干预 / 对照 / 结局）。解析不到的进「其他」，照样参与「共享标签」。
+- 模型建议是可选输入，进框架时标 `source: 'model'`，页面要写明不计票。
+- 作品多时在服务端算好每篇的邻居再下发，浏览器不必拉全部作品。
+
+### 别的标注平台怎么接这个引擎
+
+引擎只认一份公开的导出格式（`EvidenceCommunityExport`：清单 + 作品分片 + 词表 + 绑定 + 框），不碰任何平台的账本、投票方式或账号体系。
+任何平台照这个格式导出，就能用上面所有功能：
+
+1. **只给结论**（推荐）：平台自己决定每个标签成立与否，作品里写 `tags[].state` 与票数（`support`）。投票规则由平台定，引擎不重算。
+2. 平台没有自己的裁决逻辑时，可以把原始断言交给 `resolveAnnotations`，由引擎按它的层级与比例规则代算。
+3. 导出前跑两道检查：`readCommunityExport`（形状、契约版本、状态取值、不许带摘要……逐条报 `issues`，不抛）与
+   `checkConceptHierarchy`（词表能不能拿来对齐）。两道都没有问题，引擎读到的就是平台想表达的。

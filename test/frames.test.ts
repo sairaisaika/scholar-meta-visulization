@@ -1,0 +1,227 @@
+import { alignStudyFrames, checkConceptHierarchy, getMessages, presentFrameNeighborhood, studyFrameFromCommunity, studyFrameOf } from '../src'
+import type { EvidenceCommunityWork, EvidenceConcept, EvidenceStudyFrame } from '../src'
+
+const concept = (id: string, facet: EvidenceConcept['facet'], en: string, broader: string[] = [], aliases: string[] = []): EvidenceConcept => ({
+  id, facet, label: { en, zh: en }, aliases, broader, status: 'active',
+})
+// 干预：哌甲酯、安非他明 › 兴奋剂 › 药物治疗；托莫西汀 › 非兴奋剂 › 药物治疗；认知行为治疗另一枝
+const CONCEPTS: EvidenceConcept[] = [
+  concept('c:intervention/pharmacotherapy', 'intervention', 'Pharmacotherapy'),
+  concept('c:intervention/stimulants', 'intervention', 'Stimulants', ['c:intervention/pharmacotherapy']),
+  concept('c:intervention/non-stimulants', 'intervention', 'Non-stimulants', ['c:intervention/pharmacotherapy']),
+  concept('c:intervention/methylphenidate', 'intervention', 'Methylphenidate', ['c:intervention/stimulants'], ['MPH', 'Ritalin']),
+  concept('c:intervention/amphetamine', 'intervention', 'Amphetamine', ['c:intervention/stimulants']),
+  concept('c:intervention/atomoxetine', 'intervention', 'Atomoxetine', ['c:intervention/non-stimulants']),
+  concept('c:intervention/cbt', 'intervention', 'Cognitive behavioral therapy'),
+  concept('c:comparison/placebo', 'comparison', 'Placebo'),
+  concept('c:population/children', 'population', 'Children'),
+  concept('c:population/adults', 'population', 'Adults'),
+  concept('c:population/adhd', 'population', 'ADHD'),
+  concept('c:outcome/mental-health-symptoms', 'outcome', 'Mental health symptoms'),
+  concept('c:outcome/adhd-symptoms', 'outcome', 'ADHD symptoms', ['c:outcome/mental-health-symptoms'], ['ADHD-RS']),
+  concept('c:outcome/anxiety-symptoms', 'outcome', 'Anxiety symptoms', ['c:outcome/mental-health-symptoms']),
+  concept('c:timepoint/8-weeks', 'timepoint', '8 weeks'),
+]
+
+const frame = (work_id: string, tags: string[], extra: Partial<Parameters<typeof studyFrameOf>[0]> = {}) =>
+  studyFrameOf({ work_id, tags: tags.map((label) => ({ label, source: 'model' as const })), year: 2020, ...extra }, CONCEPTS)
+
+// 对照实验里那篇：一篇讲多种药的综述；模型从标签推出了「横断面研究」，但它的出版物形态是综述
+const SEED = frame('doi:seed', ['ADHD', 'Children', 'Methylphenidate', 'Atomoxetine', 'ADHD symptoms', 'Cross-sectional study', 'Rating scales'], { publication_type: 'review', title: 'Pharmacological options for ADHD in children' })
+const POOL: EvidenceStudyFrame[] = [
+  frame('doi:a', ['ADHD', 'Children', 'MPH', 'Placebo', 'ADHD-RS', 'Randomized controlled trial'], { year: 2019 }), // 同药同人群同结局 ⇒ 核心
+  frame('doi:a2', ['ADHD', 'Children', 'Methylphenidate', 'ADHD symptoms', 'Randomized controlled trial'], { year: 2018, rows: 2 }), // 核心，已有数字
+  frame('doi:b', ['ADHD', 'Children', 'Amphetamine', 'ADHD symptoms', 'Randomized controlled trial'], { year: 2021 }), // 同类药 ⇒ 相近
+  frame('doi:c', ['ADHD', 'Children', 'Cognitive behavioral therapy', 'ADHD symptoms', 'Randomized controlled trial']), // 干预不同 ⇒ 相关
+  frame('doi:e', ['ADHD', 'Adults', 'Methylphenidate', 'ADHD symptoms', 'Randomized controlled trial']), // 成人：研究对象对不上，不能进核心
+  frame('doi:d', ['Autism', 'Genetics']), // 无关
+  frame('doi:s', ['ADHD', 'Children', 'Methylphenidate', 'Atomoxetine', 'Systematic review'], { year: 2022 }), // 另一篇综述 ⇒ 核心，但不是原始研究
+]
+
+describe('研究框架：标签经概念词表分组', () => {
+  it('标签按概念的分面进槽；词表外的进「其他」；模型从标签推出的原始研究设计遇到综述时不用', () => {
+    expect(SEED.slots.intervention.map((v) => v.concept_id)).toEqual(['c:intervention/methylphenidate', 'c:intervention/atomoxetine'])
+    expect(SEED.slots.subject.map((v) => v.label)).toEqual(['ADHD', 'Children'])
+    expect(SEED.slots.outcome.map((v) => v.concept_id)).toEqual(['c:outcome/adhd-symptoms'])
+    expect(SEED.other.map((v) => v.label)).toEqual(['Rating scales'])
+    expect([SEED.design, SEED.primary]).toEqual([null, false])
+    // 别名也能解析；设计词只用来推设计，不当内容标签
+    const a = POOL[0]!
+    expect([a.slots.intervention[0]!.concept_id, a.slots.comparison[0]!.concept_id, a.design, a.primary, a.other]).toEqual(['c:intervention/methylphenidate', 'c:comparison/placebo', { value: 'rct', source: 'model' }, true, []])
+  })
+
+  it('社区的标签优先于同键的模型建议；时间点概念不进论文层', () => {
+    const f = studyFrameOf({ work_id: 'w', tags: [{ label: 'Methylphenidate', source: 'model' }, { label: 'methylphenidate', source: 'community' }, { label: '8 weeks', source: 'community' }] }, CONCEPTS)
+    expect(f.slots.intervention).toEqual([{ key: 'methylphenidate', label: 'methylphenidate', concept_id: 'c:intervention/methylphenidate', source: 'community' }])
+    expect(f.other.map((v) => v.label)).toEqual(['8 weeks'])
+  })
+
+  it('从社区导出的作品：只用成立的标签与已裁决的设计；模型建议另给', () => {
+    const tag = (label: string, state: 'present' | 'absent' | 'disputed') => ({ tag_key: label.toLowerCase(), label, state, decided_by: 'contributor', support: {}, last_changed: '2026-01-01T00:00:00Z' }) as EvidenceCommunityWork['tags'][number]
+    const work = {
+      work_id: 'doi:w', aliases: [], card: { title: 'T', year: 2024, publication_type: 'article', topics: [{ id: 'openalex:T1', display_name: 'x' }] },
+      tags: [tag('Methylphenidate', 'present'), tag('Adults', 'absent'), tag('Placebo', 'disputed')],
+      pending: [], rows: [{}, {}], unsure: 0, updated_at: '2026-01-01T00:00:00Z',
+      facets: { design: { value: 'rct', decision: { state: 'accepted' }, locators: [] } },
+    } as unknown as EvidenceCommunityWork
+    const f = studyFrameFromCommunity(work, CONCEPTS, { suggestions: [{ label: 'Children' }] })
+    expect([f.slots.intervention.map((v) => v.source), f.slots.subject.map((v) => [v.label, v.source]), f.slots.comparison, f.design, f.rows, f.topic_ids])
+      .toEqual([['community'], [['Children', 'model']], [], { value: 'rct', source: 'community' }, 2, ['openalex:T1']])
+  })
+})
+
+describe('研究框架：三圈对齐', () => {
+  const nb = alignStudyFrames(SEED, POOL, CONCEPTS, { maxShare: 1, minSharedTags: 1 })
+  const ring = (id: string) => nb.neighbors.find((x) => x.work_id === id)?.ring ?? null
+  const slot = (id: string, s: string) => nb.neighbors.find((x) => x.work_id === id)!.slots.find((x) => x.slot === s)!
+
+  it('同药同人群同结局 ⇒ 核心；同类药 ⇒ 相近；干预不同或人群不同 ⇒ 相关；无关的不出现', () => {
+    expect([ring('doi:a'), ring('doi:a2'), ring('doi:s'), ring('doi:b'), ring('doi:c'), ring('doi:e'), ring('doi:d')]).toEqual(['core', 'core', 'core', 'near', 'related', 'related', null])
+    expect(nb.counts).toEqual({ core: 3, near: 1, related: 2 })
+  })
+
+  it('逐槽说明对到哪一级：同类药对到「兴奋剂」；种子没写对照 ⇒ 不知道；成人试验的研究对象只对上 ADHD', () => {
+    expect([slot('doi:b', 'intervention').match, slot('doi:b', 'intervention').via.map((t) => t.label)]).toEqual(['broader', ['Pharmacotherapy', 'Stimulants']])
+    expect(slot('doi:a', 'comparison').match).toBe('unknown')
+    expect([slot('doi:a', 'intervention').match, slot('doi:a', 'intervention').via.map((t) => t.key)]).toEqual(['exact', ['c:intervention/methylphenidate']])
+    // 研究对象是限定条件：ADHD 一样、但儿童对成人 ⇒ 不一样；干预、结局都一样也进不了核心
+    expect([slot('doi:e', 'subject').match, slot('doi:e', 'intervention').match, slot('doi:e', 'outcome').match]).toEqual(['none', 'exact', 'exact'])
+    // 设计只报告：综述对试验 ⇒ none，但不影响圈
+    expect([slot('doi:a', 'design').match, slot('doi:s', 'design').match]).toEqual(['none', 'broader']) // 综述对综述：同为二次研究
+  })
+
+  it('排序：核心在前；同圈里对上的槽多的在前、再按年份新到旧', () => {
+    expect(nb.neighbors.map((x) => x.work_id)).toEqual(['doi:a', 'doi:a2', 'doi:s', 'doi:b', 'doi:c', 'doi:e']) // s 没写结局，对上的槽少一个
+  })
+
+  it('证据地图只数核心与相近圈里的原始研究（种子是综述，不算）；队列是核心圈里没有数字的原始研究', () => {
+    // MPH 与 Methylphenidate 是同一个概念，并成一行
+    expect([nb.map.interventions.map((t) => t.key), nb.map.outcomes.map((t) => t.key), nb.map.cells, nb.map.studies]).toEqual([['c:intervention/amphetamine', 'c:intervention/methylphenidate'], ['c:outcome/adhd-symptoms'], [[1], [2]], 3])
+    expect(nb.queue).toEqual(['doi:a'])
+    expect(nb.caveats).toEqual(['model_only', 'seed_is_secondary'])
+  })
+
+  it('人人都有的主题与标签不算共享；池的顺序不影响结果', () => {
+    const strict = alignStudyFrames(SEED, POOL, CONCEPTS, { minPoolForShare: 1 })
+    expect(strict.neighbors.find((x) => x.work_id === 'doi:c')!.shared_tags).toEqual([]) // ADHD、Children、ADHD symptoms 都超过 20%
+    expect(alignStudyFrames(SEED, [...POOL].reverse(), CONCEPTS, { maxShare: 1, minSharedTags: 1 })).toEqual(nb)
+  })
+
+  it('limit 截断要报出来；没有词表时如实提示', () => {
+    const cut = alignStudyFrames(SEED, POOL, CONCEPTS, { limit: 2, maxShare: 1, minSharedTags: 1 })
+    expect([cut.neighbors.length, cut.truncated, cut.counts.core]).toEqual([2, 4, 3])
+    const none = alignStudyFrames(frame('x', ['ADHD']), POOL, [])
+    expect(none.caveats).toEqual(expect.arrayContaining(['no_concepts', 'few_slots']))
+  })
+})
+
+describe('研究框架：视图', () => {
+  const nb = alignStudyFrames(SEED, POOL, CONCEPTS, { maxShare: 1, minSharedTags: 1 })
+  it('中文：四组芯片注明来源、三圈、逐槽说明、队列与「不合并数字」', () => {
+    const v = presentFrameNeighborhood(nb, { locale: 'zh' })
+    expect(v.groups.map((g) => [g.title, g.chips.map((c) => c.label)])).toEqual([['研究对象', ['ADHD', 'Children']], ['干预 / 暴露', ['Methylphenidate', 'Atomoxetine']], ['对照', []], ['结局', ['ADHD symptoms']]])
+    expect(v.groups[1]!.chips[0]!.source_text).toBe('模型建议 · 不计票')
+    expect(v.design_text).toBe('研究设计：综述 / meta 分析')
+    expect(v.counts_text).toBe('核心 3 篇 · 相近 1 篇 · 相关 2 篇')
+    const b = v.rings[1]!.items[0]!
+    expect([v.rings[1]!.label, b.slot_texts[1], b.unknown_text]).toEqual(['相近', '干预 / 暴露：同一个上位（Pharmacotherapy、Stimulants）', '有一边不知道：对照'])
+    expect(v.queue_text).toContain('1 篇原始研究还没有抽出数字')
+    expect(v.note_text).toContain('不合并任何数字')
+  })
+  it('地图与对齐说明里的概念名按语言挑', () => {
+    const zhConcepts = CONCEPTS.map((c) => (c.id === 'c:intervention/methylphenidate' ? { ...c, label: { en: 'Methylphenidate', zh: '哌甲酯' } } : c))
+    const v = presentFrameNeighborhood(alignStudyFrames(SEED, POOL, zhConcepts, { maxShare: 1, minSharedTags: 1 }), { locale: 'zh' })
+    expect(v.map.interventions).toEqual(['Amphetamine', '哌甲酯'])
+    expect(v.rings[0]!.items.find((i) => i.work_id === 'doi:a')!.slot_texts).toContain('干预 / 暴露：一样（哌甲酯）')
+  })
+  it('英文：没有中文标点', () => {
+    const v = presentFrameNeighborhood(nb, { locale: 'en' })
+    const all = JSON.stringify([v.design_text, v.rings.flatMap((r) => r.items.flatMap((i) => [...i.slot_texts, i.unknown_text]))])
+    expect(all).not.toMatch(/[：（）、]/)
+    expect(v.design_text).toBe('Study design: Review / meta-analysis')
+  })
+})
+
+describe('概念词表校验', () => {
+  it('好词表没有问题', () => {
+    expect(checkConceptHierarchy(CONCEPTS)).toEqual([])
+  })
+  it('未知上位、跨分面上位、环、超过 3 级、同一写法指向两个概念、重复 id 都报', () => {
+    const bad: EvidenceConcept[] = [
+      concept('c:intervention/a', 'intervention', 'A', ['c:intervention/missing']),
+      concept('c:intervention/b', 'intervention', 'B', ['c:outcome/x']),
+      concept('c:outcome/x', 'outcome', 'X'),
+      concept('c:outcome/c1', 'outcome', 'C1', ['c:outcome/c2']), concept('c:outcome/c2', 'outcome', 'C2', ['c:outcome/c1']),
+      concept('c:outcome/d0', 'outcome', 'D0'), concept('c:outcome/d1', 'outcome', 'D1', ['c:outcome/d0']), concept('c:outcome/d2', 'outcome', 'D2', ['c:outcome/d1']),
+      concept('c:outcome/d3', 'outcome', 'D3', ['c:outcome/d2']), concept('c:outcome/d4', 'outcome', 'D4', ['c:outcome/d3']),
+      concept('c:outcome/y', 'outcome', 'Y', [], ['X']),
+      concept('c:outcome/x', 'outcome', 'X again'),
+    ]
+    expect(checkConceptHierarchy(bad).map((i) => [i.code, i.concept_id])).toEqual([
+      ['ambiguous_alias', 'c:outcome/y'], ['cross_facet_broader', 'c:intervention/b'], ['cycle', 'c:outcome/c1'],
+      ['duplicate_id', 'c:outcome/x'], ['too_deep', 'c:outcome/d4'], ['unknown_broader', 'c:intervention/a'],
+    ])
+  })
+})
+
+describe('研究框架：评审挑出的边界', () => {
+  it('研究对象：同属一个上位的兄弟（儿童 / 成人）不算配上；上下位（ADHD / 成人 ADHD）算', () => {
+    const withAge = [...CONCEPTS.filter((c) => c.facet !== 'population'),
+      concept('c:population/age', 'population', 'Age group'),
+      concept('c:population/children', 'population', 'Children', ['c:population/age']),
+      concept('c:population/adults', 'population', 'Adults', ['c:population/age']),
+      concept('c:population/adhd', 'population', 'ADHD'),
+      concept('c:population/adult-adhd', 'population', 'Adult ADHD', ['c:population/adhd'])]
+    const f = (id: string, tags: string[]) => studyFrameOf({ work_id: id, tags: tags.map((label) => ({ label, source: 'model' as const })) }, withAge)
+    const seed = f('s', ['ADHD', 'Children', 'Methylphenidate', 'ADHD symptoms'])
+    const nb = alignStudyFrames(seed, [f('adult', ['ADHD', 'Adults', 'Methylphenidate', 'ADHD symptoms']), f('sub', ['Adult ADHD', 'Methylphenidate', 'ADHD symptoms'])], withAge)
+    const subj = (id: string) => nb.neighbors.find((x) => x.work_id === id)!.slots.find((s) => s.slot === 'subject')!.match
+    expect([subj('adult'), nb.neighbors.find((x) => x.work_id === 'adult')!.ring]).toEqual(['none', 'related'])
+    // 种子只写 ADHD（不限年龄）时，成人 ADHD 是它的下位 ⇒ 对到上位
+    const general = alignStudyFrames(f('g', ['ADHD', 'Methylphenidate', 'ADHD symptoms']), [f('sub', ['Adult ADHD', 'Methylphenidate', 'ADHD symptoms'])], withAge)
+    expect([general.neighbors[0]!.slots.find((s) => s.slot === 'subject')!.match, general.neighbors[0]!.ring]).toEqual(['broader', 'near'])
+  })
+
+  it('池里同一个作品键出现多次：只算一次，留结果行多的；池的顺序不影响结果', () => {
+    const dupA = frame('doi:a', ['ADHD', 'Children', 'MPH', 'ADHD-RS'])
+    const dupB = { ...dupA, rows: 3 }
+    const one = alignStudyFrames(SEED, [dupA, dupB], CONCEPTS)
+    expect([one.counts.core, one.neighbors.map((x) => x.rows), one.queue]).toEqual([1, [3], []])
+    expect(alignStudyFrames(SEED, [dupB, dupA], CONCEPTS)).toEqual(one)
+  })
+
+  it('调用方改了词表数组：索引重建，新概念能解析', () => {
+    const list = [...CONCEPTS]
+    expect(studyFrameOf({ work_id: 'w', tags: [{ label: 'Viloxazine', source: 'model' }] }, list).slots.intervention).toEqual([])
+    list.push(concept('c:intervention/viloxazine', 'intervention', 'Viloxazine', ['c:intervention/non-stimulants']))
+    expect(studyFrameOf({ work_id: 'w', tags: [{ label: 'Viloxazine', source: 'model' }] }, list).slots.intervention.map((v) => v.concept_id)).toEqual(['c:intervention/viloxazine'])
+  })
+
+  it('词表校验：同一个写法在两个分面里也算歧义（标签不带分面）', () => {
+    const issues = checkConceptHierarchy([concept('c:population/anxiety', 'population', 'Anxiety'), concept('c:outcome/anxiety', 'outcome', 'Anxiety')])
+    expect(issues.map((i) => i.code)).toEqual(['ambiguous_alias'])
+  })
+
+  it('小池子不按比例过滤共享标签（比例没有意义）', () => {
+    const s = frame('s', ['Rating scales', 'Prevalence'], { topic_ids: ['T9'] })
+    const o = frame('o', ['Rating scales', 'Prevalence'], { topic_ids: ['T9'] })
+    expect(alignStudyFrames(s, [o], CONCEPTS).neighbors.map((x) => [x.ring, x.shared_tags])).toEqual([['related', ['prevalence', 'rating scales']]])
+  })
+
+  it('出版物形态写成 systematic-review 也算综述；limit 给 NaN 用缺省', () => {
+    const r = frame('r', ['Methylphenidate', 'Cross-sectional study'], { publication_type: 'systematic-review' })
+    expect([r.design, r.primary]).toEqual([null, false])
+    expect(alignStudyFrames(SEED, POOL, CONCEPTS, { limit: Number.NaN }).truncated).toBe(0)
+  })
+
+  it('设计槽用自己的说法；宿主自己的词典缺研究框架这几节时回落到引擎文案', () => {
+    const nb = alignStudyFrames(frame('t', ['Children', 'Methylphenidate', 'Randomized controlled trial']), [frame('c', ['Children', 'Methylphenidate', 'Cohort study'])], CONCEPTS)
+    const v = presentFrameNeighborhood(nb, { locale: 'zh' })
+    expect(v.rings[0]!.items[0]!.slot_texts).toContain('研究设计：同为原始研究，或同为综述')
+    const base = getMessages('en')
+    const own = { ...base, frameSlot: undefined, frameRing: undefined, frameMatch: undefined, frameDesignMatch: undefined, frameCaveat: undefined,
+      text: Object.fromEntries(Object.entries(base.text).filter(([k]) => !k.startsWith('frame_'))) } as unknown as typeof base
+    const fallback = presentFrameNeighborhood(nb, { locale: 'en', messages: own })
+    expect([fallback.groups[0]!.title, fallback.counts_text]).toEqual(['Participants', 'Core 1 · Near 0 · Related 0'])
+  })
+})

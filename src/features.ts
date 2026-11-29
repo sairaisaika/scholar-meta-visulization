@@ -70,6 +70,11 @@ export const EVIDENCE_FEATURES: readonly EvidenceFeature[] = [
     producer: main('quality', 'scoreTagSets'), consumer: main('present', 'presentTagQuality'),
   },
   {
+    id: 'study_frames', audience: 'author', route: null, payload: 'EvidenceFrameNeighborhood',
+    answers: '这篇论文研究的是谁、用了什么、对比什么、量什么（标签经概念词表分组），哪些研究在做同一件事（核心 / 相近 / 相关三圈，逐槽说明对到哪一级），同组原始研究的干预 × 结局分布，以及下一步该去抽哪几篇的数字',
+    producer: main('frames', 'alignStudyFrames'), consumer: main('present', 'presentFrameNeighborhood'),
+  },
+  {
     id: 'community_export', audience: 'editor', route: null, payload: 'EvidenceCommunityWork',
     answers: '一篇公开论文现在被社区说成什么：标签、研究设计、结果行各自的裁决、票数与区间、复录档、争议理由',
     producer: main('community', 'readCommunityExport'), consumer: main('present', 'presentCommunityWork'),

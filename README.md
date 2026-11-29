@@ -124,6 +124,9 @@ flowchart LR
 0.6.3 起，作品多了可以换成按分片存：宿主实现一个五个动作的存储端口，`refreshCommunityShards` 只下载变了的分片，`mergeCommunityRecordsFromShards` 给出与整份快照相同的结果。
 设计见 Wiki [标签模型](docs/wiki/Tagging-model.md) 与 [社区标注平台](docs/wiki/Community-annotation.md)；接法见接入指南第 9 节。
 
+0.6.4 起，标签可以经概念词表分成研究对象 / 干预 / 对照 / 结局几组，`alignStudyFrames` 据此圈出做同一件事的研究（核心 / 相近 / 相关三圈，只圈研究、不合并数字）。
+设计见 Wiki [研究框架](docs/wiki/Study-frames.md)；接法见接入指南第 10 节，那一节也写了别的标注平台怎么接这个引擎。
+
 ## 诚实规则
 
 | 规则 | 引擎怎么保证 |
@@ -144,7 +147,7 @@ flowchart LR
 
 ```bash
 # 编译好的安装包，挂在每个 GitHub release 上（npm、yarn 同样用这个链接）
-pnpm add https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.3/scholar-meta-0.6.3.tgz
+pnpm add https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.4/scholar-meta-0.6.4.tgz
 ```
 
 各版本见 [Releases](https://github.com/sairaisaika/scholar-meta-visulization/releases)，改动见 [CHANGELOG](CHANGELOG.md)。

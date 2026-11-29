@@ -28,7 +28,7 @@
  * 契约版本：本文件最近一次变化随的那个包版本。接入方拷贝本文件时据此核对（CHANGELOG 里必须有这一版的一节，
  * 破坏性改动写在那一节的「破坏性」下）。改本文件时把它改成将要发布的版本号（见 CONTRIBUTING.md 第三节）。
  */
-export const EVIDENCE_CONTRACT_VERSION = '0.6.2'
+export const EVIDENCE_CONTRACT_VERSION = '0.6.4'
 
 /** 文献来源。站内文章与站外文献在本层**同形**——这正是「加一个源 = 加一行」的前提。`onsite` = 宿主自己的文章（任何站点）。 */
 export type EvidenceSourceId =
@@ -1415,4 +1415,100 @@ export interface EvidenceLabelAgreement {
   kappa: number | null
   /** 出现过的取值（排序） */
   labels: string[]
+}
+
+// ── 研究框架（0.6.4 加法）──────────────────────────────────────────────────────────
+// 论文层、按角色分槽的复合标签：一篇论文研究的是谁（研究对象）、用了什么（干预 / 暴露）、对比什么（对照）、量什么（结局）、
+// 用什么设计。槽的值来自概念词表（`EvidenceConcept`，带上位关系 `broader`）——标签经词表解析后自己知道属于哪个槽，人不必选槽。
+// 与结果行的「框」（`EvidenceFrame`，决定能不能放进同一张森林图）不同：研究框架**不带数字**，只决定「哪些研究在做同一件事」，
+// 永不参与数值合并。设计与依据见 docs/wiki/Study-frames.md。
+
+export const EVIDENCE_FRAME_SLOTS = ['subject', 'intervention', 'comparison', 'outcome', 'design'] as const
+export type EvidenceFrameSlot = (typeof EVIDENCE_FRAME_SLOTS)[number]
+/** 有概念的四个槽（设计槽的值是 `EvidenceStudyDesign`，不是概念） */
+export type EvidenceFrameConceptSlot = Exclude<EvidenceFrameSlot, 'design'>
+/** 概念分面 → 槽。时间点留在结果行，不进论文层 */
+export const EVIDENCE_FACET_SLOT: Readonly<Record<EvidenceFacetId, EvidenceFrameConceptSlot | null>> = {
+  population: 'subject', intervention: 'intervention', comparison: 'comparison', outcome: 'outcome', timepoint: null,
+}
+/** 核心：干预对上同一个概念、其余已知的槽也都对上；相近：已知的槽都至少对到同一个上位；相关：只共享主题或标签 */
+export const EVIDENCE_FRAME_RINGS = ['core', 'near', 'related'] as const
+export type EvidenceFrameRing = (typeof EVIDENCE_FRAME_RINGS)[number]
+/** 一个槽对得怎么样：同一个概念 / 只对到同一个上位 / 对不上 / 有一边不知道 */
+export const EVIDENCE_FRAME_MATCHES = ['exact', 'broader', 'none', 'unknown'] as const
+export type EvidenceFrameMatch = (typeof EVIDENCE_FRAME_MATCHES)[number]
+export const EVIDENCE_FRAME_CAVEATS = ['model_only', 'seed_is_secondary', 'few_slots', 'no_concepts'] as const
+export type EvidenceFrameCaveat = (typeof EVIDENCE_FRAME_CAVEATS)[number]
+
+/** 框架里的一个值 */
+export interface EvidenceFrameValue {
+  /** 标签键（`normalizeTag`） */
+  key: string
+  label: string
+  /** 解析到的概念；没解析到为 null（只在「其他标签」里） */
+  concept_id: string | null
+  /** community＝社区裁决成立；model＝模型建议（不计票） */
+  source: 'community' | 'model'
+}
+
+/** 一篇论文的研究框架 */
+export interface EvidenceStudyFrame {
+  work_id: string
+  title: string | null
+  year: number | null
+  /** 出版物形态（外部源给的；review 等） */
+  publication_type: string | null
+  /** 研究设计：社区裁决的优先，其次从模型建议的标签推出；出版物形态是综述时，模型推出的原始研究设计不用 */
+  design: { value: EvidenceStudyDesign; source: 'community' | 'model' } | null
+  /** 原始研究 true；综述 / meta 分析 false；看不出 null。只有原始研究能成为森林图的一行 */
+  primary: boolean | null
+  slots: Record<EvidenceFrameConceptSlot, EvidenceFrameValue[]>
+  /** 没解析到任何槽的标签（照样参与「共享标签」） */
+  other: EvidenceFrameValue[]
+  topic_ids: string[]
+  /** 这篇已经有几条结果行（抽了数字没有） */
+  rows: number
+}
+
+/** 概念或标签的显示名：`label` 是缺省写法，`labels` 是概念词表里各语言的名字（页面按语言挑） */
+export interface EvidenceFrameTerm { key: string; label: string; labels?: Record<string, string> }
+
+/** 一个槽的对齐说明 */
+export interface EvidenceFrameSlotAlignment {
+  slot: EvidenceFrameSlot
+  match: EvidenceFrameMatch
+  /** 对上的概念（对到上位时是双方共同的那个上位概念） */
+  via: EvidenceFrameTerm[]
+  seed: string[]
+  other: string[]
+}
+
+export interface EvidenceFrameNeighbor {
+  work_id: string
+  title: string | null
+  year: number | null
+  ring: EvidenceFrameRing
+  primary: boolean | null
+  rows: number
+  /** 五个槽各自对得怎么样（顺序同 `EVIDENCE_FRAME_SLOTS`） */
+  slots: EvidenceFrameSlotAlignment[]
+  /** 共享的主题与标签（不含出现在太多作品上的） */
+  shared_topics: string[]
+  shared_tags: string[]
+}
+
+/** 一篇论文的同议题邻居、证据地图与缺数字的队列 */
+export interface EvidenceFrameNeighborhood {
+  seed: EvidenceStudyFrame
+  /** 各圈的篇数（截断前） */
+  counts: Record<EvidenceFrameRing, number>
+  /** 按圈（核心 → 相近 → 相关）、再按对上的槽数、再按年份新到旧；最多 `limit` 篇 */
+  neighbors: EvidenceFrameNeighbor[]
+  /** 因 `limit` 没列出的篇数 */
+  truncated: number
+  /** 种子与核心、相近圈里的原始研究：干预 × 结局各有几篇（只数，不合并任何数字） */
+  map: { interventions: EvidenceFrameTerm[]; outcomes: EvidenceFrameTerm[]; cells: number[][]; studies: number }
+  /** 核心圈里还没有结果行的原始研究（含种子自己）：下一步该去抽数字的 */
+  queue: string[]
+  caveats: EvidenceFrameCaveat[]
 }

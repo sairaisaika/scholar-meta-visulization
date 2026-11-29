@@ -3204,32 +3204,46 @@
    ],
    "sources": [
     {
-     "id": "concept-shape",
-     "path": "src/types.ts",
-     "needle": "export interface EvidenceConcept",
+     "id": "frame-of",
+     "path": "src/frames.ts",
+     "needle": "export function studyFrameOf",
      "role": "contract",
-     "reason": "概念词表的形状；broader 是对齐用的上位关系"
+     "reason": "标签经概念词表分组；设计的来源与综述的处理"
     },
     {
-     "id": "topic-ref",
-     "path": "src/types.ts",
-     "needle": "export interface EvidenceTopicRef",
+     "id": "frame-align",
+     "path": "src/frames.ts",
+     "needle": "export function alignStudyFrames",
      "role": "contract",
-     "reason": "外圈要在这里加可选的层级路径"
+     "reason": "逐组对齐、三圈、地图与缺数字的队列"
+    },
+    {
+     "id": "concept-check",
+     "path": "src/frames.ts",
+     "needle": "export function checkConceptHierarchy",
+     "role": "contract",
+     "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法"
+    },
+    {
+     "id": "frame-view",
+     "path": "src/present.ts",
+     "needle": "export function presentFrameNeighborhood",
+     "role": "contract",
+     "reason": "页面视图：四组芯片、三圈、提示与不合并数字"
+    },
+    {
+     "id": "frame-types",
+     "path": "src/types.ts",
+     "needle": "export interface EvidenceFrameNeighborhood",
+     "role": "contract",
+     "reason": "契约加法（0.6.4）"
     },
     {
      "id": "frame-key",
      "path": "src/synthesis.ts",
      "needle": "export function synthesisFrameKey",
      "role": "contract",
-     "reason": "结果行的同框规则；论文层框架对齐不能比它宽"
-    },
-    {
-     "id": "chart-menu",
-     "path": "src/charts.ts",
-     "needle": "export function chartAvailabilityFor",
-     "role": "contract",
-     "reason": "每种图要什么形状；证据地图复用它"
+     "reason": "结果行的同框规则；论文层框架不能比它宽"
     }
    ],
    "docs": [
@@ -3238,13 +3252,13 @@
     "docs/wiki/Outcome-synthesis.md"
    ],
    "tests": [
-    "test/synthesis.test.ts",
-    "test/charts.test.ts"
+    "test/frames.test.ts",
+    "test/synthesis.test.ts"
    ],
    "checks": [
     {
-     "command": "pnpm exec jest --runInBand test/synthesis.test.ts test/charts.test.ts",
-     "scope": "现有的同框与图种判据；框架对齐的测试在实现后加入"
+     "command": "pnpm exec jest --runInBand test/frames.test.ts",
+     "scope": "分组、三圈、逐组说明、地图、队列、词表校验与视图；平台的旁路文件与页面在平台仓验收"
     }
    ],
    "boundary": "引擎提供框架的契约、逐槽对齐、三圈、地图与队列的纯函数和视图模型；概念词表、模型提议、旁路文件、投票与页面在平台仓。框架不带数字，永不参与数值合并。",
@@ -3321,12 +3335,33 @@
    "rules": [
     {
      "id": "frames-never-pool",
-     "statement": "论文层框架只决定圈哪些研究，永不参与数值合并；森林图只来自核对过的结果行",
+     "statement": "研究框架只决定圈哪些研究，永不参与数值合并；森林图只来自核对过的结果行",
      "source_ids": [
+      "frame-align",
       "frame-key"
      ],
      "tests": [
-      "test/synthesis.test.ts"
+      "test/frames.test.ts"
+     ]
+    },
+    {
+     "id": "subject-is-restrictive",
+     "statement": "研究对象是限定条件：两边各有对不上的值（如儿童与成人）就不一样，不能进核心圈",
+     "source_ids": [
+      "frame-align"
+     ],
+     "tests": [
+      "test/frames.test.ts"
+     ]
+    },
+    {
+     "id": "review-not-primary",
+     "statement": "综述与 meta 分析不是原始研究，不进地图与缺数字的队列；出版物形态是综述时不用模型推出的原始研究设计",
+     "source_ids": [
+      "frame-of"
+     ],
+     "tests": [
+      "test/frames.test.ts"
      ]
     }
    ]

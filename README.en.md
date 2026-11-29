@@ -128,6 +128,9 @@ From 0.6.1, a host that assembles its own map only calls two functions: `refresh
 From 0.6.3, a host with many works can store the export by shard instead: it implements a five-method storage port, `refreshCommunityShards` downloads only the shards that changed, and `mergeCommunityRecordsFromShards` returns the same result as the whole-snapshot path.
 See the wiki pages [Tagging-model](docs/wiki/Tagging-model.md) and [Community-annotation](docs/wiki/Community-annotation.md), and section 9 of the integration guide.
 
+From 0.6.4, tags can be grouped through the concept vocabulary into participants / intervention / comparison / outcome, and `alignStudyFrames` uses those groups to find studies of the same thing (core / near / related rings; it groups studies and never pools numbers).
+See the wiki page [Study-frames](docs/wiki/Study-frames.md) and section 10 of the integration guide, which also explains how another annotation platform can plug into this engine.
+
 ## Guarantees
 
 | Rule | How the engine enforces it |
@@ -148,7 +151,7 @@ Method and references: [docs/tags.md](docs/tags.md) (Chinese).
 
 ```bash
 # Prebuilt package attached to every GitHub release (works the same with npm and yarn)
-pnpm add https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.3/scholar-meta-0.6.3.tgz
+pnpm add https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.4/scholar-meta-0.6.4.tgz
 ```
 
 All versions are on [Releases](https://github.com/sairaisaika/scholar-meta-visulization/releases); changes are in the [CHANGELOG](CHANGELOG.md).

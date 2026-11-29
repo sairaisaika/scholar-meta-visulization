@@ -3,6 +3,32 @@
 版本号遵循 semver 的 0.x 约定：0.x 期间，**次版本号**变化可能带破坏性改动，这里逐条写明。
 契约（`src/types.ts`）默认只做加法；破坏性改动只在这里登记过的地方发生。
 
+## 0.6.4（2026-11-28）
+
+契约（`src/types.ts`）只做加法，`EVIDENCE_CONTRACT_VERSION` 改为 0.6.4（主次版本仍是 0.6，读 0.6.x 导出的宿主不受影响）。一件事：**研究框架**——论文层、按角色分组的多级标签，用来圈出「做同一件事」的研究。设计与依据见 Wiki 的 `Study-frames`。
+
+### 新增（契约，只做加法）
+- `EVIDENCE_FRAME_SLOTS`（研究对象 / 干预 / 对照 / 结局 / 设计）与 `EvidenceFrameSlot`、`EvidenceFrameConceptSlot`；`EVIDENCE_FACET_SLOT`：概念分面 → 槽（时间点不进论文层）。
+- `EVIDENCE_FRAME_RINGS`（核心 / 相近 / 相关）、`EVIDENCE_FRAME_MATCHES`（一样 / 同一个上位 / 不一样 / 有一边不知道）、`EVIDENCE_FRAME_CAVEATS`。
+- `EvidenceFrameValue`、`EvidenceStudyFrame`、`EvidenceFrameTerm`、`EvidenceFrameSlotAlignment`、`EvidenceFrameNeighbor`、`EvidenceFrameNeighborhood`。
+- 与结果行的「框」（`EvidenceFrame`）不同：研究框架不带数字，只决定哪些研究在做同一件事，永不参与数值合并。
+
+### 新增（代码）
+- `studyFrameOf(input, concepts, opts?)`：一篇论文的标签（社区成立的、模型建议的）经概念词表解析，按概念的分面分进各组；词表外的进「其他」。研究设计取社区裁决，其次从模型建议的设计词推出；出版物形态是综述时，模型推出的原始研究设计不用。`FRAME_DESIGN_TAGS` 是常见设计写法的对照表。
+- `studyFrameFromCommunity(work, concepts, { suggestions? })`：社区导出的作品 → 研究框架，只用契约里的字段。
+- `alignStudyFrames(seed, pool, concepts, { limit?, minSharedTags?, maxShare?, minPoolForShare? })`：逐组、沿上位关系（最多 3 级）对齐，给出三圈邻居与每组对到哪一级、种子与核心 / 相近圈里原始研究的「干预 × 结局」篇数（同一个概念的不同写法并成一行）、核心圈里还没有结果行的原始研究（下一步该抽数字的）。
+  研究对象是限定条件：这一槽里只有同一个概念或上下位（ADHD / 成人 ADHD）算配上，同一上位下的兄弟（儿童 / 成人）不算，两边各剩下配不上的值就算不一样。
+  池（含种子）至少 20 篇时，出现在超过 20% 作品上的主题与标签不算共享；更小的池不过滤。池里同一个作品键只算一次（留结果行多的）。纯函数，池的顺序不影响结果。
+- `checkConceptHierarchy(concepts)`：概念词表能不能拿来对齐——重复 id、上位不存在、上位跨分面、环、超过 3 级、同一写法指向两个概念（不分分面：标签不带分面）（`CONCEPT_HIERARCHY_ISSUES`）。
+- `presentFrameNeighborhood(nb, { locale })`：四组芯片（注明模型建议 / 社区确认）、设计、各圈列表与逐组说明（设计槽有自己的说法）、地图（行列按本页语言排序）、缺数字的队列、提示与「不合并任何数字」；词典中英各加 `frameSlot`、`frameRing`、`frameMatch`、`frameDesignMatch`、`frameCaveat` 五节与十几条文案。
+- 功能登记表加 `study_frames`；接入指南加第 10 节（含「别的标注平台怎么接这个引擎」）。
+
+### 公开接口
+- 主入口新增上面列的常量、类型与函数；没有删除或改签名。`EvidenceMessageCatalog` 加的五节与 `EvidenceMessageTemplates` 加的文案键都是**可选**的：自己实现整份词典的宿主不必补，缺了回落到引擎自带的同语言文案。
+
+### 行为变化
+- 没有：已有函数的输出不变，回归快照未变。
+
 ## 0.6.3（2026-11-24）
 
 契约（`src/types.ts`）没变，`EVIDENCE_CONTRACT_VERSION` 仍是 0.6.2。两件事：**宿主分片存储**（公开接口加法）与**词表打标签器的正文匹配**（行为变化）。

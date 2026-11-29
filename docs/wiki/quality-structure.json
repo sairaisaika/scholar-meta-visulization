@@ -531,7 +531,7 @@
           "freshness": 5
         }
       },
-      "locations": 4,
+      "locations": 6,
       "edit_targets": {
         "located": 0,
         "semantic_accuracy": "not verified"

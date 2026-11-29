@@ -2133,7 +2133,7 @@
           "role": "implementation",
           "reason": "export const EVIDENCE_CONTRACT_VERSION",
           "line": 31,
-          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+          "sha256": "d5b725428f1fbfa333b3d45fb853746d46918f1a492df5cec63c724c9cc74d54"
         },
         {
           "path": "src/features.ts",
@@ -2142,7 +2142,7 @@
           "role": "implementation",
           "reason": "export const EVIDENCE_FEATURES",
           "line": 41,
-          "sha256": "e6330eae96685907b11c3ed1515a2421c8694a20169041cc3c24882f5e98dfdb"
+          "sha256": "44c03c50c4e81f0831436fbe00c8cbad90087b7a131c36527c95de6c94444493"
         },
         {
           "id": "consumer",
@@ -2160,7 +2160,7 @@
           "role": "declaration",
           "reason": "函数公开签名或契约常量",
           "line": 31,
-          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+          "sha256": "d5b725428f1fbfa333b3d45fb853746d46918f1a492df5cec63c724c9cc74d54"
         },
         {
           "id": "exports",
@@ -2173,7 +2173,7 @@
           ],
           "visibility": "public",
           "line": 10,
-          "sha256": "e91fb6e5941fb834980350f8bdce0e0b19630f2481e24bda408d01c066ed3758"
+          "sha256": "392a189e68cc6885575569d54f1a75e9c9b6f7100b39083aba5dc2bde1630395"
         }
       ]
     },
@@ -2507,7 +2507,7 @@
           "role": "declaration",
           "reason": "六视图的当前边界和行为定位",
           "line": 822,
-          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+          "sha256": "d5b725428f1fbfa333b3d45fb853746d46918f1a492df5cec63c724c9cc74d54"
         },
         {
           "id": "service",
@@ -2588,7 +2588,7 @@
           "role": "contract",
           "reason": "六视图的当前边界和行为定位",
           "line": 2,
-          "sha256": "1499e6acfd2bcf7df2ccb0f1f9ae293f8d63f106237e7b02a327f3e3d385b81a"
+          "sha256": "816426f9469bcce61941abcef023fb43018e504e985f990725f205fd3592a0b0"
         },
         {
           "id": "ports",
@@ -2669,7 +2669,7 @@
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
           "line": 813,
-          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+          "sha256": "d5b725428f1fbfa333b3d45fb853746d46918f1a492df5cec63c724c9cc74d54"
         },
         {
           "id": "request",
@@ -2678,7 +2678,7 @@
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
           "line": 863,
-          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+          "sha256": "d5b725428f1fbfa333b3d45fb853746d46918f1a492df5cec63c724c9cc74d54"
         },
         {
           "id": "decision",
@@ -2687,7 +2687,7 @@
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
           "line": 844,
-          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+          "sha256": "d5b725428f1fbfa333b3d45fb853746d46918f1a492df5cec63c724c9cc74d54"
         },
         {
           "id": "store",
@@ -3380,7 +3380,7 @@
           "role": "declaration",
           "reason": "作品名片的契约形状",
           "line": 1069,
-          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+          "sha256": "d5b725428f1fbfa333b3d45fb853746d46918f1a492df5cec63c724c9cc74d54"
         },
         {
           "id": "ledger",
@@ -3599,7 +3599,7 @@
           "role": "declaration",
           "reason": "社区断言的契约形状（kind / op / subject / payload）",
           "line": 1220,
-          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+          "sha256": "d5b725428f1fbfa333b3d45fb853746d46918f1a492df5cec63c724c9cc74d54"
         },
         {
           "id": "export-type",
@@ -3608,7 +3608,7 @@
           "role": "contract",
           "reason": "平台产、宿主消费的导出形状",
           "line": 1365,
-          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+          "sha256": "d5b725428f1fbfa333b3d45fb853746d46918f1a492df5cec63c724c9cc74d54"
         },
         {
           "id": "quorum",
@@ -3661,8 +3661,8 @@
           "needle": "export function presentCommunityWork",
           "role": "consumer",
           "reason": "「这篇现在被说成什么」的人话",
-          "line": 1329,
-          "sha256": "add2c48a0548b0d18b97858433fbfb4167ffced70c70ca8548a5669d4c9d6a03"
+          "line": 1331,
+          "sha256": "e382d242054ebc1da2e4a6050fc555b97d48d505b70a7c7ef94836678f9df3ae"
         }
       ]
     },
@@ -3989,7 +3989,7 @@
           "role": "declaration",
           "reason": "质量结果的契约形状；null 表示算不出",
           "line": 1396,
-          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+          "sha256": "d5b725428f1fbfa333b3d45fb853746d46918f1a492df5cec63c724c9cc74d54"
         },
         {
           "id": "score",
@@ -4017,8 +4017,8 @@
           "needle": "export function presentTagQuality",
           "role": "consumer",
           "reason": "质量表的人话；算不出写「—」",
-          "line": 1469,
-          "sha256": "add2c48a0548b0d18b97858433fbfb4167ffced70c70ca8548a5669d4c9d6a03"
+          "line": 1471,
+          "sha256": "e382d242054ebc1da2e4a6050fc555b97d48d505b70a7c7ef94836678f9df3ae"
         }
       ]
     },
@@ -4482,32 +4482,46 @@
       ],
       "sources": [
         {
-          "id": "concept-shape",
-          "path": "src/types.ts",
-          "needle": "export interface EvidenceConcept",
+          "id": "frame-of",
+          "path": "src/frames.ts",
+          "needle": "export function studyFrameOf",
           "role": "contract",
-          "reason": "概念词表的形状；broader 是对齐用的上位关系"
+          "reason": "标签经概念词表分组；设计的来源与综述的处理"
         },
         {
-          "id": "topic-ref",
-          "path": "src/types.ts",
-          "needle": "export interface EvidenceTopicRef",
+          "id": "frame-align",
+          "path": "src/frames.ts",
+          "needle": "export function alignStudyFrames",
           "role": "contract",
-          "reason": "外圈要在这里加可选的层级路径"
+          "reason": "逐组对齐、三圈、地图与缺数字的队列"
+        },
+        {
+          "id": "concept-check",
+          "path": "src/frames.ts",
+          "needle": "export function checkConceptHierarchy",
+          "role": "contract",
+          "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法"
+        },
+        {
+          "id": "frame-view",
+          "path": "src/present.ts",
+          "needle": "export function presentFrameNeighborhood",
+          "role": "contract",
+          "reason": "页面视图：四组芯片、三圈、提示与不合并数字"
+        },
+        {
+          "id": "frame-types",
+          "path": "src/types.ts",
+          "needle": "export interface EvidenceFrameNeighborhood",
+          "role": "contract",
+          "reason": "契约加法（0.6.4）"
         },
         {
           "id": "frame-key",
           "path": "src/synthesis.ts",
           "needle": "export function synthesisFrameKey",
           "role": "contract",
-          "reason": "结果行的同框规则；论文层框架对齐不能比它宽"
-        },
-        {
-          "id": "chart-menu",
-          "path": "src/charts.ts",
-          "needle": "export function chartAvailabilityFor",
-          "role": "contract",
-          "reason": "每种图要什么形状；证据地图复用它"
+          "reason": "结果行的同框规则；论文层框架不能比它宽"
         }
       ],
       "docs": [
@@ -4516,13 +4530,13 @@
         "docs/wiki/Outcome-synthesis.md"
       ],
       "tests": [
-        "test/synthesis.test.ts",
-        "test/charts.test.ts"
+        "test/frames.test.ts",
+        "test/synthesis.test.ts"
       ],
       "checks": [
         {
-          "command": "pnpm exec jest --runInBand test/synthesis.test.ts test/charts.test.ts",
-          "scope": "现有的同框与图种判据；框架对齐的测试在实现后加入"
+          "command": "pnpm exec jest --runInBand test/frames.test.ts",
+          "scope": "分组、三圈、逐组说明、地图、队列、词表校验与视图；平台的旁路文件与页面在平台仓验收"
         }
       ],
       "boundary": "引擎提供框架的契约、逐槽对齐、三圈、地图与队列的纯函数和视图模型；概念词表、模型提议、旁路文件、投票与页面在平台仓。框架不带数字，永不参与数值合并。",
@@ -4599,51 +4613,90 @@
       "rules": [
         {
           "id": "frames-never-pool",
-          "statement": "论文层框架只决定圈哪些研究，永不参与数值合并；森林图只来自核对过的结果行",
+          "statement": "研究框架只决定圈哪些研究，永不参与数值合并；森林图只来自核对过的结果行",
           "source_ids": [
+            "frame-align",
             "frame-key"
           ],
           "tests": [
-            "test/synthesis.test.ts"
+            "test/frames.test.ts"
+          ]
+        },
+        {
+          "id": "subject-is-restrictive",
+          "statement": "研究对象是限定条件：两边各有对不上的值（如儿童与成人）就不一样，不能进核心圈",
+          "source_ids": [
+            "frame-align"
+          ],
+          "tests": [
+            "test/frames.test.ts"
+          ]
+        },
+        {
+          "id": "review-not-primary",
+          "statement": "综述与 meta 分析不是原始研究，不进地图与缺数字的队列；出版物形态是综述时不用模型推出的原始研究设计",
+          "source_ids": [
+            "frame-of"
+          ],
+          "tests": [
+            "test/frames.test.ts"
           ]
         }
       ],
       "locations": [
         {
-          "id": "concept-shape",
-          "path": "src/types.ts",
-          "needle": "export interface EvidenceConcept",
+          "id": "frame-of",
+          "path": "src/frames.ts",
+          "needle": "export function studyFrameOf",
           "role": "contract",
-          "reason": "概念词表的形状；broader 是对齐用的上位关系",
-          "line": 1107,
-          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+          "reason": "标签经概念词表分组；设计的来源与综述的处理",
+          "line": 115,
+          "sha256": "0910ace49c96f89dc243b41e074c9f3c1d6ce64da73772ba42fb5e150694c56e"
         },
         {
-          "id": "topic-ref",
-          "path": "src/types.ts",
-          "needle": "export interface EvidenceTopicRef",
+          "id": "frame-align",
+          "path": "src/frames.ts",
+          "needle": "export function alignStudyFrames",
           "role": "contract",
-          "reason": "外圈要在这里加可选的层级路径",
-          "line": 163,
-          "sha256": "b7f13a08b763fbd9548e91a43c9b78d54d0414ba6cabeaf693dcec3578632dfe"
+          "reason": "逐组对齐、三圈、地图与缺数字的队列",
+          "line": 205,
+          "sha256": "0910ace49c96f89dc243b41e074c9f3c1d6ce64da73772ba42fb5e150694c56e"
+        },
+        {
+          "id": "concept-check",
+          "path": "src/frames.ts",
+          "needle": "export function checkConceptHierarchy",
+          "role": "contract",
+          "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法",
+          "line": 303,
+          "sha256": "0910ace49c96f89dc243b41e074c9f3c1d6ce64da73772ba42fb5e150694c56e"
+        },
+        {
+          "id": "frame-view",
+          "path": "src/present.ts",
+          "needle": "export function presentFrameNeighborhood",
+          "role": "contract",
+          "reason": "页面视图：四组芯片、三圈、提示与不合并数字",
+          "line": 1543,
+          "sha256": "e382d242054ebc1da2e4a6050fc555b97d48d505b70a7c7ef94836678f9df3ae"
+        },
+        {
+          "id": "frame-types",
+          "path": "src/types.ts",
+          "needle": "export interface EvidenceFrameNeighborhood",
+          "role": "contract",
+          "reason": "契约加法（0.6.4）",
+          "line": 1501,
+          "sha256": "d5b725428f1fbfa333b3d45fb853746d46918f1a492df5cec63c724c9cc74d54"
         },
         {
           "id": "frame-key",
           "path": "src/synthesis.ts",
           "needle": "export function synthesisFrameKey",
           "role": "contract",
-          "reason": "结果行的同框规则；论文层框架对齐不能比它宽",
+          "reason": "结果行的同框规则；论文层框架不能比它宽",
           "line": 97,
           "sha256": "24b3533dfcadcd48e6f58de92a3d7d192e00833ce73724a4b76af997548a5aa5"
-        },
-        {
-          "id": "chart-menu",
-          "path": "src/charts.ts",
-          "needle": "export function chartAvailabilityFor",
-          "role": "contract",
-          "reason": "每种图要什么形状；证据地图复用它",
-          "line": 128,
-          "sha256": "7db6835ecc3878f49d7b30d7078cd2afb7c192d799594c907920ad752080ec4f"
         }
       ]
     }

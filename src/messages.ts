@@ -17,6 +17,7 @@ import type {
   EvidenceCitationDeclarer, EvidenceCitationFunction,
   EvidenceCommunityState, EvidenceVerification, EvidenceFacetId, EvidenceAnnotationKind, EvidenceCommunityIssue, EvidenceCommunityExportIssueCode,
 } from './types'
+import type { EvidenceFrameCaveat, EvidenceFrameMatch, EvidenceFrameRing, EvidenceFrameSlot } from './types'
 import type { ShareReliability } from './stats'
 import type { EvidenceRobBand } from './appraisal'
 
@@ -130,6 +131,20 @@ export interface EvidenceMessageTemplates {
   row_summary: string
   row_no_effect: string
   ladder_current: string
+  frame_source_model?: string
+  frame_source_community?: string
+  frame_counts?: string
+  frame_truncated?: string
+  frame_slot_line?: string
+  frame_via?: string
+  frame_primary_yes?: string
+  frame_primary_no?: string
+  frame_primary_unknown?: string
+  frame_queue?: string
+  frame_queue_none?: string
+  frame_map_empty?: string
+  frame_map_title?: string
+  frame_not_pooled?: string
   ladder_with_draft: string
   ladder_next: string
   ladder_missing: string
@@ -221,6 +236,15 @@ export interface EvidenceMessageCatalog {
   communityIssue: Record<EvidenceCommunityIssue, string>
   exportIssue: Record<EvidenceCommunityExportIssueCode, string>
   ladderField: Record<'direction' | 'n' | 'p_value' | 'value' | 'ci', string>
+  /**
+   * 研究框架（0.6.4）：槽名、三圈（名字 + 一句说明）、一个槽对得怎么样、设计槽对得怎么样、提示。
+   * 可选：自己实现整份词典的宿主不必补，缺了回落到引擎自带的同语言文案。
+   */
+  frameSlot?: Record<EvidenceFrameSlot, string>
+  frameRing?: Record<EvidenceFrameRing, { label: string; help: string }>
+  frameMatch?: Record<EvidenceFrameMatch, string>
+  frameDesignMatch?: Record<EvidenceFrameMatch, string>
+  frameCaveat?: Record<EvidenceFrameCaveat, string>
   text: EvidenceMessageTemplates
 }
 
@@ -588,6 +612,20 @@ const zh: EvidenceMessageCatalog = {
     bad_state: '裁决状态认不出', abstract_not_allowed: '导出里不许带摘要', duplicate_work: '同一作品出现两次', too_many_works: '作品太多', bad_binding: '绑定形状不对', bad_concept: '概念形状不对',
   },
   ladderField: { direction: '方向', n: '样本量', p_value: '精确 p 值', value: '点估计', ci: '95% 区间' },
+  frameSlot: { subject: '研究对象', intervention: '干预 / 暴露', comparison: '对照', outcome: '结局', design: '研究设计' },
+  frameRing: {
+    core: { label: '核心', help: '干预是同一个概念，其余知道的槽也都一样：同一个比较的研究' },
+    near: { label: '相近', help: '知道的槽都至少同属一个上位（比如同一类药、同一类结局）' },
+    related: { label: '相关', help: '只共享主题或标签：扩展阅读，不进图' },
+  },
+  frameMatch: { exact: '一样', broader: '同一个上位', none: '不一样', unknown: '有一边不知道' },
+  frameDesignMatch: { exact: '同一种设计', broader: '同为原始研究，或同为综述', none: '一边是原始研究、一边是综述', unknown: '有一边不知道' },
+  frameCaveat: {
+    model_only: '这篇的分组标签全是模型建议（不计票），还没有人核对过',
+    seed_is_secondary: '这篇是综述或 meta 分析：它不能当森林图的一行，同组里的原始研究才能',
+    few_slots: '这篇只解析出不到两组标签，能对齐的很少',
+    no_concepts: '没有概念词表：标签都分不了组',
+  },
   text: {
     footnote: '来源：{source}（{license}），取数于 {date}',
     query: '查询：{query}',
@@ -688,6 +726,20 @@ const zh: EvidenceMessageCatalog = {
     row_summary: '{outcome} · {comparison} · {timepoint}：{metric} {value}{interval}{n}（{locator}）',
     row_no_effect: '{outcome} · {comparison} · {timepoint}：只有方向（{direction}），没有数值（{locator}）',
     ladder_current: '现在能画到：{view}（{usable} / {total} 条可用）',
+    frame_source_model: '模型建议 · 不计票',
+    frame_source_community: '社区确认',
+    frame_counts: '核心 {core} 篇 · 相近 {near} 篇 · 相关 {related} 篇',
+    frame_truncated: '另有 {n} 篇没有列出',
+    frame_slot_line: '{slot}：{match}',
+    frame_via: '（{via}）',
+    frame_primary_yes: '原始研究',
+    frame_primary_no: '综述 / meta 分析',
+    frame_primary_unknown: '设计未知',
+    frame_queue: '核心组里有 {n} 篇原始研究还没有抽出数字：要画森林图，下一步就是抽它们',
+    frame_queue_none: '核心组里的原始研究都已有数字，或者还没有原始研究',
+    frame_map_empty: '核心与相近组里还没有同时标了干预与结局的原始研究',
+    frame_map_title: '干预 × 结局：每格是原始研究的篇数（只数篇数，不合并任何数字）',
+    frame_not_pooled: '分组只说明哪些研究在做同一件事，不合并任何数字；森林图只来自抽出来并核对过的结果',
     ladder_with_draft: '加上这篇（计入后）：{view}',
     ladder_next: '再往上一级是{view}：',
     ladder_missing: '还差 {count} 条带{field}的记录',
@@ -1031,6 +1083,20 @@ const en: EvidenceMessageCatalog = {
     bad_state: 'Unknown decision state', abstract_not_allowed: 'Abstracts are not allowed in the export', duplicate_work: 'Work listed twice', too_many_works: 'Too many works', bad_binding: 'Malformed binding', bad_concept: 'Malformed concept',
   },
   ladderField: { direction: 'direction', n: 'sample size', p_value: 'exact p-value', value: 'point estimate', ci: '95% interval' },
+  frameSlot: { subject: 'Participants', intervention: 'Intervention / exposure', comparison: 'Comparison', outcome: 'Outcome', design: 'Study design' },
+  frameRing: {
+    core: { label: 'Core', help: 'Same intervention concept, and every other known slot is the same: studies of the same comparison' },
+    near: { label: 'Near', help: 'Every known slot shares at least a broader concept (e.g. the same drug class or outcome group)' },
+    related: { label: 'Related', help: 'Shares only topics or tags: further reading, not charted' },
+  },
+  frameMatch: { exact: 'same', broader: 'same broader concept', none: 'different', unknown: 'unknown on one side' },
+  frameDesignMatch: { exact: 'same design', broader: 'both primary studies, or both reviews', none: 'one primary study, one review', unknown: 'unknown on one side' },
+  frameCaveat: {
+    model_only: 'All grouped tags on this paper are model suggestions (not counted as votes); nobody has checked them yet',
+    seed_is_secondary: 'This is a review or meta-analysis: it cannot be a row of a forest plot, the primary studies in its group can',
+    few_slots: 'Fewer than two tag groups were resolved for this paper, so little can be aligned',
+    no_concepts: 'No concept vocabulary: tags cannot be grouped',
+  },
   text: {
     footnote: 'Source: {source} ({license}), retrieved {date}',
     query: 'Query: {query}',
@@ -1131,6 +1197,20 @@ const en: EvidenceMessageCatalog = {
     row_summary: '{outcome} · {comparison} · {timepoint}: {metric} {value}{interval}{n} ({locator})',
     row_no_effect: '{outcome} · {comparison} · {timepoint}: direction only ({direction}), no numbers ({locator})',
     ladder_current: 'Can currently show: {view} ({usable} / {total} usable)',
+    frame_source_model: 'Model suggestion · not a vote',
+    frame_source_community: 'Community-confirmed',
+    frame_counts: 'Core {core} · Near {near} · Related {related}',
+    frame_truncated: 'Not listed: {n}',
+    frame_slot_line: '{slot}: {match}',
+    frame_via: ' ({via})',
+    frame_primary_yes: 'Primary study',
+    frame_primary_no: 'Review / meta-analysis',
+    frame_primary_unknown: 'Design unknown',
+    frame_queue: 'Primary studies in the core group without extracted numbers: {n}. Extracting them is the next step towards a forest plot',
+    frame_queue_none: 'Every primary study in the core group has numbers, or there are no primary studies yet',
+    frame_map_empty: 'No primary study in the core or near groups has both an intervention and an outcome tagged yet',
+    frame_map_title: 'Intervention × outcome: each cell counts primary studies (counts only, no numbers are pooled)',
+    frame_not_pooled: 'Grouping only says which studies address the same thing; no numbers are pooled. Forest plots come only from extracted, checked results',
     ladder_with_draft: 'With this paper (once counted): {view}',
     ladder_next: 'The next level up is {view}:',
     ladder_missing: '{count} more record(s) with a {field} needed',

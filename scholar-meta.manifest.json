@@ -1,8 +1,8 @@
 {
   "manifest_version": 1,
   "id": "scholar-meta",
-  "version": "0.6.3",
-  "contract_version": "0.6.2",
+  "version": "0.6.4",
+  "contract_version": "0.6.4",
   "repository": "https://github.com/sairaisaika/scholar-meta-visulization",
   "changelog": "CHANGELOG.md",
   "entries": [
@@ -47,6 +47,11 @@
     {
       "id": "tagging_quality",
       "audience": "editor",
+      "route": null
+    },
+    {
+      "id": "study_frames",
+      "audience": "author",
       "route": null
     },
     {
