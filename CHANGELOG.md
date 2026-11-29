@@ -3,6 +3,25 @@
 版本号遵循 semver 的 0.x 约定：0.x 期间，**次版本号**变化可能带破坏性改动，这里逐条写明。
 契约（`src/types.ts`）默认只做加法；破坏性改动只在这里登记过的地方发生。
 
+## 0.6.9（2026-11-29）
+
+契约（`src/types.ts`）没变，`EVIDENCE_CONTRACT_VERSION` 仍是 0.6.6。一件事：**研究框架推断研究设计的线索变多**（行为变化，只影响 `studyFrameOf` / `studyFrameFromCommunity`）。
+
+### 新增（代码）
+- `FRAME_PRIMARY_HINTS`：只说明「这是一项原始研究」、说不出具体设计的写法（Longitudinal / Prospective / Retrospective / Follow-Up Studies、Registries、Surveys and Questionnaires 等）。
+- `FRAME_DESIGN_TAGS` 加 MeSH 里只在一种设计上用的主题词：Cohort Studies、Case-Control Studies、Cross-Sectional Studies、Qualitative Research、Double-Blind Method、Single-Blind Method、Random Allocation。「Randomized Controlled Trials as Topic」是讲试验的论文，不在里面。
+
+### 行为变化
+- 设计的来源按顺序：社区裁决 → 明确的设计词（打标签器的建议、宿主给的关键词与 MeSH）→ 标题里明确写出的设计（non-randomized / quasi-experimental、randomized / double-blind / placebo- 或 sham-controlled、case-control、cross-sectional、mixed methods、qualitative / interview study / focus group、case report / case series、cohort）。综述不推原始研究设计。
+- 还是没有设计时，`FRAME_PRIMARY_HINTS` 的词或标题里的 trial / register-based / registry / nationwide / population-based / longitudinal / prospective / follow-up study / survey 让 `primary` 为 true、设计仍为 null——「设计同档」规则因此能把它们与综述分开。
+- 「Cohort Studies」单独出现、「Single-Blind Method」只算原始研究（前者索引得宽，后者不代表随机）；「Cohort Studies」与 Longitudinal / Prospective / Follow-Up Studies 同时出现才推成队列。标题有「cohort」但同时写着 baseline / prevalence 的不推队列（多半是对基线数据的横断面分析）。
+- 在一个 2623 篇的真实语料上：设计「不知道」的从 1421 篇降到 991 篇，能判断是原始研究的从 291 篇升到 721 篇；核心邻居里设计未知的配对从 933 对降到 649 对。
+  独立评审按随机种子 7 抽查：新推出的设计 40 个里 36 个对、2 个错、2 个说不准；新标为原始研究的 20 篇全对。两个错（基线横断面分析被标成队列、MeSH Cohort Studies 把病例对照影像研究标成队列）按上一条收紧后排除。
+- 剩下的约 990 篇没有任何可用的线索（标题与 MeSH 都说不出设计），多为机制、遗传、影像研究与评论；要么人标，要么等能读摘要的打标签器。
+
+### 公开接口
+- 主入口新增 `FRAME_PRIMARY_HINTS`。
+
 ## 0.6.8（2026-11-29）
 
 契约（`src/types.ts`）没变，`EVIDENCE_CONTRACT_VERSION` 仍是 0.6.6。一件事：**社区裁决不成立的标签压住模型建议**（行为变化，只影响 `studyFrameFromCommunity`）。

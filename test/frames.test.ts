@@ -265,7 +265,8 @@ describe('0.6.7：标题明说是综述 / meta 分析的算二次研究', () => 
   const p = (title: string) => studyFrameOf({ work_id: 'w', title, tags: [] }, CONCEPTS).primary
   it('综述、meta 分析、伞形 / 范围综述 ⇒ 不是原始研究；病历回顾与普通试验 ⇒ 看不出', () => {
     expect(['Exercise for ADHD: a systematic review and meta-analysis', 'A meta analysis of neurofeedback', 'Umbrella review of ADHD treatments', 'A review of the efficacy of atomoxetine', 'Review of reviews on stimulants', 'Scoping review: digital therapeutics'].map(p)).toEqual([false, false, false, false, false, false])
-    expect(['A retrospective chart review of stimulant use', 'Medical records review of ADHD diagnoses', 'A randomized trial of methylphenidate', 'Peer relationships in children with ADHD'].map(p)).toEqual([null, null, null, null])
+    // 「A randomized trial」从 0.6.9 起由标题推成随机对照试验（原始研究）
+    expect(['A retrospective chart review of stimulant use', 'Medical records review of ADHD diagnoses', 'A randomized trial of methylphenidate', 'Peer relationships in children with ADHD'].map(p)).toEqual([null, null, true, null])
   })
 })
 
@@ -275,5 +276,28 @@ describe('0.6.8：社区裁决不成立的标签压住模型建议', () => {
     const work = { work_id: 'w', aliases: [], card: { title: 'T', year: 2024, publication_type: 'article', topics: [] }, tags: [tag('Methylphenidate', 'absent'), tag('Children', 'present')], pending: [], rows: [], unsure: 0, updated_at: '', facets: {} } as unknown as EvidenceCommunityWork
     const f = studyFrameFromCommunity(work, CONCEPTS, { suggestions: [{ label: 'Methylphenidate' }, { label: 'ADHD symptoms' }] })
     expect([f.slots.intervention, f.slots.subject.map((v) => v.source), f.slots.outcome.map((v) => v.label)]).toEqual([[], ['community'], ['ADHD symptoms']])
+  })
+})
+
+describe('0.6.9：设计的推断——标题、MeSH 与只说明是原始研究的线索', () => {
+  const f = (title: string, tags: string[] = [], publication_type: string | null = 'article') => studyFrameOf({ work_id: 'w', title, publication_type, tags: tags.map((label) => ({ label, source: 'model' as const })) }, CONCEPTS)
+  it('标题里明确写出的设计', () => {
+    expect([
+      'A randomized controlled trial of methylphenidate', 'Double-blind placebo-controlled crossover study', 'A non-randomized pilot of exercise',
+      'Quasi-experimental evaluation of a school program', 'A case-control study of prenatal smoking', 'Cross-sectional survey of teachers',
+      'A qualitative interview study with parents', 'Mixed-methods evaluation', 'A case report of atomoxetine-induced Raynaud', 'ADHD in a Danish birth cohort',
+    ].map((t) => f(t).design?.value)).toEqual(['rct', 'rct', 'non_randomised_controlled', 'non_randomised_controlled', 'case_control', 'cross_sectional', 'qualitative', 'mixed_methods', 'case_series', 'cohort'])
+  })
+  it('MeSH 的设计主题词与只说明是原始研究的线索；讲试验的主题词不推设计', () => {
+    expect([f('X', ['Cohort Studies', 'Prospective Studies']).design?.value, f('X', ['Qualitative Research']).design?.value, f('X', ['Double-Blind Method']).design?.value]).toEqual(['cohort', 'qualitative', 'rct'])
+    // 评审抽查后收紧：Cohort Studies 单独出现、Single-Blind Method 只算原始研究；标题有 baseline / prevalence 时不从「cohort」推队列
+    expect([f('X', ['Cohort Studies']), f('X', ['Single-Blind Method']), f('Prevalence and comorbidity in the ABCD baseline cohort')].map((x) => [x.design, x.primary])).toEqual([[null, true], [null, true], [null, null]])
+    expect([f('X', ['Longitudinal Studies']), f('Nationwide register-based study of stimulants'), f('An open-label trial')].map((x) => [x.design, x.primary])).toEqual([[null, true], [null, true], [null, true]])
+    expect([f('X', ['Randomized Controlled Trials as Topic']).design, f('X', ['Randomized Controlled Trials as Topic']).primary]).toEqual([null, null])
+  })
+  it('综述不推原始研究设计；明确的设计词优先于标题；没有线索就是不知道', () => {
+    expect([f('A systematic review of randomized trials').primary, f('A systematic review of randomized trials').design]).toEqual([false, null])
+    expect(f('A randomized trial', ['Case-Control Studies']).design?.value).toBe('case_control')
+    expect([f('Peer relationships in ADHD').design, f('Peer relationships in ADHD').primary]).toEqual([null, null])
   })
 })

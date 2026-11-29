@@ -47,7 +47,40 @@ export const FRAME_DESIGN_TAGS: Readonly<Record<string, EvidenceStudyDesign>> = 
   'narrative review': 'narrative_review', 'cohort study': 'cohort', 'prospective cohort study': 'cohort',
   'case control study': 'case_control', 'cross sectional study': 'cross_sectional', 'case series': 'case_series',
   'qualitative study': 'qualitative', 'mixed methods': 'mixed_methods',
+  // 0.6.9：MeSH 里只在这种设计上用的主题词（「Randomized Controlled Trials as Topic」是讲试验的论文，不在这里）
+  // 「Cohort Studies」索引得宽、「Single-Blind Method」不代表随机：这两个只算原始研究（见 FRAME_PRIMARY_HINTS）
+  'case control studies': 'case_control', 'cross sectional studies': 'cross_sectional',
+  'qualitative research': 'qualitative', 'double blind method': 'rct', 'random allocation': 'rct',
 }
+
+/**
+ * 只说明「这是一项原始研究」、说不出具体设计的写法（0.6.9；键是 `normalizeTag` 之后的样子）：纵向、前瞻、随访、登记、调查。
+ * 它们让「设计同档」规则能区分原始研究与综述，但不推具体设计（前瞻研究可以是队列也可以是试验）。
+ */
+export const FRAME_PRIMARY_HINTS: ReadonlySet<string> = new Set([
+  'longitudinal studies', 'longitudinal study', 'prospective studies', 'retrospective studies', 'follow up studies', 'registries',
+  'surveys and questionnaires', 'health surveys', 'feasibility studies', 'cohort studies', 'single blind method',
+])
+/** 「Cohort Studies」与这些同时出现才推成队列研究（独立评审抽查里它单独出现时把病例对照的影像研究推成了队列） */
+const COHORT_SUPPORT = new Set(['longitudinal studies', 'longitudinal study', 'prospective studies', 'follow up studies'])
+
+/**
+ * 标题里明确写出的设计（0.6.9），按顺序取第一个命中的。只认明确的写法；「trial」单独出现、「open-label」这类说不准随机与否的不推设计，只算原始研究。
+ * 非随机要排在随机前面（「non-randomized」里也有「randomized」）。
+ */
+const TITLE_DESIGNS: ReadonlyArray<[RegExp, EvidenceStudyDesign]> = [
+  [/\b(non[- ]?randomi[sz]ed|quasi[- ]?experimental)\b/i, 'non_randomised_controlled'],
+  [/\b(randomi[sz]ed|double[- ]blind(ed)?|placebo[- ]controlled|sham[- ]controlled)\b/i, 'rct'],
+  [/\bcase[- ]control\b/i, 'case_control'],
+  [/\bcross[- ]sectional\b/i, 'cross_sectional'],
+  [/\bmixed[- ]methods?\b/i, 'mixed_methods'],
+  [/\b(qualitative|interview study|focus groups?|thematic analysis)\b/i, 'qualitative'],
+  [/\b(case reports?|case series|a case of)\b/i, 'case_series'],
+  // 标题有「cohort」但同时写着 baseline / prevalence 的，多半是对某一轮基线数据的横断面分析，不推队列
+  [/^(?!.*\b(baseline|prevalence)\b).*\bcohort\b/i, 'cohort'],
+]
+/** 标题里只说明是原始研究的写法 */
+const TITLE_PRIMARY = /\b(trial|register[- ]based|registry|nationwide|population[- ]based|longitudinal|prospective|follow[- ]up study|survey)\b/i
 
 export const FRAME_DEFAULTS = { limit: 50, minSharedTags: 2, maxShare: 0.2, minPoolForShare: 20 } as const
 
@@ -129,6 +162,8 @@ export function studyFrameOf(input: StudyFrameInput, concepts: readonly Evidence
   const other: EvidenceFrameValue[] = []
   const seen = new Map<string, EvidenceFrameValue>()
   let modelDesign: EvidenceStudyDesign | null = null
+  let primaryHint = false
+  const hints = new Set<string>()
   // 社区的先放，同一个键模型再提一次不重复
   const ordered = [...input.tags].sort((a, b) => (a.source === b.source ? 0 : a.source === 'community' ? -1 : 1))
   for (const t of ordered) {
@@ -137,6 +172,7 @@ export function studyFrameOf(input: StudyFrameInput, concepts: readonly Evidence
     const d = designOf(key, extra)
     // 模型建议里的设计词只用来推设计；社区把设计写成了标签时，设计另有裁决（要原文出处），这个标签只当「其他标签」
     if (d && t.source === 'model') { if (!modelDesign) modelDesign = d; continue }
+    if (t.source === 'model' && FRAME_PRIMARY_HINTS.has(key)) { primaryHint = true; hints.add(key); continue }
     const concept = d ? null : idx.byKey.get(key) ?? null
     const value: EvidenceFrameValue = { key, label: String(t.label).trim(), concept_id: concept?.id ?? null, source: t.source }
     seen.set(key, value)
@@ -149,7 +185,12 @@ export function studyFrameOf(input: StudyFrameInput, concepts: readonly Evidence
   let design: EvidenceStudyFrame['design'] = input.design ? { value: input.design, source: 'community' } : null
   // 出版物形态是综述时，模型从标签推出的原始研究设计不用（对照实验里一篇综述被标成横断面研究）
   if (!design && modelDesign && !(isReview && PRIMARY.has(modelDesign))) design = { value: modelDesign, source: 'model' }
-  const primary = design && PRIMARY.has(design.value) ? true : (design && SECONDARY.has(design.value)) || isReview ? false : null
+  if (!design && !isReview && hints.has('cohort studies') && [...hints].some((h) => COHORT_SUPPORT.has(h))) design = { value: 'cohort', source: 'model' }
+  // 0.6.9：还没有设计时，看标题里有没有明确写出的设计（综述不推原始研究设计）
+  const title = input.title ?? ''
+  if (!design && !isReview) { const hit = TITLE_DESIGNS.find(([re]) => re.test(title)); if (hit) design = { value: hit[1], source: 'model' } }
+  if (!isReview && TITLE_PRIMARY.test(title)) primaryHint = true
+  const primary = design && PRIMARY.has(design.value) ? true : (design && SECONDARY.has(design.value)) || isReview ? false : primaryHint ? true : null
   return {
     work_id: input.work_id, title: input.title ?? null, year: input.year ?? null, publication_type: input.publication_type ?? null,
     design, primary, slots, other, topic_ids: [...new Set(input.topic_ids ?? [])], rows: Math.max(0, input.rows ?? 0),
