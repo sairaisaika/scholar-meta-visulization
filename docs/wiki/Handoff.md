@@ -102,6 +102,25 @@ bash scripts/check-private-terms.sh                                 # 平台仓�
 - 提交规则在引擎仓 `CLAUDE.md` 与 `CONTRIBUTING.md`：提交前 `pnpm check`；引擎仓直接推 `main`；分支名、提交信息、PR 文字里不出现接入方的任何名字；提交信息不写会话链接。
 - 每完成一块实质改动，推送前找一个独立的评审挑错——上一轮每次都挑出了真问题。
 
+### 读摘要（新收的论文进来以后）
+
+模型读摘要的三种活——研究设计、角色（干预 / 对照 / 研究对象 / 结局）、效应量候选——都在平台仓用一条命令准备、一条命令出包；中间「派模型读」由本地会话做（维护者的决定：不放进 CI，不用 API 密钥）。
+
+```bash
+pnpm abstracts prepare roles            # 或 design / effects；默认只选这个模型还没读过的；--limit N 先试几篇
+# 照运行目录里的 READ-ME.md：每批派一个便宜的模型读，派一个更强的模型不看答案读抽查样本（种子 7、40 篇）
+pnpm abstracts audit local/abstract-runs/<目录>
+pnpm abstracts build local/abstract-runs/<目录>   # 出包、写回执、删掉所有带摘要的文件并核对
+pnpm bulk --dry-run && pnpm check && pnpm test     # 然后开 PR；合并后核对 import 只追加、export、线上冒烟
+```
+
+- 运行目录在 `local/abstract-runs/`（不进仓）；摘要只在那里待到 `build` 为止，包里只有名字、数字与摘要的 sha256。
+- 提示词在 `prompts/abstract-<kind>.txt`，包版本里的 `p<12 位哈希>` 就是它的 sha256，`build` 会核对运行目录里的提示词与仓里的一致；改提示词＝新版本。
+- 选法：design ＝ 有名片的；roles ＝ 分组里有干预的；effects ＝ 被别的论文的同组点名、还没抽数字的原始研究。读过却没出条目的（没有摘要、摘要里没有数）记在本机回执的 `read` 里，下一轮不再取——换一台机器会重读它们，无害但费时。
+- effects 的候选只收每个数字都在摘要里原样出现的；候选永不进结果行、永不汇总（作品页要人盲复录、自己抄）。
+- 抽查的参照也是模型：结果写进 `audit.json` 与回执，写进 Wiki 时照实说参照是模型。
+- 第一次真跑的回执（2026-11-29）：见 [下一轮目标](Next-round.md) 的 E。
+
 本地比云端多出来的：能直接访问外部索引与线上站点（`pnpm site:live https://<账号>.github.io/<仓库>` 可以在本机跑）、`gh` 不受限、能建仓库规则。
 
 ## 上一轮踩过、值得带走的
@@ -113,7 +132,7 @@ bash scripts/check-private-terms.sh                                 # 平台仓�
 - `pnpm import` 是 pnpm 的内置命令；贡献包入库的脚本叫 `pnpm bulk`。
 - **只改引擎版本的平台推送不会重新导出**：`import` 没写新内容时它的导出步骤会跳过，而 `package.json` 与 `imports/` 不在 `export` 的触发路径里，线上会停在旧引擎的结果。钉了新引擎后手动触发一次 `export`（2026-11-29 钉 0.6.7 时就是这样补的，运行 46233443744）。
 - 定时触发实测每天约 4 次，不是写的每小时 / 每 15 分钟；issue 事件仍然即时触发入库。
-- 依赖更新 PR：2026-11-26 逐个合并了绿的 9 个（引擎 #1–#5、平台 #5–#9，都是 CI 用的 action 升大版本），每合一个都等主干 CI 通过再合下一个；最后一次主干运行：引擎 `check` 45746030662、`pages` 45746030647、`release` 45746099133，平台 `check` 45745994603。**合并后的 CI 跑不到的**：平台的 `export`（含升级后的 deploy-pages）、`intake`、`import`、`replay`、`tag`、`sample`（后两个含升级后的开 PR 的 action）——这些还没在升级后真实跑过，下一次定时运行或手动触发时盯一下，红了先看是不是 action 升级带来的。两个红的没合、也不该直接合：引擎 #6 捆着 TypeScript 5→7、tsup 8→9、`@types/node` 20→26；平台 #10 捆着 TypeScript 5→7、pdfjs 4→6（`site/src/pdf.ts` 用的两个接口没了，类型检查报错）、`@types/node` 20→26。它们是迁移工作，要单独做。
+- 依赖更新 PR：2026-11-26 逐个合并了绿的 9 个（引擎 #1–#5、平台 #5–#9，都是 CI 用的 action 升大版本），每合一个都等主干 CI 通过再合下一个；最后一次主干运行：引擎 `check` 45746030662、`pages` 45746030647、`release` 45746099133，平台 `check` 45745994603。**合并后的 CI 跑不到的**：平台的 `export`（含升级后的 deploy-pages）、`intake`、`import`、`replay`、`tag`、`sample`（后两个含升级后的开 PR 的 action）——这些还没在升级后真实跑过，下一次定时运行或手动触发时盯一下，红了先看是不是 action 升级带来的。两个红的后来迁移做完了（2026-11-29）：引擎 `5804396`——TypeScript 7 不再带 JS 编译接口，ts-jest 与 tsup 生成类型声明都还要它，所以 `typescript` 留在 6.0.3 给工具用、类型检查用别名 `typescript-7`，安装包闸用 6 与 7 各编译一遍接入方代码，dependabot 先不提 typescript 的大版本（工具链支持 7 后拿掉那条忽略）；平台 PR #18（`ad4f562`）——TypeScript 7、pdfjs 6（`site/src/pdf.ts` 改由加载任务关文档）、浏览器测试新增真实 PDF 读取。升级 playwright 后本机要 `pnpm exec playwright install chromium`。
 - 平台仓有两个机器人留下的分支 `tag/batch`、`sample/refresh`，可以删。
 
 ## 不要做的
