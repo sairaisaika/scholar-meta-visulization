@@ -2588,7 +2588,7 @@
           "role": "contract",
           "reason": "六视图的当前边界和行为定位",
           "line": 2,
-          "sha256": "816426f9469bcce61941abcef023fb43018e504e985f990725f205fd3592a0b0"
+          "sha256": "d9e3f7ad3bfdb3ae134fc854407f5ab76606e9c6e9d5b186a774df0bf8c9347b"
         },
         {
           "id": "ports",
@@ -4650,8 +4650,8 @@
           "needle": "export function studyFrameOf",
           "role": "contract",
           "reason": "标签经概念词表分组；设计的来源与综述的处理",
-          "line": 115,
-          "sha256": "0910ace49c96f89dc243b41e074c9f3c1d6ce64da73772ba42fb5e150694c56e"
+          "line": 119,
+          "sha256": "215cc69e4016437e99aae4d0bb3c17ff6d0becda31cf31f6ffdbc997148422a0"
         },
         {
           "id": "frame-align",
@@ -4659,8 +4659,8 @@
           "needle": "export function alignStudyFrames",
           "role": "contract",
           "reason": "逐组对齐、三圈、地图与缺数字的队列",
-          "line": 205,
-          "sha256": "0910ace49c96f89dc243b41e074c9f3c1d6ce64da73772ba42fb5e150694c56e"
+          "line": 211,
+          "sha256": "215cc69e4016437e99aae4d0bb3c17ff6d0becda31cf31f6ffdbc997148422a0"
         },
         {
           "id": "concept-check",
@@ -4668,8 +4668,8 @@
           "needle": "export function checkConceptHierarchy",
           "role": "contract",
           "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法",
-          "line": 303,
-          "sha256": "0910ace49c96f89dc243b41e074c9f3c1d6ce64da73772ba42fb5e150694c56e"
+          "line": 309,
+          "sha256": "215cc69e4016437e99aae4d0bb3c17ff6d0becda31cf31f6ffdbc997148422a0"
         },
         {
           "id": "frame-view",

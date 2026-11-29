@@ -8,15 +8,16 @@
  * 研究框架不带数字，永不参与数值合并；森林图仍只来自核对过的结果行（`buildSynthesisTable` 的闸不变）。
  *
  * 对齐规则：
- *   · 一个值对另一个值：同一个概念 ⇒ exact；沿 `broader` 往上（各自最多 3 级）有共同的上位 ⇒ broader；否则 none。
- *     没解析到概念的标签只能按标签键 exact。
+ *   · 一个值对另一个值：同一个**具体**概念（词表里没有更下位的概念）⇒ exact；同一个泛概念（如「药物治疗」，词表里还有下位）、
+ *     或沿 `broader` 往上（各自最多 3 级）有共同的上位 ⇒ broader；否则 none。没解析到概念的标签只能按标签键 exact。
+ *     泛概念不算 exact：一篇锻炼研究顺带被打了「药物治疗」，不等于它和一篇药物综述研究的是同一个干预。研究对象不用这条（见下）。
  *   · 一个槽：任一边没有值 ⇒ unknown（不算对上也不算对不上）；双方至少有一对 exact ⇒ exact；至少一对 broader ⇒ broader；否则 none。
  *     「至少一对」而不是「全部」：一篇综述讲五种药，一项只试其中一种药的试验也该和它同组。
  *     研究对象例外：它的值是**限定条件**（病症、年龄段）。这一槽里只有「同一个概念」或「一个是另一个的上位」（ADHD 与成人 ADHD）算配上；
  *     同属一个上位的兄弟（儿童 / 成人）不算。两边各剩下配不上的值 ⇒ none——成人试验不能和儿童试验同组。
  *   · 设计槽只报告（同一设计 exact；同为原始研究或同为二次研究 broader；一边原始一边二次 none），不决定圈——
  *     读者打开一篇综述，正要看它讲的那些原始试验。能不能成为森林图的一行看 `primary`。
- *   · 圈：核心＝干预 exact、其余已知的内容槽都 exact、已知的内容槽至少 2 个；
+ *   · 圈：核心＝干预与结局都 exact、其余已知的内容槽也都 exact（同一个比较、量同一个结局——森林图的前提）；
  *     相近＝已知的内容槽没有 none、至少 2 个、干预或结局至少对到上位；
  *     相关＝前两圈之外，共享至少 1 个主题并共享至少 `minSharedTags` 个标签，或至少一个内容槽 exact。
  *     池（含种子）至少 `minPoolForShare` 篇时，出现在超过 `maxShare` 比例作品上的主题与标签不算「共享」（人人都有的词没有信息）；
@@ -68,7 +69,7 @@ export interface StudyFrameOptions {
   designTags?: Readonly<Record<string, EvidenceStudyDesign>>
 }
 
-interface ConceptIndex { sig: string; byKey: Map<string, EvidenceConcept>; byId: Map<string, EvidenceConcept>; lineage: Map<string, Set<string>> }
+interface ConceptIndex { sig: string; byKey: Map<string, EvidenceConcept>; byId: Map<string, EvidenceConcept>; lineage: Map<string, Set<string>>; generic: Set<string> }
 const indexCache = new WeakMap<readonly EvidenceConcept[], ConceptIndex>()
 /** 词表的签名：调用方改了数组（加、删、换概念）就重建索引 */
 const signature = (concepts: readonly EvidenceConcept[]) => `${concepts.length}\u0000${concepts.map((c) => `${c?.id}|${c?.status}|${(c?.broader ?? []).join(',')}|${(c?.aliases ?? []).length}`).join('\u0001')}`
@@ -88,7 +89,10 @@ function indexConcepts(concepts: readonly EvidenceConcept[]): ConceptIndex {
       if (k && !byKey.has(k)) byKey.set(k, c)
     }
   }
-  const out = { sig, byKey, byId, lineage: new Map<string, Set<string>>() }
+  // 泛概念：词表里有别的 active 概念把它当上位
+  const generic = new Set<string>()
+  for (const c of byId.values()) for (const b of c.broader ?? []) generic.add(b)
+  const out = { sig, byKey, byId, lineage: new Map<string, Set<string>>(), generic }
   indexCache.set(concepts, out)
   return out
 }
@@ -169,6 +173,8 @@ function alignSlot(a: readonly EvidenceFrameValue[], b: readonly EvidenceFrameVa
   const pairedA = new Set<number>()
   const pairedB = new Set<number>()
   a.forEach((x, i) => b.forEach((y, j) => {
+    // 泛概念只在「研究了什么」的组（干预、对照、结局）里降为上位；研究对象是限定条件，同一个概念就是一样
+    if (!restrictive && x.concept_id && x.concept_id === y.concept_id && idx.generic.has(x.concept_id)) { broader.add(x.concept_id); pairedA.add(i); pairedB.add(j); return }
     if ((x.concept_id && x.concept_id === y.concept_id) || (!x.concept_id && !y.concept_id && x.key === y.key)) { exact.add(x.concept_id ?? x.key); pairedA.add(i); pairedB.add(j); return }
     if (!x.concept_id || !y.concept_id) return
     const lx = lineage(x.concept_id, idx)
@@ -245,7 +251,7 @@ export function alignStudyFrames(
     const sharedTopics = f.topic_ids.filter((t) => seedTopics.has(t) && informative(`t\u0000${t}`)).sort()
     const sharedTags = [...new Set(allValues(f).map((v) => v.key))].filter((k) => seedKeys.has(k) && informative(`k\u0000${k}`)).sort()
     let ring: EvidenceFrameRing | null = null
-    if (known.length >= 2 && at('intervention') === 'exact' && known.every((s) => s.match === 'exact')) ring = 'core'
+    if (at('intervention') === 'exact' && at('outcome') === 'exact' && known.every((s) => s.match === 'exact')) ring = 'core'
     else if (known.length >= 2 && known.every((s) => s.match !== 'none') && (at('intervention') !== 'unknown' || at('outcome') !== 'unknown')) ring = 'near'
     else if ((sharedTopics.length >= 1 && sharedTags.length >= minShared) || known.some((s) => s.match === 'exact')) ring = 'related'
     if (!ring) continue

@@ -35,7 +35,7 @@ const POOL: EvidenceStudyFrame[] = [
   frame('doi:c', ['ADHD', 'Children', 'Cognitive behavioral therapy', 'ADHD symptoms', 'Randomized controlled trial']), // 干预不同 ⇒ 相关
   frame('doi:e', ['ADHD', 'Adults', 'Methylphenidate', 'ADHD symptoms', 'Randomized controlled trial']), // 成人：研究对象对不上，不能进核心
   frame('doi:d', ['Autism', 'Genetics']), // 无关
-  frame('doi:s', ['ADHD', 'Children', 'Methylphenidate', 'Atomoxetine', 'Systematic review'], { year: 2022 }), // 另一篇综述 ⇒ 核心，但不是原始研究
+  frame('doi:s', ['ADHD', 'Children', 'Methylphenidate', 'Atomoxetine', 'Systematic review'], { year: 2022 }), // 另一篇综述，没写结局 ⇒ 相近（核心要结局也一样）
 ]
 
 describe('研究框架：标签经概念词表分组', () => {
@@ -75,9 +75,9 @@ describe('研究框架：三圈对齐', () => {
   const ring = (id: string) => nb.neighbors.find((x) => x.work_id === id)?.ring ?? null
   const slot = (id: string, s: string) => nb.neighbors.find((x) => x.work_id === id)!.slots.find((x) => x.slot === s)!
 
-  it('同药同人群同结局 ⇒ 核心；同类药 ⇒ 相近；干预不同或人群不同 ⇒ 相关；无关的不出现', () => {
-    expect([ring('doi:a'), ring('doi:a2'), ring('doi:s'), ring('doi:b'), ring('doi:c'), ring('doi:e'), ring('doi:d')]).toEqual(['core', 'core', 'core', 'near', 'related', 'related', null])
-    expect(nb.counts).toEqual({ core: 3, near: 1, related: 2 })
+  it('同药同人群同结局 ⇒ 核心；同类药、或结局不知道 ⇒ 相近；干预不同或人群不同 ⇒ 相关；无关的不出现', () => {
+    expect([ring('doi:a'), ring('doi:a2'), ring('doi:s'), ring('doi:b'), ring('doi:c'), ring('doi:e'), ring('doi:d')]).toEqual(['core', 'core', 'near', 'near', 'related', 'related', null])
+    expect(nb.counts).toEqual({ core: 2, near: 2, related: 2 })
   })
 
   it('逐槽说明对到哪一级：同类药对到「兴奋剂」；种子没写对照 ⇒ 不知道；成人试验的研究对象只对上 ADHD', () => {
@@ -109,7 +109,7 @@ describe('研究框架：三圈对齐', () => {
 
   it('limit 截断要报出来；没有词表时如实提示', () => {
     const cut = alignStudyFrames(SEED, POOL, CONCEPTS, { limit: 2, maxShare: 1, minSharedTags: 1 })
-    expect([cut.neighbors.length, cut.truncated, cut.counts.core]).toEqual([2, 4, 3])
+    expect([cut.neighbors.length, cut.truncated, cut.counts.core]).toEqual([2, 4, 2])
     const none = alignStudyFrames(frame('x', ['ADHD']), POOL, [])
     expect(none.caveats).toEqual(expect.arrayContaining(['no_concepts', 'few_slots']))
   })
@@ -122,8 +122,8 @@ describe('研究框架：视图', () => {
     expect(v.groups.map((g) => [g.title, g.chips.map((c) => c.label)])).toEqual([['研究对象', ['ADHD', 'Children']], ['干预 / 暴露', ['Methylphenidate', 'Atomoxetine']], ['对照', []], ['结局', ['ADHD symptoms']]])
     expect(v.groups[1]!.chips[0]!.source_text).toBe('模型建议 · 不计票')
     expect(v.design_text).toBe('研究设计：综述 / meta 分析')
-    expect(v.counts_text).toBe('核心 3 篇 · 相近 1 篇 · 相关 2 篇')
-    const b = v.rings[1]!.items[0]!
+    expect(v.counts_text).toBe('核心 2 篇 · 相近 2 篇 · 相关 2 篇')
+    const b = v.rings[1]!.items.find((i) => i.work_id === 'doi:b')!
     expect([v.rings[1]!.label, b.slot_texts[1], b.unknown_text]).toEqual(['相近', '干预 / 暴露：同一个上位（Pharmacotherapy、Stimulants）', '有一边不知道：对照'])
     expect(v.queue_text).toContain('1 篇原始研究还没有抽出数字')
     expect(v.note_text).toContain('不合并任何数字')
@@ -215,7 +215,7 @@ describe('研究框架：评审挑出的边界', () => {
   })
 
   it('设计槽用自己的说法；宿主自己的词典缺研究框架这几节时回落到引擎文案', () => {
-    const nb = alignStudyFrames(frame('t', ['Children', 'Methylphenidate', 'Randomized controlled trial']), [frame('c', ['Children', 'Methylphenidate', 'Cohort study'])], CONCEPTS)
+    const nb = alignStudyFrames(frame('t', ['Children', 'Methylphenidate', 'ADHD symptoms', 'Randomized controlled trial']), [frame('c', ['Children', 'Methylphenidate', 'ADHD symptoms', 'Cohort study'])], CONCEPTS)
     const v = presentFrameNeighborhood(nb, { locale: 'zh' })
     expect(v.rings[0]!.items[0]!.slot_texts).toContain('研究设计：同为原始研究，或同为综述')
     const base = getMessages('en')
@@ -223,5 +223,17 @@ describe('研究框架：评审挑出的边界', () => {
       text: Object.fromEntries(Object.entries(base.text).filter(([k]) => !k.startsWith('frame_'))) } as unknown as typeof base
     const fallback = presentFrameNeighborhood(nb, { locale: 'en', messages: own })
     expect([fallback.groups[0]!.title, fallback.counts_text]).toEqual(['Participants', 'Core 1 · Near 0 · Related 0'])
+  })
+})
+
+describe('研究框架：真实数据暴露的两条', () => {
+  it('同一个泛概念（词表里还有下位）只算同一个上位，不算一样', () => {
+    const nb = alignStudyFrames(frame('p', ['Children', 'Pharmacotherapy', 'ADHD symptoms']), [frame('q', ['Children', 'Pharmacotherapy', 'Cognitive behavioral therapy', 'ADHD symptoms'])], CONCEPTS)
+    const x = nb.neighbors[0]!
+    expect([x.ring, x.slots.find((s) => s.slot === 'intervention')!.match]).toEqual(['near', 'broader'])
+  })
+  it('干预一样但结局不知道 ⇒ 不进核心（核心要量同一个结局）', () => {
+    const nb = alignStudyFrames(frame('p', ['Children', 'Methylphenidate']), [frame('q', ['Children', 'Methylphenidate', 'ADHD symptoms'])], CONCEPTS)
+    expect([nb.neighbors[0]!.ring, nb.counts.core]).toEqual(['near', 0])
   })
 })

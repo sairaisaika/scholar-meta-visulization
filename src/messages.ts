@@ -614,7 +614,7 @@ const zh: EvidenceMessageCatalog = {
   ladderField: { direction: '方向', n: '样本量', p_value: '精确 p 值', value: '点估计', ci: '95% 区间' },
   frameSlot: { subject: '研究对象', intervention: '干预 / 暴露', comparison: '对照', outcome: '结局', design: '研究设计' },
   frameRing: {
-    core: { label: '核心', help: '干预是同一个概念，其余知道的槽也都一样：同一个比较的研究' },
+    core: { label: '核心', help: '干预与结局是同一个具体概念，其余知道的槽也都一样：同一个比较、量同一个结局的研究' },
     near: { label: '相近', help: '知道的槽都至少同属一个上位（比如同一类药、同一类结局）' },
     related: { label: '相关', help: '只共享主题或标签：扩展阅读，不进图' },
   },
@@ -1085,7 +1085,7 @@ const en: EvidenceMessageCatalog = {
   ladderField: { direction: 'direction', n: 'sample size', p_value: 'exact p-value', value: 'point estimate', ci: '95% interval' },
   frameSlot: { subject: 'Participants', intervention: 'Intervention / exposure', comparison: 'Comparison', outcome: 'Outcome', design: 'Study design' },
   frameRing: {
-    core: { label: 'Core', help: 'Same intervention concept, and every other known slot is the same: studies of the same comparison' },
+    core: { label: 'Core', help: 'Same specific intervention and outcome concepts, and every other known slot is the same: studies of the same comparison measuring the same outcome' },
     near: { label: 'Near', help: 'Every known slot shares at least a broader concept (e.g. the same drug class or outcome group)' },
     related: { label: 'Related', help: 'Shares only topics or tags: further reading, not charted' },
   },
