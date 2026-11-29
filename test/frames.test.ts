@@ -67,6 +67,10 @@ describe('研究框架：标签经概念词表分组', () => {
     const f = studyFrameFromCommunity(work, CONCEPTS, { suggestions: [{ label: 'Children' }] })
     expect([f.slots.intervention.map((v) => v.source), f.slots.subject.map((v) => [v.label, v.source]), f.slots.comparison, f.design, f.rows, f.topic_ids])
       .toEqual([['community'], [['Children', 'model']], [], { value: 'rct', source: 'community' }, 2, ['openalex:T1']])
+    // 社区判了「没有」的概念，模型写成「vs X」也挡住（0.6.13）
+    const rejectedPlacebo = { ...work, tags: [tag('Placebo', 'absent')] } as unknown as EvidenceCommunityWork
+    expect(studyFrameFromCommunity(rejectedPlacebo, CONCEPTS, { suggestions: [{ label: 'vs Placebo' }, { label: 'vs Methylphenidate' }] }).slots.comparison.map((v) => v.concept_id))
+      .toEqual(['c:intervention/methylphenidate'])
   })
 })
 
@@ -182,6 +186,45 @@ describe('研究框架：评审挑出的边界', () => {
     // 种子只写 ADHD（不限年龄）时，成人 ADHD 是它的下位 ⇒ 对到上位
     const general = alignStudyFrames(f('g', ['ADHD', 'Methylphenidate', 'ADHD symptoms']), [f('sub', ['Adult ADHD', 'Methylphenidate', 'ADHD symptoms'])], withAge)
     expect([general.neighbors[0]!.slots.find((s) => s.slot === 'subject')!.match, general.neighbors[0]!.ring]).toEqual(['broader', 'near'])
+  })
+
+  it('研究对象连上位一起比（0.6.13）：「儿童 + ADHD」对只写「成人 ADHD」（上位有成人）⇒ 不一样；学龄前儿童对儿童仍是上位，不升为一样', () => {
+    const withAge = [...CONCEPTS.filter((c) => c.facet !== 'population'),
+      concept('c:population/children', 'population', 'Children'),
+      concept('c:population/preschool', 'population', 'Preschool children', ['c:population/children']),
+      concept('c:population/adults', 'population', 'Adults'),
+      concept('c:population/adhd', 'population', 'ADHD'),
+      concept('c:population/adult-adhd', 'population', 'Adult ADHD', ['c:population/adhd', 'c:population/adults'])]
+    const f = (id: string, tags: string[]) => studyFrameOf({ work_id: id, tags: tags.map((label) => ({ label, source: 'model' as const })) }, withAge)
+    const subj = (seed: EvidenceStudyFrame, other: EvidenceStudyFrame) => alignStudyFrames(seed, [other], withAge).neighbors[0]!.slots.find((s) => s.slot === 'subject')!.match
+    const kids = f('k', ['ADHD', 'Children', 'Methylphenidate', 'ADHD symptoms'])
+    expect(subj(kids, f('a', ['Adult ADHD', 'Methylphenidate', 'ADHD symptoms']))).toBe('none')
+    expect(subj(f('a', ['Adult ADHD', 'Methylphenidate', 'ADHD symptoms']), kids)).toBe('none')
+    // 只写 ADHD 的一边不限年龄：仍对到上位
+    expect(subj(f('g', ['ADHD', 'Methylphenidate']), f('a', ['Adult ADHD', 'Methylphenidate']))).toBe('broader')
+    expect(subj(f('p', ['ADHD', 'Preschool children', 'Methylphenidate']), kids)).toBe('exact')
+    expect(subj(f('p', ['Preschool children', 'Methylphenidate']), f('c', ['Children', 'Methylphenidate']))).toBe('broader')
+  })
+
+  it('核心要求对上的干预是两边的主角（0.6.13）：列了一串干预的综述只因其中一样对上，进相近；两种药里对上一种仍可核心', () => {
+    const broad = frame('doi:broad', ['ADHD', 'Children', 'Methylphenidate', 'Cognitive behavioral therapy', 'Amphetamine', 'ADHD symptoms', 'Systematic review'])
+    const cbtReview = frame('doi:cbt', ['ADHD', 'Children', 'Cognitive behavioral therapy', 'ADHD symptoms', 'Systematic review'])
+    expect(alignStudyFrames(cbtReview, [broad], CONCEPTS).neighbors[0]!.ring).toBe('near')
+    const two = frame('doi:two', ['ADHD', 'Children', 'Methylphenidate', 'Atomoxetine', 'ADHD symptoms', 'Randomized controlled trial'])
+    expect(alignStudyFrames(two, [POOL[1]!], CONCEPTS).neighbors[0]!.ring).toBe('core')
+    // 缺数字队列不受这条限制：泛泛综述照样「做同一件事」
+    expect(alignStudyFrames(cbtReview, [broad], CONCEPTS).queue).toEqual([])
+    const review = (id: string, tags: string[]) => frame(id, ['ADHD', 'Children', ...tags, 'ADHD symptoms', 'Systematic review'])
+    const ring = (a: EvidenceStudyFrame, b: EvidenceStudyFrame) => alignStudyFrames(a, [b], CONCEPTS).neighbors[0]!.ring
+    const mph = review('doi:m', ['Methylphenidate'])
+    // 药与它的类一起标（哌甲酯 + 兴奋剂 + 药物治疗）：类不计入，仍是核心
+    expect(ring(mph, review('doi:mc', ['Methylphenidate', 'Stimulants', 'Pharmacotherapy']))).toBe('core')
+    // 同一概念的几个别名算一个：哌甲酯（MPH、Ritalin）+ 托莫西汀 是 1 / 2，核心；别名不能把 1 / 3 凑成多数
+    expect(ring(mph, review('doi:ma', ['MPH', 'Ritalin', 'Atomoxetine']))).toBe('core')
+    expect(ring(mph, review('doi:mb', ['MPH', 'Ritalin', 'Atomoxetine', 'Cognitive behavioral therapy']))).toBe('near')
+    // 原始研究不受限制：三臂试验里哌甲酯那一臂照样是核心
+    const trial = (id: string, tags: string[]) => frame(id, ['ADHD', 'Children', ...tags, 'ADHD symptoms', 'Randomized controlled trial'])
+    expect(ring(trial('doi:t1', ['Methylphenidate']), trial('doi:t3', ['Methylphenidate', 'Atomoxetine', 'Cognitive behavioral therapy']))).toBe('core')
   })
 
   it('池里同一个作品键出现多次：只算一次，留结果行多的；池的顺序不影响结果', () => {

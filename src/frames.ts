@@ -221,14 +221,14 @@ export function studyFrameFromCommunity(
     work_id: work.work_id, title: work.card?.title ?? null, year: work.card?.year ?? null, publication_type: work.card?.publication_type ?? null,
     tags: [
       ...work.tags.filter((t) => t.state === 'present').map((t) => ({ label: t.label, source: 'community' as const })),
-      ...(opts.suggestions ?? []).filter((s) => { const k = normalizeTag(s.label); return !k || !rejected.has(k) }).map((s) => ({ label: s.label, source: 'model' as const })),
+      // 社区判了「没有」的概念，模型写成「vs X」也不再进对照（0.6.13）
+      ...(opts.suggestions ?? []).filter((s) => { const k = normalizeTag(s.label); return !k || (!rejected.has(k) && !(k.startsWith('vs ') && rejected.has(k.slice(3)))) }).map((s) => ({ label: s.label, source: 'model' as const })),
     ],
     design: decided, topic_ids: (work.card?.topics ?? []).map((t) => t.id), rows: work.rows?.length ?? 0,
   }, concepts, opts)
 }
 
-function alignSlot(a: readonly EvidenceFrameValue[], b: readonly EvidenceFrameValue[], idx: ConceptIndex, restrictive: boolean): { match: EvidenceFrameMatch; via: string[] } {
-  if (a.length === 0 || b.length === 0) return { match: 'unknown', via: [] }
+function pairSlot(a: readonly EvidenceFrameValue[], b: readonly EvidenceFrameValue[], idx: ConceptIndex, restrictive: boolean) {
   const exact = new Set<string>()
   const broader = new Set<string>()
   const pairedA = new Set<number>()
@@ -245,7 +245,27 @@ function alignSlot(a: readonly EvidenceFrameValue[], b: readonly EvidenceFrameVa
     // 限定条件：兄弟（儿童 / 成人）不算配上，只有一个是另一个的上位才算
     if (hit && (!restrictive || lx.has(y.concept_id) || ly.has(x.concept_id))) { pairedA.add(i); pairedB.add(j) }
   }))
-  // 限定条件：两边各剩下对不上的值 ⇒ 两项研究的对象不同
+  return { exact, broader, pairedA, pairedB }
+}
+
+/** 限定条件比较前把每个值的上位也算作这一边的值（「成人 ADHD」同时说明了「成人」）；已经有的不重复 */
+function withAncestors(vs: readonly EvidenceFrameValue[], idx: ConceptIndex): EvidenceFrameValue[] {
+  const have = new Set(vs.map((v) => v.concept_id).filter((x): x is string => !!x))
+  const out = [...vs]
+  for (const v of vs) if (v.concept_id) for (const c of lineage(v.concept_id, idx)) if (!have.has(c)) { have.add(c); out.push({ key: c, label: c, concept_id: c, source: v.source }) }
+  return out
+}
+
+function alignSlot(a: readonly EvidenceFrameValue[], b: readonly EvidenceFrameValue[], idx: ConceptIndex, restrictive: boolean): { match: EvidenceFrameMatch; via: string[] } {
+  if (a.length === 0 || b.length === 0) return { match: 'unknown', via: [] }
+  // 限定条件：两边各剩下对不上的值 ⇒ 两项研究的对象不同。0.6.13 起连上位一起比：
+  // 「儿童 + ADHD」对「成人 ADHD」，后者带着「成人」，与「儿童」两边都对不上 ⇒ none（独立评审：读摘要的模型常只给「成人 ADHD」）
+  if (restrictive) {
+    const ea = withAncestors(a, idx), eb = withAncestors(b, idx)
+    const e = pairSlot(ea, eb, idx, true)
+    if (e.pairedA.size < ea.length && e.pairedB.size < eb.length) return { match: 'none', via: [] }
+  }
+  const { exact, broader, pairedA, pairedB } = pairSlot(a, b, idx, restrictive)
   if (restrictive && pairedA.size < a.length && pairedB.size < b.length) return { match: 'none', via: [] }
   if (exact.size > 0) return { match: 'exact', via: [...exact].sort() }
   if (broader.size > 0) return { match: 'broader', via: [...broader].sort() }
@@ -336,8 +356,19 @@ export function alignStudyFrames(
     let ring: EvidenceFrameRing | null = null
     const same = at('intervention') === 'exact' && at('outcome') === 'exact' && known.every((s) => s.match === 'exact')
     if (same) sameThing.add(f.work_id)
+    // 0.6.13：核心还要求对上的干预是两边的主角——一样的干预至少占每一边干预概念的一半。列了一串干预的泛泛综述（药、运动、神经反馈）
+    // 只因其中一样对上了，不进核心、进相近（独立评审：一篇这样的综述占了 6 个错配里的 3 个）。
+    // 按概念数（同一概念的别名算一个）；同一边里是另一个值的上位的（「兴奋剂」之于「哌甲酯」）不计入；人人都有的不计入（与对齐一致）；
+    // 原始研究不受这条限制（多臂试验里那一臂的数字照样能抽），缺数字队列也不受（照旧按「做同一件事」）
+    const ivVia = new Set(content.find((s) => s.slot === 'intervention')!.via.map((t) => t.key))
+    const focused = (frame: EvidenceStudyFrame) => {
+      if (frame.primary === true) return true
+      const ids = [...new Set(frame.slots.intervention.filter((v) => !ubiquitous(v)).map((v) => v.concept_id ?? v.key))]
+      const leaves = ids.filter((id) => !ids.some((other) => other !== id && idx.byId.has(other) && lineage(other, idx).has(id)))
+      return leaves.length === 0 || 2 * leaves.filter((id) => ivVia.has(id)).length >= leaves.length
+    }
     // 0.6.7：核心还要求设计同档——一边原始研究、一边综述 / meta 分析的进相近（设计「不知道」不算不同档）
-    if (same && slots.find((s) => s.slot === 'design')!.match !== 'none') ring = 'core'
+    if (same && slots.find((s) => s.slot === 'design')!.match !== 'none' && focused(seed) && focused(f)) ring = 'core'
     else if (same) ring = 'near'
     else if (known.length >= 2 && known.every((s) => s.match !== 'none') && (at('intervention') !== 'unknown' || at('outcome') !== 'unknown')) ring = 'near'
     else if ((sharedTopics.length >= 1 && sharedTags.length >= minShared) || known.some((s) => s.match === 'exact')) ring = 'related'
