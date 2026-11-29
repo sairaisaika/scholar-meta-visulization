@@ -1,6 +1,7 @@
 /**
  * 研究框架：论文层、按角色分槽的复合标签 → 同议题的三圈邻居、证据地图、缺数字的队列（0.6.4）。
  * ─────────────────────────────────────────────────────────────────────────────
+ * 写法约定（0.6.12）：标签写成「vs X」表示 X 是对照（如「vs placebo」「vs Methylphenidate」）；X 是干预概念时也进对照组。
  * 分工（docs/wiki/Study-frames.md）：
  *   · 本体（有哪些概念、谁是谁的上位）归维护者的概念词表，本文件只读它；
  *   · 归类（这篇的槽是哪个概念）＝ 标签经词表解析：标签自己知道属于哪个槽，人不必选槽；
@@ -179,10 +180,12 @@ export function studyFrameOf(input: StudyFrameInput, concepts: readonly Evidence
     // 模型建议里的设计词只用来推设计；社区把设计写成了标签时，设计另有裁决（要原文出处），这个标签只当「其他标签」
     if (d && t.source === 'model') { if (!modelDesign) modelDesign = d; continue }
     if (t.source === 'model' && FRAME_PRIMARY_HINTS.has(key)) { primaryHint = true; hints.add(key); continue }
-    const concept = d ? null : idx.byKey.get(key) ?? null
-    const value: EvidenceFrameValue = { key, label: String(t.label).trim(), concept_id: concept?.id ?? null, source: t.source }
+    // 0.6.12：「vs X」表示 X 是对照（与词表里已有的「vs placebo」同一种写法）。X 本身是干预概念（如另一种药）时也进对照组
+    const versus = !d && !idx.byKey.has(key) && key.startsWith('vs ') ? idx.byKey.get(key.slice(3)) ?? null : null
+    const concept = d ? null : versus ?? idx.byKey.get(key) ?? null
+    const value: EvidenceFrameValue = { key: versus ? key.slice(3) : key, label: versus ? String(t.label).trim().replace(/^vs\.?\s+/i, '') : String(t.label).trim(), concept_id: concept?.id ?? null, source: t.source }
     seen.set(key, value)
-    const slot = concept ? EVIDENCE_FACET_SLOT[concept.facet] : null
+    const slot = versus && (versus.facet === 'intervention' || versus.facet === 'comparison') ? 'comparison' : concept ? EVIDENCE_FACET_SLOT[concept.facet] : null
     if (slot) slots[slot].push(value)
     else other.push(value)
   }

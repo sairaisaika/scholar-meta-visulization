@@ -341,3 +341,18 @@ describe('0.6.11：人人都有的概念不决定圈', () => {
     expect(v.rings[0]!.items.find((i) => i.work_id === 'same')!.slot_texts).toContain('研究对象：只共享人人都有的，不算（ADHD）')
   })
 })
+
+describe('0.6.12：「vs X」表示对照', () => {
+  it('「vs Methylphenidate」进对照组，不进干预组；「vs placebo」照旧', () => {
+    const f = studyFrameOf({ work_id: 'w', title: 'X', tags: ['Amphetamine', 'vs Methylphenidate', 'vs placebo'].map((label) => ({ label, source: 'model' as const })) }, CONCEPTS)
+    expect([f.slots.intervention.map((v) => v.concept_id), f.slots.comparison.map((v) => [v.concept_id, v.label])]).toEqual([
+      ['c:intervention/amphetamine'], [['c:intervention/methylphenidate', 'Methylphenidate'], ['c:comparison/placebo', 'placebo']],
+    ])
+  })
+  it('以哌甲酯为对照的试验与以哌甲酯为干预的试验：干预组对不上，进不了核心', () => {
+    const a = studyFrameOf({ work_id: 'a', title: 'X', tags: ['Children', 'Neurofeedback', 'vs Methylphenidate', 'ADHD symptoms'].map((label) => ({ label, source: 'model' as const })) }, CONCEPTS)
+    const b = studyFrameOf({ work_id: 'b', title: 'Y', tags: ['Children', 'Methylphenidate', 'ADHD symptoms'].map((label) => ({ label, source: 'model' as const })) }, CONCEPTS)
+    const nb = alignStudyFrames(b, [a], CONCEPTS)
+    expect(nb.neighbors[0]?.ring ?? null).not.toBe('core')
+  })
+})

@@ -2588,7 +2588,7 @@
           "role": "contract",
           "reason": "六视图的当前边界和行为定位",
           "line": 2,
-          "sha256": "f012d02fa2e76baceae508a817921e91ca5ba2b5bf4ff377f41ab13b497a7c78"
+          "sha256": "e82d19a639e87963dcdf3510f2e7830e7aac41c3b0574d64d158c806b3552051"
         },
         {
           "id": "ports",
@@ -4650,8 +4650,8 @@
           "needle": "export function studyFrameOf",
           "role": "contract",
           "reason": "标签经概念词表分组；设计的来源与综述的处理",
-          "line": 164,
-          "sha256": "166bb5becc64fc3321899545d6e770307dc7cec34503f594bb529fc071e0429b"
+          "line": 165,
+          "sha256": "4fa2fe7bb64f8a9d02d19491f81a8c35610a2ae88d8b74a1e535594d1462ff9a"
         },
         {
           "id": "frame-align",
@@ -4659,8 +4659,8 @@
           "needle": "export function alignStudyFrames",
           "role": "contract",
           "reason": "逐组对齐、三圈、地图与缺数字的队列",
-          "line": 269,
-          "sha256": "166bb5becc64fc3321899545d6e770307dc7cec34503f594bb529fc071e0429b"
+          "line": 272,
+          "sha256": "4fa2fe7bb64f8a9d02d19491f81a8c35610a2ae88d8b74a1e535594d1462ff9a"
         },
         {
           "id": "concept-check",
@@ -4668,8 +4668,8 @@
           "needle": "export function checkConceptHierarchy",
           "role": "contract",
           "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法",
-          "line": 394,
-          "sha256": "166bb5becc64fc3321899545d6e770307dc7cec34503f594bb529fc071e0429b"
+          "line": 397,
+          "sha256": "4fa2fe7bb64f8a9d02d19491f81a8c35610a2ae88d8b74a1e535594d1462ff9a"
         },
         {
           "id": "frame-view",
@@ -4869,8 +4869,8 @@
           "role": "implementation",
           "reason": "标签经概念词表分组；设计的来源与综述的处理",
           "visibility": "public",
-          "line": 164,
-          "sha256": "166bb5becc64fc3321899545d6e770307dc7cec34503f594bb529fc071e0429b"
+          "line": 165,
+          "sha256": "4fa2fe7bb64f8a9d02d19491f81a8c35610a2ae88d8b74a1e535594d1462ff9a"
         },
         {
           "id": "frame-align",
@@ -4879,8 +4879,8 @@
           "role": "implementation",
           "reason": "逐组对齐、三圈、地图与缺数字的队列",
           "visibility": "public",
-          "line": 269,
-          "sha256": "166bb5becc64fc3321899545d6e770307dc7cec34503f594bb529fc071e0429b"
+          "line": 272,
+          "sha256": "4fa2fe7bb64f8a9d02d19491f81a8c35610a2ae88d8b74a1e535594d1462ff9a"
         },
         {
           "id": "concept-check",
@@ -4889,8 +4889,8 @@
           "role": "implementation",
           "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法",
           "visibility": "public",
-          "line": 394,
-          "sha256": "166bb5becc64fc3321899545d6e770307dc7cec34503f594bb529fc071e0429b"
+          "line": 397,
+          "sha256": "4fa2fe7bb64f8a9d02d19491f81a8c35610a2ae88d8b74a1e535594d1462ff9a"
         },
         {
           "id": "frame-view",
@@ -5080,8 +5080,8 @@
           "needle": "export function studyFrameOf",
           "role": "contract",
           "reason": "标签经概念词表分组；设计的来源与综述的处理",
-          "line": 164,
-          "sha256": "166bb5becc64fc3321899545d6e770307dc7cec34503f594bb529fc071e0429b"
+          "line": 165,
+          "sha256": "4fa2fe7bb64f8a9d02d19491f81a8c35610a2ae88d8b74a1e535594d1462ff9a"
         },
         {
           "id": "frame-align",
@@ -5089,8 +5089,8 @@
           "needle": "export function alignStudyFrames",
           "role": "contract",
           "reason": "逐组对齐、三圈、地图与缺数字的队列",
-          "line": 269,
-          "sha256": "166bb5becc64fc3321899545d6e770307dc7cec34503f594bb529fc071e0429b"
+          "line": 272,
+          "sha256": "4fa2fe7bb64f8a9d02d19491f81a8c35610a2ae88d8b74a1e535594d1462ff9a"
         },
         {
           "id": "concept-check",
@@ -5098,8 +5098,8 @@
           "needle": "export function checkConceptHierarchy",
           "role": "contract",
           "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法",
-          "line": 394,
-          "sha256": "166bb5becc64fc3321899545d6e770307dc7cec34503f594bb529fc071e0429b"
+          "line": 397,
+          "sha256": "4fa2fe7bb64f8a9d02d19491f81a8c35610a2ae88d8b74a1e535594d1462ff9a"
         },
         {
           "id": "frame-view",
