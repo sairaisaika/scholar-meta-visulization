@@ -27,6 +27,7 @@
 - [检测基本盘（上规模之前）](Verification-baseline.md)
 - [第一批真实规模的模型打标签](Tagging-at-scale.md)
 - [研究框架：按角色分槽的多级标签](Study-frames.md)
+- [下一轮目标：第一张真实的候选森林图](Next-round.md)
 - [交接：从这里接着做](Handoff.md)
 - [文刊功能交接（给网站会话）](Publication-integration-handoff.md)
 - [OpenAlex当前合约](OpenAlex-contract-2026-10.md)

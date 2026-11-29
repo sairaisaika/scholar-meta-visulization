@@ -26,6 +26,7 @@ Generated positions; source wins over stale prose. Read only the relevant route.
 | community-shard-store: 宿主分片存储：按分片存、增量刷新、按标签读 | `src/community.ts:985` (declaration)<br>`src/community.ts:959` (declaration)<br>`src/community.ts:1059` (implementation)<br>`src/community.ts:1245` (implementation)<br>`src/community.ts:1289` (consumer)<br>`src/community.ts:1311` (implementation) | [Tagging-at-scale.md](Tagging-at-scale.md) |
 | study-frames: 研究框架：按角色分槽的多级标签，圈出同一件事的研究 | `src/frames.ts:162` (contract)<br>`src/frames.ts:267` (contract)<br>`src/frames.ts:372` (contract)<br>`src/present.ts:1543` (contract)<br>`src/types.ts:1506` (contract)<br>`src/synthesis.ts:97` (contract) | [Study-frames.md](Study-frames.md)<br>[Tagging-model.md](Tagging-model.md)<br>[Outcome-synthesis.md](Outcome-synthesis.md) |
 | study-frame-alignment: 研究框架的对齐（已实现）：标签分组、三圈、地图、缺数字的队列 | `src/frames.ts:162` (implementation)<br>`src/frames.ts:267` (implementation)<br>`src/frames.ts:372` (implementation)<br>`src/present.ts:1543` (consumer)<br>`src/types.ts:1506` (declaration)<br>`src/synthesis.ts:97` (contract) | [Study-frames.md](Study-frames.md) |
+| next-round: 下一轮目标：从能分组到第一张真实的候选森林图 | `src/frames.ts:162` (contract)<br>`src/frames.ts:267` (contract)<br>`src/frames.ts:372` (contract)<br>`src/present.ts:1543` (contract)<br>`src/types.ts:1506` (contract)<br>`src/synthesis.ts:97` (contract) | [Next-round.md](Next-round.md)<br>[Study-frames.md](Study-frames.md)<br>[Outcome-synthesis.md](Outcome-synthesis.md) |
 
 ## Compound task maps
 

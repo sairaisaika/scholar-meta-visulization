@@ -4920,6 +4920,215 @@
           "sha256": "24b3533dfcadcd48e6f58de92a3d7d192e00833ce73724a4b76af997548a5aa5"
         }
       ]
+    },
+    {
+      "id": "next-round",
+      "title": "下一轮目标：从能分组到第一张真实的候选森林图",
+      "kind": "plan",
+      "aliases": [
+        "下一轮",
+        "候选森林图",
+        "候选数字",
+        "模型抽效应量",
+        "干预与对照的角色",
+        "人人都有的概念",
+        "依赖升级迁移",
+        "读摘要流程"
+      ],
+      "sources": [
+        {
+          "id": "frame-of",
+          "path": "src/frames.ts",
+          "needle": "export function studyFrameOf",
+          "role": "contract",
+          "reason": "标签经概念词表分组；设计的来源与综述的处理"
+        },
+        {
+          "id": "frame-align",
+          "path": "src/frames.ts",
+          "needle": "export function alignStudyFrames",
+          "role": "contract",
+          "reason": "逐组对齐、三圈、地图与缺数字的队列"
+        },
+        {
+          "id": "concept-check",
+          "path": "src/frames.ts",
+          "needle": "export function checkConceptHierarchy",
+          "role": "contract",
+          "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法"
+        },
+        {
+          "id": "frame-view",
+          "path": "src/present.ts",
+          "needle": "export function presentFrameNeighborhood",
+          "role": "contract",
+          "reason": "页面视图：四组芯片、三圈、提示与不合并数字"
+        },
+        {
+          "id": "frame-types",
+          "path": "src/types.ts",
+          "needle": "export interface EvidenceFrameNeighborhood",
+          "role": "contract",
+          "reason": "契约加法（0.6.4）"
+        },
+        {
+          "id": "frame-key",
+          "path": "src/synthesis.ts",
+          "needle": "export function synthesisFrameKey",
+          "role": "contract",
+          "reason": "结果行的同框规则；论文层框架不能比它宽"
+        }
+      ],
+      "docs": [
+        "docs/wiki/Next-round.md",
+        "docs/wiki/Study-frames.md",
+        "docs/wiki/Outcome-synthesis.md"
+      ],
+      "tests": [
+        "test/frames.test.ts",
+        "test/synthesis.test.ts"
+      ],
+      "checks": [
+        {
+          "command": "pnpm exec jest --runInBand test/frames.test.ts test/synthesis.test.ts",
+          "scope": "引擎侧的分组与同框；候选数字、页面与入库在平台仓验收"
+        }
+      ],
+      "boundary": "引擎提供分组、同框与合成闸；读摘要、候选数字的旁路文件、页面与入库在平台仓。模型的数字只当候选，不进汇总。",
+      "interface": {
+        "inputs": [
+          "论文的框架（槽 → 概念 id，带出处层）、概念词表（带 broader）、出版物形态与研究设计、可选的主题层级与关键词"
+        ],
+        "outputs": [
+          "每篇的三圈邻居与逐槽对齐说明；干预 × 结局的原始研究计数；缺数字的队列"
+        ],
+        "errors": [
+          "概念 id 不在词表里 ⇒ 这一槽当作没有并报出来；上位关系有环 ⇒ 平台结构闸拦"
+        ],
+        "compatibility": "契约只做加法；现有结果行、同框与合成闸不变",
+        "failure_modes": {
+          "returned": [
+            "对齐结果里的空槽与未知概念"
+          ],
+          "thrown": [
+            "引擎函数不抛"
+          ],
+          "unsupported": [
+            "不给相似度分数；不从框架推数字；不替社区裁决"
+          ]
+        }
+      },
+      "impact": [
+        "study-frames（圈的规则）、synthesis（候选森林图走同一套同框规则，不出汇总）、community-annotation（新的旁路文件与页面）"
+      ],
+      "unknowns": [
+        "摘要里能抽出完整效应量的比例",
+        "模型抽数字的抄错率"
+      ],
+      "reviewed_at": "2026-11-29",
+      "evidence": {
+        "implementation": "planned",
+        "observations": []
+      },
+      "plan": {
+        "outcomes": [
+          "C 人人都有的概念不决定圈",
+          "B 读摘要判干预与对照的角色",
+          "D 候选数字与候选森林图（不出汇总）",
+          "E 新收论文的读摘要流程脚本化",
+          "A 两个红的依赖升级迁移并合并",
+          "F 结束对照"
+        ],
+        "dependencies": [
+          "D 依赖 B 的读摘要管道",
+          "F 依赖其余各项"
+        ],
+        "interfaces": [
+          "study-frames",
+          "synthesis",
+          "community-annotation"
+        ],
+        "deliverables": [
+          "引擎：圈规则、必要的加法与发版",
+          "平台：贡献包、候选数字旁路文件、作品页、测试",
+          "Wiki：本页与结束对照"
+        ],
+        "exit_evidence": [
+          "每批模型产出的抽查结果；CI 与线上运行号；候选森林图的线上截图或冒烟"
+        ],
+        "unknowns": [
+          "摘要里能抽出完整效应量的比例"
+        ]
+      },
+      "diagrams": [],
+      "rules": [
+        {
+          "id": "model-numbers-never-pool",
+          "statement": "模型从摘要抽出的数字只当候选，永不进汇总；汇总只来自盲复录一致、经审核的结果行",
+          "source_ids": [
+            "frame-key"
+          ],
+          "tests": [
+            "test/synthesis.test.ts"
+          ]
+        }
+      ],
+      "locations": [
+        {
+          "id": "frame-of",
+          "path": "src/frames.ts",
+          "needle": "export function studyFrameOf",
+          "role": "contract",
+          "reason": "标签经概念词表分组；设计的来源与综述的处理",
+          "line": 162,
+          "sha256": "776f42a6f619fa528cc7155251b59995cce5d7cea8703abd1118c23d179362ce"
+        },
+        {
+          "id": "frame-align",
+          "path": "src/frames.ts",
+          "needle": "export function alignStudyFrames",
+          "role": "contract",
+          "reason": "逐组对齐、三圈、地图与缺数字的队列",
+          "line": 267,
+          "sha256": "776f42a6f619fa528cc7155251b59995cce5d7cea8703abd1118c23d179362ce"
+        },
+        {
+          "id": "concept-check",
+          "path": "src/frames.ts",
+          "needle": "export function checkConceptHierarchy",
+          "role": "contract",
+          "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法",
+          "line": 372,
+          "sha256": "776f42a6f619fa528cc7155251b59995cce5d7cea8703abd1118c23d179362ce"
+        },
+        {
+          "id": "frame-view",
+          "path": "src/present.ts",
+          "needle": "export function presentFrameNeighborhood",
+          "role": "contract",
+          "reason": "页面视图：四组芯片、三圈、提示与不合并数字",
+          "line": 1543,
+          "sha256": "e382d242054ebc1da2e4a6050fc555b97d48d505b70a7c7ef94836678f9df3ae"
+        },
+        {
+          "id": "frame-types",
+          "path": "src/types.ts",
+          "needle": "export interface EvidenceFrameNeighborhood",
+          "role": "contract",
+          "reason": "契约加法（0.6.4）",
+          "line": 1506,
+          "sha256": "db77db451ddbb44564bb8af842da865218bdb844184a199d5cc4f1b7730be3dc"
+        },
+        {
+          "id": "frame-key",
+          "path": "src/synthesis.ts",
+          "needle": "export function synthesisFrameKey",
+          "role": "contract",
+          "reason": "结果行的同框规则；论文层框架不能比它宽",
+          "line": 97,
+          "sha256": "24b3533dfcadcd48e6f58de92a3d7d192e00833ce73724a4b76af997548a5aa5"
+        }
+      ]
     }
   ],
   "task_maps": [
