@@ -2588,7 +2588,7 @@
           "role": "contract",
           "reason": "六视图的当前边界和行为定位",
           "line": 2,
-          "sha256": "f3ca2b8f306639a930c4f7bcc0d7b306911b41a569d36ac88ec28b756cc3f0ce"
+          "sha256": "27b2f81f4570fb0a50525c09514ff14a9c0f26d9701ad5b4fc76c8b2a033fb61"
         },
         {
           "id": "ports",
@@ -4651,7 +4651,7 @@
           "role": "contract",
           "reason": "标签经概念词表分组；设计的来源与综述的处理",
           "line": 125,
-          "sha256": "dc04a1ccfe083b59f8ea0fb79ccbf9afea619aa80723fd36f63491e5396fffcb"
+          "sha256": "98674191dfd39f7dfcc6e3066b4bce07228b4255a3e616f650f1ab86dc1312c0"
         },
         {
           "id": "frame-align",
@@ -4659,8 +4659,8 @@
           "needle": "export function alignStudyFrames",
           "role": "contract",
           "reason": "逐组对齐、三圈、地图与缺数字的队列",
-          "line": 218,
-          "sha256": "dc04a1ccfe083b59f8ea0fb79ccbf9afea619aa80723fd36f63491e5396fffcb"
+          "line": 222,
+          "sha256": "98674191dfd39f7dfcc6e3066b4bce07228b4255a3e616f650f1ab86dc1312c0"
         },
         {
           "id": "concept-check",
@@ -4668,8 +4668,8 @@
           "needle": "export function checkConceptHierarchy",
           "role": "contract",
           "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法",
-          "line": 323,
-          "sha256": "dc04a1ccfe083b59f8ea0fb79ccbf9afea619aa80723fd36f63491e5396fffcb"
+          "line": 327,
+          "sha256": "98674191dfd39f7dfcc6e3066b4bce07228b4255a3e616f650f1ab86dc1312c0"
         },
         {
           "id": "frame-view",
@@ -4870,7 +4870,7 @@
           "reason": "标签经概念词表分组；设计的来源与综述的处理",
           "visibility": "public",
           "line": 125,
-          "sha256": "dc04a1ccfe083b59f8ea0fb79ccbf9afea619aa80723fd36f63491e5396fffcb"
+          "sha256": "98674191dfd39f7dfcc6e3066b4bce07228b4255a3e616f650f1ab86dc1312c0"
         },
         {
           "id": "frame-align",
@@ -4879,8 +4879,8 @@
           "role": "implementation",
           "reason": "逐组对齐、三圈、地图与缺数字的队列",
           "visibility": "public",
-          "line": 218,
-          "sha256": "dc04a1ccfe083b59f8ea0fb79ccbf9afea619aa80723fd36f63491e5396fffcb"
+          "line": 222,
+          "sha256": "98674191dfd39f7dfcc6e3066b4bce07228b4255a3e616f650f1ab86dc1312c0"
         },
         {
           "id": "concept-check",
@@ -4889,8 +4889,8 @@
           "role": "implementation",
           "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法",
           "visibility": "public",
-          "line": 323,
-          "sha256": "dc04a1ccfe083b59f8ea0fb79ccbf9afea619aa80723fd36f63491e5396fffcb"
+          "line": 327,
+          "sha256": "98674191dfd39f7dfcc6e3066b4bce07228b4255a3e616f650f1ab86dc1312c0"
         },
         {
           "id": "frame-view",

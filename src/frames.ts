@@ -156,18 +156,22 @@ export function studyFrameOf(input: StudyFrameInput, concepts: readonly Evidence
   }
 }
 
-/** 社区导出的一篇作品（加上可选的模型建议）→ 研究框架。只用契约里的字段 */
+/**
+ * 社区导出的一篇作品（加上可选的模型建议）→ 研究框架。只用契约里的字段。
+ * 0.6.8：社区裁决为不成立（absent）的标签，模型再建议也不进框架——人说了「不是」，就不再按模型的说法分组。
+ */
 export function studyFrameFromCommunity(
   work: EvidenceCommunityWork, concepts: readonly EvidenceConcept[],
   opts: StudyFrameOptions & { suggestions?: ReadonlyArray<{ label: string }> } = {},
 ): EvidenceStudyFrame {
   const design = work.facets?.design
   const decided = design && (design.decision?.state === 'accepted' || design.decision?.state === 'confirmed') ? design.value as EvidenceStudyDesign : null
+  const rejected = new Set(work.tags.filter((t) => t.state === 'absent').map((t) => normalizeTag(t.tag_key) ?? t.tag_key))
   return studyFrameOf({
     work_id: work.work_id, title: work.card?.title ?? null, year: work.card?.year ?? null, publication_type: work.card?.publication_type ?? null,
     tags: [
       ...work.tags.filter((t) => t.state === 'present').map((t) => ({ label: t.label, source: 'community' as const })),
-      ...(opts.suggestions ?? []).map((s) => ({ label: s.label, source: 'model' as const })),
+      ...(opts.suggestions ?? []).filter((s) => { const k = normalizeTag(s.label); return !k || !rejected.has(k) }).map((s) => ({ label: s.label, source: 'model' as const })),
     ],
     design: decided, topic_ids: (work.card?.topics ?? []).map((t) => t.id), rows: work.rows?.length ?? 0,
   }, concepts, opts)

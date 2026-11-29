@@ -3,6 +3,17 @@
 版本号遵循 semver 的 0.x 约定：0.x 期间，**次版本号**变化可能带破坏性改动，这里逐条写明。
 契约（`src/types.ts`）默认只做加法；破坏性改动只在这里登记过的地方发生。
 
+## 0.6.8（2026-11-29）
+
+契约（`src/types.ts`）没变，`EVIDENCE_CONTRACT_VERSION` 仍是 0.6.6。一件事：**社区裁决不成立的标签压住模型建议**（行为变化，只影响 `studyFrameFromCommunity`）。
+
+### 行为变化
+- `studyFrameFromCommunity`：作品上社区裁决为不成立（absent）的标签，即使在 `suggestions` 里，也不进研究框架。人说了「不是」，就不再按模型的说法分组、对齐。为按组投票做准备：标注页让人对每组里的模型建议点「不认可」，裁决成立后它会从分组里消失。
+- 社区成立的标签与模型建议同键时照旧算社区的；有争议（disputed）的标签不进框架，模型的同键建议照常保留。
+
+### 公开接口
+- 没有变化。
+
 ## 0.6.7（2026-11-29）
 
 契约（`src/types.ts`）的形状没变，`EVIDENCE_CONTRACT_VERSION` 仍是 0.6.6（只改了 `EvidenceFrameNeighborhood.queue` 的说明文字）。一件事：**研究框架的核心圈要求设计同档**（行为变化，只影响 `alignStudyFrames`）。

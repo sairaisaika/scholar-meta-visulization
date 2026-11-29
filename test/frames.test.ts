@@ -268,3 +268,12 @@ describe('0.6.7：标题明说是综述 / meta 分析的算二次研究', () => 
     expect(['A retrospective chart review of stimulant use', 'Medical records review of ADHD diagnoses', 'A randomized trial of methylphenidate', 'Peer relationships in children with ADHD'].map(p)).toEqual([null, null, null, null])
   })
 })
+
+describe('0.6.8：社区裁决不成立的标签压住模型建议', () => {
+  it('社区说 absent 的标签，模型再建议也不进框架；成立的照常', () => {
+    const tag = (label: string, state: 'present' | 'absent') => ({ tag_key: label.toLowerCase(), label, state, decided_by: 'contributor', support: {}, last_changed: '2026-01-01T00:00:00Z' }) as EvidenceCommunityWork['tags'][number]
+    const work = { work_id: 'w', aliases: [], card: { title: 'T', year: 2024, publication_type: 'article', topics: [] }, tags: [tag('Methylphenidate', 'absent'), tag('Children', 'present')], pending: [], rows: [], unsure: 0, updated_at: '', facets: {} } as unknown as EvidenceCommunityWork
+    const f = studyFrameFromCommunity(work, CONCEPTS, { suggestions: [{ label: 'Methylphenidate' }, { label: 'ADHD symptoms' }] })
+    expect([f.slots.intervention, f.slots.subject.map((v) => v.source), f.slots.outcome.map((v) => v.label)]).toEqual([[], ['community'], ['ADHD symptoms']])
+  })
+})
