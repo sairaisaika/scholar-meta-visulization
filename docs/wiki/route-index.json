@@ -2588,7 +2588,7 @@
           "role": "contract",
           "reason": "六视图的当前边界和行为定位",
           "line": 2,
-          "sha256": "f052d61cb0aaf0aefde16b6b366bedfa7ed739d283459fb05d745265ef1892e8"
+          "sha256": "4a1b951afdd84d10820790bbabb2b4f72b18b9cae8540f0d6a892fdcd1dcadaa"
         },
         {
           "id": "ports",
