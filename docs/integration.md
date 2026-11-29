@@ -591,9 +591,11 @@ const { community, external } = m
 设计与依据见 Wiki 的 [研究框架](wiki/Study-frames.md)。只圈研究、不合并任何数字；森林图仍只来自核对过的结果行。
 
 ```ts
-import { studyFrameFromCommunity, alignStudyFrames, presentFrameNeighborhood, checkConceptHierarchy } from 'scholar-meta'
+import { readCommunityExport, studyFrameFromCommunity, alignStudyFrames, presentFrameNeighborhood, checkConceptHierarchy } from 'scholar-meta'
 
-const { export: exp } = readCommunityExport(manifest, shardArrays, { concepts })   // 见第 9 节
+const read = readCommunityExport(manifest, shardArrays, { concepts })              // 见第 9 节；用了 refreshCommunityExport 的，快照里的 snapshot.export 就是它
+if (!read.ok) { /* 契约版本对不上：不出这一块 */ }
+const exp = read.value
 if (checkConceptHierarchy(exp.concepts).length > 0) { /* 词表有环、超过 3 级、上位不存在…：先修词表 */ }
 const frames = exp.works.map((w) => studyFrameFromCommunity(w, exp.concepts, { suggestions: modelSuggestionsOf(w.work_id) }))
 const seed = frames.find((f) => f.work_id === workId)!
