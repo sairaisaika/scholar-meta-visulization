@@ -104,8 +104,8 @@
     "scholar-meta.manifest.json"
   ],
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
-    "typecheck:src": "tsc -p tsconfig.src.json",
+    "typecheck": "node node_modules/typescript-7/bin/tsc -p tsconfig.json",
+    "typecheck:src": "node node_modules/typescript-7/bin/tsc -p tsconfig.src.json",
     "test": "jest",
     "build": "tsup && node scripts/check-dist.mjs && node scripts/manifest.mjs --check",
     "check:boundary": "bash scripts/check-boundary.sh",
@@ -119,11 +119,12 @@
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
-    "@types/node": "^20",
+    "@types/node": "^26.6.11",
     "jest": "^30.3.0",
-    "ts-jest": "^29.4.9",
-    "tsup": "^8.5.1",
-    "typescript": "^5"
+    "ts-jest": "^29.4.15",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
+    "typescript-7": "npm:typescript@^7.0.2"
   },
   "engines": {
     "node": ">=20"

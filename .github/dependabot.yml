@@ -17,3 +17,8 @@ updates:
     groups:
       dev-tooling:
         patterns: ["*"]
+    # TypeScript 7 不再带 JS 编译接口，ts-jest 与 tsup 生成类型声明都还要它：`typescript` 留在 6.x（工具用），
+    # 类型检查用别名 `typescript-7`（npm:typescript@^7）。工具链支持 7 之后再把这条拿掉
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]

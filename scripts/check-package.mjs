@@ -152,9 +152,12 @@ export const used = [table, diagnostic, typedResult, pickEvidenceView([record]).
   const base = { strict: true, noEmit: true, target: 'es2022', lib: ['es2022', 'dom'], types: [], skipLibCheck: false, exactOptionalPropertyTypes: true }
   writeFileSync(join(app, 'tsconfig.bundler.json'), JSON.stringify({ compilerOptions: { ...base, module: 'esnext', moduleResolution: 'bundler' }, files: ['consumer.ts'] }))
   writeFileSync(join(app, 'tsconfig.node16.json'), JSON.stringify({ compilerOptions: { ...base, module: 'node16', moduleResolution: 'node16' }, files: ['consumer.mts', 'consumer.cts'] }))
-  const tsc = join(root, 'node_modules', 'typescript', 'bin', 'tsc')
-  for (const config of ['tsconfig.bundler.json', 'tsconfig.node16.json']) {
-    try { run(process.execPath, [tsc, '-p', config], app) } catch (e) { fail(`接入方代码按 ${config} 编译不过：\n${e.stdout || e.message}`) }
+  // 接入方可能用 TypeScript 6（工具链还要它的 JS 编译接口）或 7：两个都编译一遍
+  for (const pkg of ['typescript', 'typescript-7']) {
+    const tsc = join(root, 'node_modules', pkg, 'bin', 'tsc')
+    for (const config of ['tsconfig.bundler.json', 'tsconfig.node16.json']) {
+      try { run(process.execPath, [tsc, '-p', config], app) } catch (e) { fail(`接入方代码按 ${config} 用 ${pkg} 编译不过：\n${e.stdout || e.message}`) }
+    }
   }
 } catch (e) {
   fail(e.stderr ? `${e.message}\n${e.stderr}` : String(e.stack || e))
