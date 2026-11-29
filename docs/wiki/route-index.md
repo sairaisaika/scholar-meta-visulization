@@ -25,6 +25,7 @@ Generated positions; source wins over stale prose. Read only the relevant route.
 | tagging-at-scale: 第一批真实规模的模型打标签：批量管道、建议上页、检测节点 | `src/tagging.ts:235` (contract)<br>`src/tagging.ts:133` (contract)<br>`src/community.ts:801` (contract)<br>`src/community.ts:1058` (contract) | [Tagging-at-scale.md](Tagging-at-scale.md)<br>[Verification-baseline.md](Verification-baseline.md)<br>[Community-annotation.md](Community-annotation.md) |
 | community-shard-store: 宿主分片存储：按分片存、增量刷新、按标签读 | `src/community.ts:984` (declaration)<br>`src/community.ts:958` (declaration)<br>`src/community.ts:1058` (implementation)<br>`src/community.ts:1244` (implementation)<br>`src/community.ts:1288` (consumer)<br>`src/community.ts:1310` (implementation) | [Tagging-at-scale.md](Tagging-at-scale.md) |
 | study-frames: 研究框架：按角色分槽的多级标签，圈出同一件事的研究 | `src/frames.ts:119` (contract)<br>`src/frames.ts:211` (contract)<br>`src/frames.ts:309` (contract)<br>`src/present.ts:1543` (contract)<br>`src/types.ts:1501` (contract)<br>`src/synthesis.ts:97` (contract) | [Study-frames.md](Study-frames.md)<br>[Tagging-model.md](Tagging-model.md)<br>[Outcome-synthesis.md](Outcome-synthesis.md) |
+| study-frame-alignment: 研究框架的对齐（已实现）：标签分组、三圈、地图、缺数字的队列 | `src/frames.ts:119` (implementation)<br>`src/frames.ts:211` (implementation)<br>`src/frames.ts:309` (implementation)<br>`src/present.ts:1543` (consumer)<br>`src/types.ts:1501` (declaration)<br>`src/synthesis.ts:97` (contract) | [Study-frames.md](Study-frames.md) |
 
 ## Compound task maps
 

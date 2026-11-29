@@ -28,6 +28,7 @@
 - [x] **R26 / P0：模型建议上页（C）**。导出有 `suggestions` 旁路文件，作品页标明「模型建议 · 不计票」；浏览器测试（夹具导出与真实导出各一组）随 check 跑；线上页面冒烟随 replay 跑（运行 45300124138：6/6）。人还没有亲眼看过线上页面。
 - [x] **R27 / P1：社区裁决对标准答案（D）**。`quality.json` 与 `pnpm evaluate` 有 `consensus`，夹具测试覆盖。线上的标准答案一节仍是「没有」——真实数字要等 R22 的人标标准答案。另加了一条分开的「模型参考标注」轨道（80 篇，不是人标；一致程度 F1 77.7%），只作参照。
 - [x] **R28 / P1：宿主分片存储（E）**。引擎 0.6.3：端口类型 `CommunityShardStore` 与四个函数 `refreshCommunityShards`、`readCommunityShards`、`mergeCommunityRecordsFromShards`、`createMemoryShardStore`；2 万篇合成实测写在接入指南。没有宿主用上；装配一张图不比常驻内存的整份快照快。
+- [ ] **R30 / P1：研究框架的下一步**。见[研究框架](Study-frames.md)的「已知边界」：圈的计算忽略人人都有的概念；结局的覆盖（模型读摘要或人补）；按组投票与一键认可；全量分母的趋势；综述的参考文献进核心圈候选。0.6.4 / 0.6.5 与平台 `e9782d7` 已落地分组、三圈、地图与缺数字队列。
 - [ ] **R29 / P2：批量打标签的已知边界**。从本仓打标签器的包里整条拿掉一篇不被可复现检查判为不一致；模型不能撤回对某篇的回答；首页不能按模型建议的标签浏览；只有一个种子主题。
 - [ ] **R16 / P2：OpenAlex 单实体 `/works/{id}` 计费探针**。`probe-openalex.mjs` 实测 `x-ratelimit-credits-used` 后再决定是否把它加进 `isFreeOpenAlexPath`。
 - [ ] **R12 / 接入方：文刊功能接线**。维护者将[交接文档](Publication-integration-handoff.md)交给网站开发会话；由其在自己分支处理权限/存储/审核/页面与运行验收。本轮没有改网站仓，避免覆盖并行工作。

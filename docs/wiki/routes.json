@@ -3291,9 +3291,9 @@
     "synthesis（森林图的候选来自核心圈）"
    ],
    "unknowns": [
-    "社区对框架槽投票的表单与裁决规则（下一轮）",
-    "全量分母的趋势（下一轮）",
-    "概念词表要扩到多大才够用"
+    "人人都有的概念让一组永远对上（相近圈偏宽）",
+    "结局覆盖受模型只看题录限制",
+    "按组投票、全量分母的趋势、综述参考文献进核心圈候选（下一轮）"
    ],
    "reviewed_at": "2026-11-28",
    "evidence": {
@@ -3365,6 +3365,168 @@
      ]
     }
    ]
+  },
+  {
+   "id": "study-frame-alignment",
+   "title": "研究框架的对齐（已实现）：标签分组、三圈、地图、缺数字的队列",
+   "kind": "interface",
+   "aliases": [
+    "alignStudyFrames",
+    "studyFrameOf",
+    "studyFrameFromCommunity",
+    "checkConceptHierarchy",
+    "presentFrameNeighborhood",
+    "三圈 核心 相近 相关",
+    "研究对象 限定条件",
+    "泛概念 上位",
+    "缺数字的队列",
+    "neighbors 旁路文件"
+   ],
+   "sources": [
+    {
+     "id": "frame-of",
+     "path": "src/frames.ts",
+     "needle": "export function studyFrameOf",
+     "role": "implementation",
+     "reason": "标签经概念词表分组；设计的来源与综述的处理",
+     "visibility": "public"
+    },
+    {
+     "id": "frame-align",
+     "path": "src/frames.ts",
+     "needle": "export function alignStudyFrames",
+     "role": "implementation",
+     "reason": "逐组对齐、三圈、地图与缺数字的队列",
+     "visibility": "public"
+    },
+    {
+     "id": "concept-check",
+     "path": "src/frames.ts",
+     "needle": "export function checkConceptHierarchy",
+     "role": "implementation",
+     "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法",
+     "visibility": "public"
+    },
+    {
+     "id": "frame-view",
+     "path": "src/present.ts",
+     "needle": "export function presentFrameNeighborhood",
+     "role": "consumer",
+     "reason": "页面视图：四组芯片、三圈、提示与不合并数字"
+    },
+    {
+     "id": "frame-types",
+     "path": "src/types.ts",
+     "needle": "export interface EvidenceFrameNeighborhood",
+     "role": "declaration",
+     "reason": "契约加法（0.6.4）"
+    },
+    {
+     "id": "frame-key",
+     "path": "src/synthesis.ts",
+     "needle": "export function synthesisFrameKey",
+     "role": "contract",
+     "reason": "结果行的同框规则；论文层框架不能比它宽"
+    }
+   ],
+   "docs": [
+    "docs/wiki/Study-frames.md",
+    "docs/integration.md"
+   ],
+   "tests": [
+    "test/frames.test.ts"
+   ],
+   "checks": [
+    {
+     "command": "pnpm exec jest --runInBand test/frames.test.ts",
+     "scope": "引擎侧的分组、三圈、逐组说明、地图、队列、词表校验与视图；平台的旁路文件与页面在平台仓验收（scripts/neighbors.test.ts、site:test、site:live）"
+    }
+   ],
+   "boundary": "引擎提供框架的契约、逐槽对齐、三圈、地图与队列的纯函数和视图模型；概念词表、模型提议、旁路文件、投票与页面在平台仓。框架不带数字，永不参与数值合并。",
+   "interface": {
+    "inputs": [
+     "论文的框架（槽 → 概念 id，带出处层）、概念词表（带 broader）、出版物形态与研究设计、可选的主题层级与关键词"
+    ],
+    "outputs": [
+     "每篇的三圈邻居与逐槽对齐说明；干预 × 结局的原始研究计数；缺数字的队列"
+    ],
+    "errors": [
+     "概念 id 不在词表里 ⇒ 这一槽当作没有并报出来；上位关系有环 ⇒ 平台结构闸拦"
+    ],
+    "compatibility": "契约只做加法；现有结果行、同框与合成闸不变",
+    "failure_modes": {
+     "returned": [
+      "对齐结果里的空槽与未知概念"
+     ],
+     "thrown": [
+      "引擎函数不抛"
+     ],
+     "unsupported": [
+      "不给相似度分数；不从框架推数字；不替社区裁决"
+     ]
+    }
+   },
+   "impact": [
+    "tagging-model（论文层多一层分组）、community-annotation（平台多一个旁路文件与作品页一节）、synthesis（核心圈的原始研究是森林图的候选，合成闸不变）、compatibility（契约加法、API 快照多九个常量与函数、词典新节可选）"
+   ],
+   "unknowns": [
+    "人人都有的概念让一组永远对上（相近圈偏宽）",
+    "结局覆盖受模型只看题录限制",
+    "按组投票、全量分母的趋势、综述参考文献进核心圈候选（下一轮）"
+   ],
+   "reviewed_at": "2026-11-28",
+   "rules": [
+    {
+     "id": "frames-never-pool",
+     "statement": "研究框架只决定圈哪些研究，永不参与数值合并；森林图只来自核对过的结果行",
+     "source_ids": [
+      "frame-align",
+      "frame-key"
+     ],
+     "tests": [
+      "test/frames.test.ts"
+     ]
+    },
+    {
+     "id": "subject-is-restrictive",
+     "statement": "研究对象是限定条件：两边各有对不上的值（如儿童与成人）就不一样，不能进核心圈",
+     "source_ids": [
+      "frame-align"
+     ],
+     "tests": [
+      "test/frames.test.ts"
+     ]
+    },
+    {
+     "id": "review-not-primary",
+     "statement": "综述与 meta 分析不是原始研究，不进地图与缺数字的队列；出版物形态是综述时不用模型推出的原始研究设计",
+     "source_ids": [
+      "frame-of"
+     ],
+     "tests": [
+      "test/frames.test.ts"
+     ]
+    }
+   ],
+   "evidence": {
+    "implementation": "implemented",
+    "observations": [
+     {
+      "level": "offline-tested",
+      "reference": "test/frames.test.ts",
+      "claim": "分组、三圈、研究对象的限定规则、泛概念只算上位、核心要结局一样、重复作品只算一次、池的顺序无关、小池子不过滤、词表校验、中英视图与词典回落",
+      "revision": "215adba",
+      "observed_at": "2026-11-28"
+     },
+     {
+      "level": "live-verified",
+      "reference": "docs/wiki/Study-frames.md",
+      "claim": "（运行号记在结束对照）平台 e9782d7 上 check 46208577566、import 46208577551（没写新断言）、export 46208577617 成功；线上 neighbors.json：241 篇有核心邻居、294 篇原始研究在缺数字队列；线上冒烟 7/7",
+      "revision": "e9782d7",
+      "observed_at": "2026-11-29"
+     }
+    ]
+   }
   }
  ],
  "quality": {
