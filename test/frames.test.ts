@@ -104,7 +104,8 @@ describe('研究框架：三圈对齐', () => {
 
   it('人人都有的主题与标签不算共享；池的顺序不影响结果', () => {
     const strict = alignStudyFrames(SEED, POOL, CONCEPTS, { minPoolForShare: 1 })
-    expect(strict.neighbors.find((x) => x.work_id === 'doi:c')!.shared_tags).toEqual([]) // ADHD、Children、ADHD symptoms 都超过 20%
+    // ADHD、Children、ADHD symptoms 都超过 20%：不算共享；0.6.11 起对齐时也拿掉，干预又不同的 c 干脆不再是邻居
+    expect(strict.neighbors.find((x) => x.work_id === 'doi:c')?.shared_tags ?? []).toEqual([])
     expect(alignStudyFrames(SEED, [...POOL].reverse(), CONCEPTS, { maxShare: 1, minSharedTags: 1 })).toEqual(nb)
   })
 
@@ -306,5 +307,37 @@ describe('0.6.10：读摘要的模型用的两个写法', () => {
   it('「Non-randomized controlled study」推非随机对照；「Original research」只算原始研究', () => {
     const f = (tag: string) => studyFrameOf({ work_id: 'w', title: 'X', tags: [{ label: tag, source: 'model' }] }, CONCEPTS)
     expect([f('Non-randomized controlled study').design?.value, f('Original research').design, f('Original research').primary]).toEqual(['non_randomised_controlled', null, true])
+  })
+})
+
+describe('0.6.11：人人都有的概念不决定圈', () => {
+  // 池子够大（≥ 20 篇）、每篇都有 ADHD：研究对象只共享 ADHD 时不算对上的一组
+  const f = (id: string, tags: string[]) => frame(id, ['ADHD', ...tags])
+  const filler = Array.from({ length: 22 }, (_, i) => f(`fill${i}`, [i % 2 ? 'Cognitive behavioral therapy' : 'Anxiety symptoms']))
+  const seed = f('s', ['Methylphenidate', 'ADHD symptoms'])
+  const nb = alignStudyFrames(seed, [...filler, f('same', ['Methylphenidate', 'ADHD symptoms']), f('class', ['Amphetamine']), f('kids', ['Children', 'Methylphenidate', 'ADHD symptoms'])], CONCEPTS)
+  const x = (id: string) => nb.neighbors.find((n) => n.work_id === id)
+  it('只共享 ADHD ⇒ 研究对象记为 common；同药同结局照样是核心', () => {
+    expect([x('same')!.slots.find((s) => s.slot === 'subject')!.match, x('same')!.ring]).toEqual(['common', 'core'])
+  })
+  it('以前靠「研究对象一样 + 干预同类」就进相近的，现在不进', () => {
+    expect(x('class')?.ring ?? null).not.toBe('near')
+  })
+  it('种子没写年龄、对方写了儿童：仍是共享 ADHD（不算对不上），核心不受影响', () => {
+    expect([x('kids')!.slots.find((s) => s.slot === 'subject')!.match, x('kids')!.ring]).toEqual(['common', 'core'])
+  })
+  it('年龄段再常见也要比：儿童对成人照旧不一样，进不了核心（独立评审抓到的回归）', () => {
+    // 池里儿童、成人都很常见（> 20%）
+    const many = Array.from({ length: 24 }, (_, i) => f(`m${i}`, [i % 2 ? 'Children' : 'Adults', 'Cognitive behavioral therapy']))
+    const kid = f('kid', ['Children', 'Methylphenidate', 'ADHD symptoms'])
+    const r = alignStudyFrames(kid, [...many, f('adult', ['Adults', 'Methylphenidate', 'ADHD symptoms']), f('kid2', ['Children', 'Methylphenidate', 'ADHD symptoms'])], CONCEPTS)
+    const g = (id: string) => r.neighbors.find((n) => n.work_id === id)
+    expect([g('adult')!.slots.find((s) => s.slot === 'subject')!.match, g('adult')!.ring]).toEqual(['none', 'related'])
+    // 同为儿童：「一样」靠的是常见的概念 ⇒ common，不算对上，但也不拦核心
+    expect([g('kid2')!.slots.find((s) => s.slot === 'subject')!.match, g('kid2')!.ring]).toEqual(['common', 'core'])
+  })
+  it('视图写明「只共享人人都有的，不算」', () => {
+    const v = presentFrameNeighborhood(nb, { locale: 'zh' })
+    expect(v.rings[0]!.items.find((i) => i.work_id === 'same')!.slot_texts).toContain('研究对象：只共享人人都有的，不算（ADHD）')
   })
 })

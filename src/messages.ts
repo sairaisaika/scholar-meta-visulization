@@ -618,8 +618,8 @@ const zh: EvidenceMessageCatalog = {
     near: { label: '相近', help: '知道的槽都至少同属一个上位（比如同一类药、同一类结局）' },
     related: { label: '相关', help: '只共享主题或标签：扩展阅读，不进图' },
   },
-  frameMatch: { exact: '一样', broader: '同一个上位', none: '不一样', unknown: '有一边不知道' },
-  frameDesignMatch: { exact: '同一种设计', broader: '同为原始研究，或同为综述', none: '一边是原始研究、一边是综述', unknown: '有一边不知道' },
+  frameMatch: { exact: '一样', broader: '同一个上位', none: '不一样', unknown: '有一边不知道', common: '只共享人人都有的，不算' },
+  frameDesignMatch: { exact: '同一种设计', broader: '同为原始研究，或同为综述', none: '一边是原始研究、一边是综述', unknown: '有一边不知道', common: '有一边不知道' },
   frameCaveat: {
     model_only: '这篇的分组标签全是模型建议（不计票），还没有人核对过',
     seed_is_secondary: '这篇是综述或 meta 分析：它不能当森林图的一行，同组里的原始研究才能',
@@ -1089,8 +1089,8 @@ const en: EvidenceMessageCatalog = {
     near: { label: 'Near', help: 'Every known slot shares at least a broader concept (e.g. the same drug class or outcome group)' },
     related: { label: 'Related', help: 'Shares only topics or tags: further reading, not charted' },
   },
-  frameMatch: { exact: 'same', broader: 'same broader concept', none: 'different', unknown: 'unknown on one side' },
-  frameDesignMatch: { exact: 'same design', broader: 'both primary studies, or both reviews', none: 'one primary study, one review', unknown: 'unknown on one side' },
+  frameMatch: { exact: 'same', broader: 'same broader concept', none: 'different', unknown: 'unknown on one side', common: 'only shares what every paper has (not counted)' },
+  frameDesignMatch: { exact: 'same design', broader: 'both primary studies, or both reviews', none: 'one primary study, one review', unknown: 'unknown on one side', common: 'unknown on one side' },
   frameCaveat: {
     model_only: 'All grouped tags on this paper are model suggestions (not counted as votes); nobody has checked them yet',
     seed_is_secondary: 'This is a review or meta-analysis: it cannot be a row of a forest plot, the primary studies in its group can',

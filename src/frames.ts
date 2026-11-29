@@ -22,6 +22,8 @@
  *     相近＝已知的内容槽没有 none、至少 2 个、干预或结局至少对到上位；
  *     相关＝前两圈之外，共享至少 1 个主题并共享至少 `minSharedTags` 个标签，或至少一个内容槽 exact。
  *     池（含种子）至少 `minPoolForShare` 篇时，出现在超过 `maxShare` 比例作品上的主题与标签不算「共享」（人人都有的词没有信息）；
+ *     0.6.11 起这条也用在对齐上：干预、对照、结局里这样的概念从两边拿掉再比，拿掉后有一边空了而两边原本共享它 ⇒ common（不算对上的一组）；
+ *     研究对象照旧用完整的值比较（年龄段再常见也要比），只有「一样」完全靠这样的概念撑起来时才降为 common；
  *     池更小时比例没有意义，不过滤。池里同一个作品键出现多次时只留一份（结果行多的、其次值多的），池的顺序不影响结果。
  */
 import type {
@@ -291,6 +293,25 @@ export function alignStudyFrames(
   const df = new Map<string, number>()
   for (const f of [seed, ...others]) for (const k of new Set([...f.topic_ids.map((t) => `t\u0000${t}`), ...allValues(f).map((v) => `k\u0000${v.key}`)])) df.set(k, (df.get(k) ?? 0) + 1)
   const informative = (k: string) => n < minPool || (df.get(k) ?? 0) / n <= maxShare
+  // 0.6.11：出现在太多作品上的概念（这个语料里的 ADHD）对齐时从两边拿掉——人人都有的东西不说明两篇在做同一件事
+  const ubiquitous = (v: EvidenceFrameValue) => !informative(`k\u0000${v.key}`)
+  const alignInformative = (slot: EvidenceFrameConceptSlot, f: EvidenceStudyFrame): { match: EvidenceFrameMatch; via: string[] } => {
+    const a = seed.slots[slot], b = f.slots[slot]
+    if (slot === 'subject') {
+      // 研究对象是限定条件：用完整的值比较（儿童对成人照旧是 none，再常见的年龄段也要比）；
+      // 只有「一样 / 同一个上位」完全靠人人都有的概念撑起来时，才降为 common（独立评审：把年龄段也拿掉会让儿童与成人研究混进核心）
+      const r = alignSlot(a, b, idx, true)
+      if (r.match !== 'exact' && r.match !== 'broader') return r
+      const common = new Set([...a, ...b].filter(ubiquitous).flatMap((v) => (v.concept_id ? [v.concept_id, ...lineage(v.concept_id, idx)] : [v.key])))
+      return r.via.every((id) => common.has(id)) ? { match: 'common', via: r.via } : r
+    }
+    const a2 = a.filter((v) => !ubiquitous(v)), b2 = b.filter((v) => !ubiquitous(v))
+    if ((a2.length === 0 || b2.length === 0) && a.length > 0 && b.length > 0) {
+      const shared = a.filter((v) => ubiquitous(v) && b.some((w) => (w.concept_id ?? w.key) === (v.concept_id ?? v.key)))
+      if (shared.length > 0) return { match: 'common', via: [...new Set(shared.map((v) => v.concept_id ?? v.key))].sort() }
+    }
+    return alignSlot(a2, b2, idx, false)
+  }
   const seedKeys = new Set(allValues(seed).map((v) => v.key))
   const seedTopics = new Set(seed.topic_ids)
 
@@ -300,11 +321,12 @@ export function alignStudyFrames(
   for (const f of others) {
     const slots: EvidenceFrameSlotAlignment[] = EVIDENCE_FRAME_SLOTS.map((slot) => {
       if (slot === 'design') return { slot, match: alignDesign(seed, f), via: [], seed: seed.design ? [seed.design.value] : [], other: f.design ? [f.design.value] : [] }
-      const r = alignSlot(seed.slots[slot], f.slots[slot], idx, slot === 'subject')
+      const r = alignInformative(slot, f)
       return { slot, match: r.match, via: r.via.map((id) => termOf(id, idx, id)), seed: names(seed.slots[slot]), other: names(f.slots[slot]) }
     })
     const content = slots.filter((s) => s.slot !== 'design')
-    const known = content.filter((s) => s.match !== 'unknown')
+    // 「只共享人人都有的」不算知道：它不说明两篇在做同一件事
+    const known = content.filter((s) => s.match !== 'unknown' && s.match !== 'common')
     const at = (slot: EvidenceFrameConceptSlot) => content.find((s) => s.slot === slot)!.match
     const sharedTopics = f.topic_ids.filter((t) => seedTopics.has(t) && informative(`t\u0000${t}`)).sort()
     const sharedTags = [...new Set(allValues(f).map((v) => v.key))].filter((k) => seedKeys.has(k) && informative(`k\u0000${k}`)).sort()

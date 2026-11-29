@@ -28,7 +28,7 @@
  * 契约版本：本文件最近一次变化随的那个包版本。接入方拷贝本文件时据此核对（CHANGELOG 里必须有这一版的一节，
  * 破坏性改动写在那一节的「破坏性」下）。改本文件时把它改成将要发布的版本号（见 CONTRIBUTING.md 第三节）。
  */
-export const EVIDENCE_CONTRACT_VERSION = '0.6.6'
+export const EVIDENCE_CONTRACT_VERSION = '0.6.11'
 
 /** 文献来源。站内文章与站外文献在本层**同形**——这正是「加一个源 = 加一行」的前提。`onsite` = 宿主自己的文章（任何站点）。 */
 export type EvidenceSourceId =
@@ -1439,8 +1439,11 @@ export const EVIDENCE_FACET_SLOT: Readonly<Record<EvidenceFacetId, EvidenceFrame
 /** 核心：干预对上同一个概念、其余已知的槽也都对上；相近：已知的槽都至少对到同一个上位；相关：只共享主题或标签 */
 export const EVIDENCE_FRAME_RINGS = ['core', 'near', 'related'] as const
 export type EvidenceFrameRing = (typeof EVIDENCE_FRAME_RINGS)[number]
-/** 一个槽对得怎么样：同一个概念 / 只对到同一个上位 / 对不上 / 有一边不知道 */
-export const EVIDENCE_FRAME_MATCHES = ['exact', 'broader', 'none', 'unknown'] as const
+/**
+ * 一个槽对得怎么样：同一个概念 / 只对到同一个上位 / 对不上 / 有一边不知道 /
+ * 只共享人人都有的概念（0.6.11：池里出现在太多作品上的概念对齐时不算，拿掉之后什么都不剩——不算对上的一组）
+ */
+export const EVIDENCE_FRAME_MATCHES = ['exact', 'broader', 'none', 'unknown', 'common'] as const
 export type EvidenceFrameMatch = (typeof EVIDENCE_FRAME_MATCHES)[number]
 export const EVIDENCE_FRAME_CAVEATS = ['model_only', 'seed_is_secondary', 'few_slots', 'no_concepts'] as const
 export type EvidenceFrameCaveat = (typeof EVIDENCE_FRAME_CAVEATS)[number]
