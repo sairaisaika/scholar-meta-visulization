@@ -2588,7 +2588,7 @@
           "role": "contract",
           "reason": "六视图的当前边界和行为定位",
           "line": 2,
-          "sha256": "5e3ecddfa9913340020c8eda542bfaa65ecd20d5cbeb3eaa4446adc4d7d6eb4a"
+          "sha256": "d1bc593f32896ad4b989f68130fd42a7a1a94408701e056d46423867eaa75d54"
         },
         {
           "id": "ports",
@@ -4650,8 +4650,8 @@
           "needle": "export function studyFrameOf",
           "role": "contract",
           "reason": "标签经概念词表分组；设计的来源与综述的处理",
-          "line": 158,
-          "sha256": "56d995e5113d1817189631f6ee088cfbdc868d3ba714fbc77a180e3dfd53176d"
+          "line": 162,
+          "sha256": "776f42a6f619fa528cc7155251b59995cce5d7cea8703abd1118c23d179362ce"
         },
         {
           "id": "frame-align",
@@ -4659,8 +4659,8 @@
           "needle": "export function alignStudyFrames",
           "role": "contract",
           "reason": "逐组对齐、三圈、地图与缺数字的队列",
-          "line": 263,
-          "sha256": "56d995e5113d1817189631f6ee088cfbdc868d3ba714fbc77a180e3dfd53176d"
+          "line": 267,
+          "sha256": "776f42a6f619fa528cc7155251b59995cce5d7cea8703abd1118c23d179362ce"
         },
         {
           "id": "concept-check",
@@ -4668,8 +4668,8 @@
           "needle": "export function checkConceptHierarchy",
           "role": "contract",
           "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法",
-          "line": 368,
-          "sha256": "56d995e5113d1817189631f6ee088cfbdc868d3ba714fbc77a180e3dfd53176d"
+          "line": 372,
+          "sha256": "776f42a6f619fa528cc7155251b59995cce5d7cea8703abd1118c23d179362ce"
         },
         {
           "id": "frame-view",
@@ -4869,8 +4869,8 @@
           "role": "implementation",
           "reason": "标签经概念词表分组；设计的来源与综述的处理",
           "visibility": "public",
-          "line": 158,
-          "sha256": "56d995e5113d1817189631f6ee088cfbdc868d3ba714fbc77a180e3dfd53176d"
+          "line": 162,
+          "sha256": "776f42a6f619fa528cc7155251b59995cce5d7cea8703abd1118c23d179362ce"
         },
         {
           "id": "frame-align",
@@ -4879,8 +4879,8 @@
           "role": "implementation",
           "reason": "逐组对齐、三圈、地图与缺数字的队列",
           "visibility": "public",
-          "line": 263,
-          "sha256": "56d995e5113d1817189631f6ee088cfbdc868d3ba714fbc77a180e3dfd53176d"
+          "line": 267,
+          "sha256": "776f42a6f619fa528cc7155251b59995cce5d7cea8703abd1118c23d179362ce"
         },
         {
           "id": "concept-check",
@@ -4889,8 +4889,8 @@
           "role": "implementation",
           "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法",
           "visibility": "public",
-          "line": 368,
-          "sha256": "56d995e5113d1817189631f6ee088cfbdc868d3ba714fbc77a180e3dfd53176d"
+          "line": 372,
+          "sha256": "776f42a6f619fa528cc7155251b59995cce5d7cea8703abd1118c23d179362ce"
         },
         {
           "id": "frame-view",

@@ -47,6 +47,8 @@ export const FRAME_DESIGN_TAGS: Readonly<Record<string, EvidenceStudyDesign>> = 
   'narrative review': 'narrative_review', 'cohort study': 'cohort', 'prospective cohort study': 'cohort',
   'case control study': 'case_control', 'cross sectional study': 'cross_sectional', 'case series': 'case_series',
   'qualitative study': 'qualitative', 'mixed methods': 'mixed_methods',
+  // 0.6.10：读摘要的模型用这些写法报设计
+  'non randomized controlled study': 'non_randomised_controlled', 'non randomised controlled study': 'non_randomised_controlled',
   // 0.6.9：MeSH 里只在这种设计上用的主题词（「Randomized Controlled Trials as Topic」是讲试验的论文，不在这里）
   // 「Cohort Studies」索引得宽、「Single-Blind Method」不代表随机：这两个只算原始研究（见 FRAME_PRIMARY_HINTS）
   'case control studies': 'case_control', 'cross sectional studies': 'cross_sectional',
@@ -60,6 +62,8 @@ export const FRAME_DESIGN_TAGS: Readonly<Record<string, EvidenceStudyDesign>> = 
 export const FRAME_PRIMARY_HINTS: ReadonlySet<string> = new Set([
   'longitudinal studies', 'longitudinal study', 'prospective studies', 'retrospective studies', 'follow up studies', 'registries',
   'surveys and questionnaires', 'health surveys', 'feasibility studies', 'cohort studies', 'single blind method',
+  // 0.6.10：读摘要的模型认出是原始研究、但不属于任何一种标准设计（遗传关联、方法验证、动物或实验室研究）时报这个
+  'original research',
 ])
 /** 「Cohort Studies」与这些同时出现才推成队列研究（独立评审抽查里它单独出现时把病例对照的影像研究推成了队列） */
 const COHORT_SUPPORT = new Set(['longitudinal studies', 'longitudinal study', 'prospective studies', 'follow up studies'])

@@ -301,3 +301,10 @@ describe('0.6.9：设计的推断——标题、MeSH 与只说明是原始研究
     expect([f('Peer relationships in ADHD').design, f('Peer relationships in ADHD').primary]).toEqual([null, null])
   })
 })
+
+describe('0.6.10：读摘要的模型用的两个写法', () => {
+  it('「Non-randomized controlled study」推非随机对照；「Original research」只算原始研究', () => {
+    const f = (tag: string) => studyFrameOf({ work_id: 'w', title: 'X', tags: [{ label: tag, source: 'model' }] }, CONCEPTS)
+    expect([f('Non-randomized controlled study').design?.value, f('Original research').design, f('Original research').primary]).toEqual(['non_randomised_controlled', null, true])
+  })
+})

@@ -3,6 +3,17 @@
 版本号遵循 semver 的 0.x 约定：0.x 期间，**次版本号**变化可能带破坏性改动，这里逐条写明。
 契约（`src/types.ts`）默认只做加法；破坏性改动只在这里登记过的地方发生。
 
+## 0.6.10（2026-11-29）
+
+契约没变，`EVIDENCE_CONTRACT_VERSION` 仍是 0.6.6。两个写法，给读摘要的模型报研究设计用（行为变化很小，只影响 `studyFrameOf`）：
+
+### 行为变化
+- `FRAME_DESIGN_TAGS` 加「non-randomized / non-randomised controlled study」→ 非随机对照。
+- `FRAME_PRIMARY_HINTS` 加「original research」：模型认出是原始研究、但不属于任何一种标准设计（遗传关联、方法验证、动物或实验室研究）时报它，只让 `primary` 为 true、不推设计。
+
+### 公开接口
+- 没有变化。
+
 ## 0.6.9（2026-11-29）
 
 契约（`src/types.ts`）没变，`EVIDENCE_CONTRACT_VERSION` 仍是 0.6.6。一件事：**研究框架推断研究设计的线索变多**（行为变化，只影响 `studyFrameOf` / `studyFrameFromCommunity`）。
