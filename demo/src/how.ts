@@ -5,7 +5,7 @@
  */
 import { demoTagInfo } from './explore-data'
 import type { DemoText, Locale } from './i18n'
-import { h } from './dom'
+import { fold, h } from './dom'
 
 /** 输入框里的字：整页重画（换语言、下钻取到数据）时保留 */
 let tryText = '#CBT-I'
@@ -39,9 +39,8 @@ export function howSection(t: DemoText, locale: Locale, openTag: (label: string)
   return h('section', { class: 'block how', 'aria-labelledby': 'how-h' }, [
     h('h2', { id: 'how-h' }, [x.title]),
     h('p', { class: 'lead' }, [x.lead]),
-    steps,
-    h('h3', {}, [x.sourcesTitle]),
-    sources,
+    fold('how-steps', `${t.more}${x.stepsTitle}`, [steps]),
+    fold('how-sources', `${t.more}${x.sourcesTitle}`, [sources]),
     h('div', { class: 'try' }, [
       h('h3', {}, [x.tryTitle]),
       h('label', { class: 'try-in' }, [x.tryLabel, input]),

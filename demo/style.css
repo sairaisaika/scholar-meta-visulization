@@ -337,3 +337,8 @@ footer { margin-top: 8px; }
   .how .steps, .how .sources { grid-template-columns: 1fr; }
   .meanings dd { margin-bottom: 6px; }
 }
+
+/* 折叠块：先一句话，长的说明点开才看到 */
+details.more { margin: 6px 0 12px; }
+details.more > summary { cursor: pointer; color: var(--text-secondary); font-size: 14px; }
+details.more[open] > summary { margin-bottom: 6px; }

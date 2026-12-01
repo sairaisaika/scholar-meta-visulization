@@ -23,6 +23,15 @@ export function s<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Attrs = {
   return apply(document.createElementNS(SVG_NS, tag), attrs, children) as SVGElementTagNameMap[K]
 }
 
+/** 打开过的折叠块：整页重画（点任何按钮都会）之后保持打开 */
+const openFolds = new Set<string>()
+/** 折叠块：先给一句话，长的说明点开才看到（演示页的文字按「讲给小孩听」的标准写，长了就折起来） */
+export function fold(key: string, summary: string, children: readonly Child[]): HTMLDetailsElement {
+  const d = h('details', { class: 'more', 'data-fold': key, open: openFolds.has(key) }, [h('summary', {}, [summary]), ...children])
+  d.addEventListener('toggle', () => { if (d.open) openFolds.add(key); else openFolds.delete(key) })
+  return d
+}
+
 /** 线性比例尺 */
 export const scale = (d0: number, d1: number, r0: number, r1: number) => (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0)
 

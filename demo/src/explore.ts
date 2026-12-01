@@ -11,7 +11,7 @@ import type { EvidenceService, ExternalLevel } from '../../src/service'
 import type { EvidenceMapData } from '../../src/types'
 import { BOUND, BOUND_TOPIC, OPEN_PATH, START, TREE, createDemoExplorer, pathTo } from './explore-data'
 import type { DemoText, Locale } from './i18n'
-import { h } from './dom'
+import { fold, h } from './dom'
 
 type Step = { kind: 'node'; level: ExternalLevel; id: string } | { kind: 'tag'; key: string; label: string }
 
@@ -62,8 +62,8 @@ export function createExplorer(initial: Locale, rerender: () => void) {
     }))
 
     const head = [h('h2', { id: 'explore-h' }, [e.title]), h('p', { class: 'lead' }, [e.lead]),
-      h('p', { class: 'fine binding-note' }, [e.bindingNote(BOUND[st.locale], TREE[BOUND_TOPIC].name)]),
-      h('label', { class: 'ctl gate' }, [gate, e.gate]), h('p', { class: 'fine gate-help' }, [e.gateHelp]), crumbs]
+      fold('explore-more', `${t.more}${e.howToRead}`, [h('p', {}, [e.leadMore]), h('p', { class: 'fine binding-note' }, [e.bindingNote(BOUND[st.locale], TREE[BOUND_TOPIC].name)])]),
+      h('label', { class: 'ctl gate' }, [gate, e.gate]), fold('explore-gate', `${t.more}${e.gateWhat}`, [h('p', { class: 'fine gate-help' }, [e.gateHelp])]), crumbs]
     if (!st.data) {
       return h('section', { class: 'block explore', 'aria-labelledby': 'explore-h' }, [...head, h('p', { class: 'notice' }, [st.failed ? e.unavailable : e.loading])])
     }

@@ -12,7 +12,7 @@ import type { ChartShape } from '../../src/charts'
 import { SCENARIOS, type Scenario, type ScenarioId } from './fixtures'
 import { TEXT, type Locale, type PresetId } from './i18n'
 import { ROB_GLYPH, albatrossChart, estimatesChart, forestChart, gapChart, harvestChart, recordsTable, type ChartCtx } from './charts'
-import { formatter, h } from './dom'
+import { fold, formatter, h } from './dom'
 import { createExplorer } from './explore'
 import { howSection } from './how'
 
@@ -169,8 +169,9 @@ function ladderSection(ctx: ChartCtx, scenario: Scenario) {
   for (const n of notes) figure.append(h('figcaption', {}, [n]))
 
   const row = (dt: string, dd: Array<Node | string | null>) => h('div', {}, [h('dt', {}, [dt]), h('dd', {}, dd)])
+  // 「为什么不是更好的图」一直露着；专业的数（合起来的结果、敏感性分析、偏倚风险、证据确定性）折起来
+  const why = view.why_not_higher ? h('dl', { class: 'facts' }, [row(t.whyNotHigher, [view.why_not_higher])]) : null
   const facts = h('dl', { class: 'facts' }, [
-    view.why_not_higher ? row(t.whyNotHigher, [view.why_not_higher]) : null,
     view.pooling_text ? row(t.pooling, [view.estimate_text ?? view.pooling_text]) : null,
     view.sensitivity_text ? row(t.sensitivity, [view.sensitivity_text]) : null,
     robSummary.text ? row(t.riskOfBias, [[robSummary.text, robSummary.missing_text].filter(Boolean).join(m.text.parts_sep)]) : null,
@@ -184,6 +185,7 @@ function ladderSection(ctx: ChartCtx, scenario: Scenario) {
   return h('section', { class: 'block', 'aria-labelledby': 'ladder-h' }, [
     h('h2', { id: 'ladder-h' }, [t.ladderTitle]),
     h('p', { class: 'lead' }, [t.ladderLead]),
+    fold('ladder-more', `${t.more}${t.whyLadder}`, [h('p', {}, [t.ladderMore])]),
     picker,
     h('p', { class: 'about' }, [t.scenarios[scenario.id].about]),
     h('div', { class: 'ladder-grid' }, [
@@ -191,7 +193,8 @@ function ladderSection(ctx: ChartCtx, scenario: Scenario) {
       h('div', { class: 'result' }, [
         h('h3', {}, [view.title]),
         h('p', { class: 'usable' }, [view.usable_text]),
-        facts,
+        why,
+        facts.childElementCount > 0 ? fold('ladder-facts', `${t.more}${t.exactNumbers}`, [facts]) : null,
         figure,
         h('details', { class: 'table-view' }, [h('summary', {}, [t.table]), h('div', { class: 'table-wrap' }, [recordsTable(records, ctx)])]),
       ]),
@@ -253,6 +256,7 @@ function menuSection(ctx: ChartCtx, scenario: Scenario) {
   return h('section', { class: 'block', 'aria-labelledby': 'menu-h' }, [
     h('h2', { id: 'menu-h' }, [t.menuTitle]),
     h('p', { class: 'lead' }, [t.menuLead]),
+    fold('menu-more', `${t.more}${t.whyMenu}`, [h('p', {}, [t.menuMore])]),
     presets,
     controls,
     menu,
