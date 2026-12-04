@@ -131,8 +131,8 @@ describe('研究框架：视图', () => {
     expect(v.counts_text).toBe('核心 0 篇 · 相近 4 篇 · 相关 2 篇')
     const b = v.rings[1]!.items.find((i) => i.work_id === 'doi:b')!
     expect([v.rings[1]!.label, b.slot_texts[1], b.unknown_text]).toEqual(['相近', '干预 / 暴露：同一个上位（Pharmacotherapy、Stimulants）', '有一边不知道：对照'])
-    expect(v.queue_text).toContain('1 篇原始研究还没有抽出数字')
-    expect(v.note_text).toContain('不合并任何数字')
+    expect(v.queue_text).toContain('1 篇原始研究还没抄出数字')
+    expect(v.note_text).toContain('不把数字合起来')
   })
   it('地图与对齐说明里的概念名按语言挑', () => {
     const zhConcepts = CONCEPTS.map((c) => (c.id === 'c:intervention/methylphenidate' ? { ...c, label: { en: 'Methylphenidate', zh: '哌甲酯' } } : c))

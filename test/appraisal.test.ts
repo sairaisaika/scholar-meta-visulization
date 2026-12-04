@@ -151,19 +151,19 @@ describe('⑤ 展示', () => {
     const view = { kind: 'forest' as const, usable: 6, total: 6, downgrade_reason: null }
     const p = poolEvidence(Array.from({ length: 6 }, (_, i) => rec(i, { risk_of_bias: rob('rob2', i === 2 ? 'high' : 'low') })))
     const zh = presentView(view, p, { locale: 'zh' }).sensitivity_text!
-    expect(zh).toMatch(/^去掉 1 项偏倚风险高的研究后（剩 5 项）：\d\.\d{2}，95% 置信区间 \d\.\d{2} 至 \d\.\d{2}$/)
+    expect(zh).toMatch(/^去掉 1 项偏倚风险高的研究（做法上很可能有毛病）再算一遍（剩 5 项）：平均效果 \d\.\d{2}（95% 置信区间 \d\.\d{2} 到 \d\.\d{2}）$/)
     const few = poolEvidence(Array.from({ length: 6 }, (_, i) => rec(i, { risk_of_bias: rob('rob2', i < 2 ? 'high' : 'low') })))
-    expect(presentView(view, few, { locale: 'en' }).sensitivity_text).toBe('Excluding studies at high risk of bias (2 removed, 4 left): Fewer than 5 eligible studies, so no summary diamond is drawn.')
+    expect(presentView(view, few, { locale: 'en' }).sensitivity_text).toBe('Leaving out studies at high risk of bias (likely flaws in how they were done; 2 removed, 4 left): Fewer than 5 usable studies, so no combined diamond is drawn.')
     expect(presentView(view, poolEvidence([rec(1)]), { locale: 'en' }).sensitivity_text).toBeNull()
   })
   it('证据确定性：GRADE 符号、标准含义、升降级理由、出处链接', () => {
     const v = presentCertainty(checkCertainty({ level: 'low', outcome: '焦虑症状', source: '某篇系统综述', rated_down_for: ['risk_of_bias', 'imprecision'], rated_up_for: ['dose_response'] })!, { locale: 'zh' })
     expect(v).toMatchObject({
       level: 'low', label: '低', symbol: '⊕⊕◯◯',
-      text: '证据确定性（GRADE）：低——结局「焦虑症状」；评定：某篇系统综述',
-      reasons_text: '因偏倚风险、不精确降级；因有剂量反应关系升级', url: null,
+      text: '这个结论有多可靠（GRADE 证据确定性）：低——说的是「焦虑症状」；评定：某篇系统综述',
+      reasons_text: '因为研究做法上可能有毛病、数字范围太宽，调低了；因为用得越多效果越大，调高了', url: null,
     })
-    expect(v.meaning).toContain('可能与估计值有实质差别')
+    expect(v.meaning).toContain('可能和算出来的差得不少')
     expect(presentCertainty({ level: 'high', outcome: 'Pain', source: 'Review X' }, { locale: 'en' })).toMatchObject({ symbol: '⊕⊕⊕⊕', reasons_text: null })
   })
   it('研究图谱：没取到评级要说出来；空数组就是没有评级，不说', () => {

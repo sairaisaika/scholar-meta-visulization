@@ -354,7 +354,7 @@ describe('⑥ 阶梯差距、frame 与人话', () => {
     expect(h).toMatchObject({ current: 'forest', next: null, missing: [], pooling: { allowed: false, reason: 'too_few_studies', studies: 1, need: 4 } })
     const view = presentLadderGap(g, { usable: 0, total: 0 }, { locale: 'zh' })
     expect(view.with_draft_text).toContain('方向')
-    expect(view.next_text).toContain('样本量')
+    expect(view.next_text).toContain('人数')
     expect(presentLadderGap(h, null, { locale: 'en' }).pooling_text).toContain('4 more studies')
   })
   it('frame 键：有概念 id 的分面用 id，其余照原文；无 concept_ids 的键与以前逐字相同', () => {

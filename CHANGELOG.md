@@ -3,6 +3,22 @@
 版本号遵循 semver 的 0.x 约定：0.x 期间，**次版本号**变化可能带破坏性改动，这里逐条写明。
 契约（`src/types.ts`）默认只做加法；破坏性改动只在这里登记过的地方发生。
 
+## 0.6.14（2026-12-03）
+
+契约没变，`EVIDENCE_CONTRACT_VERSION` 仍是 0.6.11。只改了内置中英词典的文字：读者看到的那部分改成大白话。键、占位符、判定与计算都没变；用 `mergeMessages` 自己覆盖过这些句子的接入方不受影响。
+
+### 行为变化（文字）
+- 图种名后面的说明（`view.*`）、为什么画不了更好的图（`downgrade.*`、`blocker.*`）、能不能合起来算（`pooling.*`）、部分图注（`caveat.*`）、百分比按多少篇算（`denominator.*`）、篇数够不够（`reliability.*`）、三圈的说明（`frameRing.*`）都改成了不用术语的说法，例：「森林图：逐项效应与置信区间」→「森林图：每项研究一行，画出它的结果和大概的范围」。
+- 合起来那一句（`text.pooled`、`text.pooled_short`）先说「几项研究合起来」，再把置信区间、预测区间、I² 各用一句白话说清；术语留在括号里。敏感性分析（`text.sensitivity`）同理。
+- GRADE 四档的含义（`certainty.meaning`）改成白话转述（仍按 Balshem et al. 2011 表 2 的意思）；降级、升级的理由（`certainty.down` / `certainty.up`）与那一句（`text.certainty`、`certainty_down`、`certainty_up`）改成「因为……，调低了 / 调高了」。
+- 阶梯与分组的提示（`text.usable`、`ladder_*`、`frame_queue*`、`frame_map_*`、`frame_not_pooled`、`children_title`、`children_unavailable`、`unknown`、`multi_label_sum`）改成白话；中文的 `text.usable`、`ladder_current` 语序变了（先总数后可用数）。
+- 阶梯缺什么时用的字段名（`ladderField`）与 `text.frame_blockers` 改成白话（「人数」「效果的数字」「范围」，「不能合起来算」）。
+- 编辑与后台看的文字（入库问题、设置、账本、导出问题、质量指标）没改。
+- 行为快照（`test/regression.test.ts`）只有上面这些文字变了。
+
+### 公开接口
+- 没有变化。
+
 ## 0.6.13（2026-11-29）
 
 契约没变，`EVIDENCE_CONTRACT_VERSION` 仍是 0.6.11。三件事，都是行为变化：**研究对象连上位一起比**、**核心圈要求对上的干预是两边的主角**（`alignStudyFrames`）；**社区判了「没有」的概念，模型写成「vs X」也挡住**（`studyFrameFromCommunity`）。

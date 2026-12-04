@@ -69,8 +69,8 @@ describe('按接入指南接起来', () => {
     expect(v.title).toBe('ADHD')
     expect(v.binding?.badge).toBe('machine_first_hit')
     expect(v.view.kind).toBe('forest') // 一篇申报了 OR + 95% 区间 ⇒ 森林级（1 项也可以画，只是不画汇总菱形）
-    expect(v.view.usable_text).toBe('1 / 3 条记录满足这一级的要求')
-    expect(v.view.pooling_text).toBe('满足条件的研究不到 5 项，不画汇总菱形。')
+    expect(v.view.usable_text).toBe('3 条记录里有 1 条够画这种图')
+    expect(v.view.pooling_text).toBe('能用的研究不到 5 项，不画合起来的菱形。')
     expect(v.counts_text[0]).toBe('站内文章 2 篇')
     expect(v.footnotes).toHaveLength(2)
     expect(r.data.records.some((x) => x.title === 'Draft')).toBe(false)

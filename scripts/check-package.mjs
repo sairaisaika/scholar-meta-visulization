@@ -103,7 +103,7 @@ assert.deepEqual([map.pooling.sensitivity.excluded, map.pooling.sensitivity.stud
 assert.equal(map.records.filter((r) => r.risk_of_bias).length, 6)
 assert.equal(map.certainty.length, 1)
 const view = presentEvidenceMap(map, { locale: 'en' })
-assert.match(view.view.sensitivity_text, /^Excluding studies at high risk of bias \\(1 removed, 5 left\\): /)
+assert.match(view.view.sensitivity_text, /^Leaving out studies at high risk of bias \\(likely flaws in how they were done; 1 removed, 5 left\\): /)
 assert.equal(view.certainty[0].symbol, '⊕⊕⊕◯')
 assert.equal(view.risk_of_bias.text, 'Risk of bias (RoB 2): Low 5 · High 1')
 assert.equal(await api.getTagMap(''), null) // 读口回 4xx ⇒ 客户端回 null，不当成「没有研究」

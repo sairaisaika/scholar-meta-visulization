@@ -441,7 +441,7 @@ exports[`行为回归快照 服务端到端：下钻——子领域往里一层�
       "caveats": [
         {
           "key": "multi_label",
-          "text": "A work can fall into several buckets, so buckets sum to more than the total; never draw this as a pie or a 100% stack.",
+          "text": "A work can count in several groups, so the groups add up to more than the total; never draw this as a pie or a 100% stack.",
         },
       ],
       "level_text": "Topic",
@@ -475,7 +475,7 @@ exports[`行为回归快照 服务端到端：下钻——子领域往里一层�
           "size": null,
         },
       ],
-      "title": "One level in: Topic (3)",
+      "title": "One level more detailed: Topic (3)",
     },
     "facets": {
       "caveats": [
@@ -485,7 +485,7 @@ exports[`行为回归快照 服务端到端：下钻——子领域往里一层�
         },
         {
           "key": "multi_label",
-          "text": "A work can fall into several buckets, so buckets sum to more than the total; never draw this as a pie or a 100% stack.",
+          "text": "A work can count in several groups, so the groups add up to more than the total; never draw this as a pie or a 100% stack.",
         },
         {
           "key": "primary_location_only",
@@ -554,7 +554,7 @@ exports[`行为回归快照 服务端到端：下钻——子领域往里一层�
       "caveats": [
         {
           "key": "multi_label",
-          "text": "A work can fall into several buckets, so buckets sum to more than the total; never draw this as a pie or a 100% stack.",
+          "text": "A work can count in several groups, so the groups add up to more than the total; never draw this as a pie or a 100% stack.",
         },
       ],
       "level_text": "Tag",
@@ -588,7 +588,7 @@ exports[`行为回归快照 服务端到端：下钻——子领域往里一层�
           "size": 0,
         },
       ],
-      "title": "One level in: Tag (3)",
+      "title": "One level more detailed: Tag (3)",
     },
     "works": [
       {
@@ -876,7 +876,7 @@ exports[`行为回归快照 服务端到端：下钻——子领域往里一层�
       "caveats": [
         {
           "key": "multi_label",
-          "text": "一篇可以同时落在多个桶里，桶加起来会超过总数；不能画成饼图或 100% 堆叠。",
+          "text": "一篇可以同时算进好几类，各类加起来会超过总数；所以不能画成饼图或堆满 100% 的图。",
         },
       ],
       "level_text": "主题",
@@ -910,7 +910,7 @@ exports[`行为回归快照 服务端到端：下钻——子领域往里一层�
           "size": null,
         },
       ],
-      "title": "往里一层：主题（3 个）",
+      "title": "再细分一层：主题（3 个）",
     },
     "facets": {
       "caveats": [
@@ -920,7 +920,7 @@ exports[`行为回归快照 服务端到端：下钻——子领域往里一层�
         },
         {
           "key": "multi_label",
-          "text": "一篇可以同时落在多个桶里，桶加起来会超过总数；不能画成饼图或 100% 堆叠。",
+          "text": "一篇可以同时算进好几类，各类加起来会超过总数；所以不能画成饼图或堆满 100% 的图。",
         },
         {
           "key": "primary_location_only",
@@ -989,7 +989,7 @@ exports[`行为回归快照 服务端到端：下钻——子领域往里一层�
       "caveats": [
         {
           "key": "multi_label",
-          "text": "一篇可以同时落在多个桶里，桶加起来会超过总数；不能画成饼图或 100% 堆叠。",
+          "text": "一篇可以同时算进好几类，各类加起来会超过总数；所以不能画成饼图或堆满 100% 的图。",
         },
       ],
       "level_text": "标签",
@@ -1023,7 +1023,7 @@ exports[`行为回归快照 服务端到端：下钻——子领域往里一层�
           "size": 0,
         },
       ],
-      "title": "往里一层：标签（3 个）",
+      "title": "再细分一层：标签（3 个）",
     },
     "works": [
       {
@@ -2209,21 +2209,21 @@ exports[`行为回归快照 服务端到端：标签研究图谱（站内 + 外�
       },
       {
         "key": "self_reported",
-        "text": "研究设计、结果类型、效应量都是作者自报的，没有经过独立核验。",
+        "text": "研究类型、结果、效果的数字都是作者自己填的，没有别人核对过。",
       },
       {
         "key": "small_corpus",
-        "text": "记录不到 30 条：比例和关联强度都很不稳定，只宜当线索。",
+        "text": "记录不到 30 条：百分比和「谁跟谁有关」都很不稳，只能当线索看。",
       },
     ],
     "certainty": [
       {
         "label": "低",
         "level": "low",
-        "meaning": "我们对效应估计的把握有限：真实效应可能与估计值有实质差别。",
-        "reasons_text": "因不精确降级",
+        "meaning": "把握不大：真实的效果可能和算出来的差得不少。",
+        "reasons_text": "因为数字范围太宽，调低了",
         "symbol": "⊕⊕◯◯",
-        "text": "证据确定性（GRADE）：低——结局「Sleep quality」；评定：Review X",
+        "text": "这个结论有多可靠（GRADE 证据确定性）：低——说的是「Sleep quality」；评定：Review X",
         "url": null,
       },
     ],
@@ -2262,10 +2262,10 @@ exports[`行为回归快照 服务端到端：标签研究图谱（站内 + 外�
       "estimate_text": null,
       "kind": "forest",
       "pooling_allowed": false,
-      "pooling_text": "满足条件的研究不到 5 项，不画汇总菱形。",
+      "pooling_text": "能用的研究不到 5 项，不画合起来的菱形。",
       "sensitivity_text": null,
-      "title": "森林图：逐项效应与置信区间",
-      "usable_text": "1 / 3 条记录满足这一级的要求",
+      "title": "森林图：每项研究一行，画出它的结果和大概的范围",
+      "usable_text": "3 条记录里有 1 条够画这种图",
       "why_not_higher": null,
     },
   },
@@ -2724,10 +2724,10 @@ exports[`行为回归快照 社区标注（0.6.0）：固定的一批断言 → 
       },
     ],
     "gap": {
-      "current_text": "Can currently show: Evidence and gap map (0 / 0 usable)",
-      "next_text": "Already at the highest level.",
-      "pooling_text": "For a summary diamond, 4 more studies with the same metric and an interval are needed (1 now); same outcome, same comparison, independence and review gates still apply.",
-      "with_draft_text": "With this paper (once counted): Forest plot",
+      "current_text": "Best chart for now: Evidence and gap map (0 of 0 usable)",
+      "next_text": "Already the best kind of chart.",
+      "pooling_text": "For a combined diamond, 4 more studies using the same yardstick and giving a range are needed (1 now); after that they must also measure the same thing, compare against the same thing, be independent of each other, and be reviewed.",
+      "with_draft_text": "Once this paper counts: Forest plot",
     },
   },
   "frames": [
@@ -2842,10 +2842,10 @@ exports[`行为回归快照 社区标注（0.6.0）：固定的一批断言 → 
       },
     ],
     "gap": {
-      "current_text": "现在能画到：证据与缺口图（0 / 0 条可用）",
-      "next_text": "已经是最高一级。",
-      "pooling_text": "要出汇总菱形，同一度量、带区间的研究还差 4 项（现在 1 项）；之后还要过同结局、同比较、独立性与审核这几道闸。",
-      "with_draft_text": "加上这篇（计入后）：森林图",
+      "current_text": "现在能画的最好的图：证据与缺口图（0 条里 0 条能用）",
+      "next_text": "已经是最好的一种图了。",
+      "pooling_text": "要画合起来的菱形，用同一种尺子、带范围的研究还差 4 项（现在 1 项）；之后还要确认它们量的是同一样东西、比的是同一个对象、彼此独立，并且审核过。",
+      "with_draft_text": "算上这篇以后：森林图",
     },
     "work": {
       "card": {
@@ -3658,7 +3658,7 @@ exports[`行为回归快照 证据阶梯与汇总：演示的六个场景（判�
       "total": 6,
       "usable": 6,
     },
-    "en": "Forest plot: study-level effects with confidence intervals | 6 of 6 records meet this level's requirements | Pooling is allowed. | Random-effects summary (Standardised mean difference (SMD), 6 studies): 0.32, 95% CI 0.09 to 0.55; 95% prediction interval −0.15 to 0.79; I² = 45% | Excluding studies at high risk of bias (1 removed, 5 left): 0.28, 95% CI 0.01 to 0.55",
+    "en": "Forest plot: one line per study, showing its result and its likely range | 6 of 6 records have enough for this chart | The studies can be combined. | 6 studies combined with a random-effects model, measured as Standardised mean difference (SMD): average effect 0.32 (95% CI 0.09 to 0.55: how precisely the average is estimated); for a new study, the real effect is probably between −0.15 and 0.79 (95% prediction interval); share of the differences between studies that is more than chance: I² = 45% | Leaving out studies at high risk of bias (likely flaws in how they were done; 1 removed, 5 left): average effect 0.28 (95% CI 0.01 to 0.55)",
     "id": "pooled",
     "pooling": {
       "allowed": true,
@@ -3700,7 +3700,7 @@ exports[`行为回归快照 证据阶梯与汇总：演示的六个场景（判�
       "studies": 6,
     },
     "rob": "偏倚风险（RoB 2）：低风险 3 · 有担忧 2 · 高风险 1",
-    "zh": "森林图：逐项效应与置信区间 | 6 / 6 条记录满足这一级的要求 | 可以汇总。 | 随机效应汇总（标准化均数差（SMD），6 项研究）：0.32，95% 置信区间 0.09 至 0.55；95% 预测区间 −0.15 至 0.79；I² = 45% | 去掉 1 项偏倚风险高的研究后（剩 5 项）：0.28，95% 置信区间 0.01 至 0.55",
+    "zh": "森林图：每项研究一行，画出它的结果和大概的范围 | 6 条记录里有 6 条够画这种图 | 可以合起来算。 | 6 项研究合起来（随机效应模型），用标准化均数差（SMD）算：平均效果 0.32（95% 置信区间 0.09 到 0.55，说明这个平均数估得有多准）；换一项新研究，真实效果大概在 −0.15 到 0.79 之间（95% 预测区间）；各研究结果的差别里，不是碰巧造成的约占 I² = 45% | 去掉 1 项偏倚风险高的研究（做法上很可能有毛病）再算一遍（剩 5 项）：平均效果 0.28（95% 置信区间 0.01 到 0.55）",
   },
   {
     "decision": {
@@ -3709,7 +3709,7 @@ exports[`行为回归快照 证据阶梯与汇总：演示的六个场景（判�
       "total": 6,
       "usable": 6,
     },
-    "en": "Forest plot: study-level effects with confidence intervals | 6 of 6 records meet this level's requirements | Study designs differ (for example randomised and non-randomised), so the studies cannot be pooled.",
+    "en": "Forest plot: one line per study, showing its result and its likely range | 6 of 6 records have enough for this chart | The studies are of different kinds (for example randomised and non-randomised), so they cannot be combined.",
     "id": "mixed",
     "pooling": {
       "allowed": false,
@@ -3718,7 +3718,7 @@ exports[`行为回归快照 证据阶梯与汇总：演示的六个场景（判�
       "studies": 6,
     },
     "rob": "偏倚风险（RoB 2、ROBINS-I）：低风险 3 · 有担忧 2 · 高风险 1",
-    "zh": "森林图：逐项效应与置信区间 | 6 / 6 条记录满足这一级的要求 | 研究设计不一致（例如随机与非随机混在一起），不能汇总。",
+    "zh": "森林图：每项研究一行，画出它的结果和大概的范围 | 6 条记录里有 6 条够画这种图 | 研究类型不一样（比如随机分组的和不随机的混在一起），不能合起来算。",
   },
   {
     "decision": {
@@ -3727,7 +3727,7 @@ exports[`行为回归快照 证据阶梯与汇总：演示的六个场景（判�
       "total": 6,
       "usable": 6,
     },
-    "en": "Point-estimate plot: no confidence intervals, so no summary diamond | 6 of 6 records meet this level's requirements | Point estimates exist, but confidence intervals or variances are missing. | Some studies lack confidence intervals, so they cannot be pooled.",
+    "en": "Point-estimate plot: each study's result but no range, so nothing is combined | 6 of 6 records have enough for this chart | There are effect numbers, but no ranges (confidence intervals). | Some studies give no range (confidence interval), so they cannot be combined.",
     "id": "estimates",
     "pooling": {
       "allowed": false,
@@ -3736,7 +3736,7 @@ exports[`行为回归快照 证据阶梯与汇总：演示的六个场景（判�
       "studies": 0,
     },
     "rob": null,
-    "zh": "点估计图：只有点估计，没有置信区间，不画汇总 | 6 / 6 条记录满足这一级的要求 | 有点估计，但缺置信区间或方差。 | 有研究缺置信区间，不能汇总。",
+    "zh": "点估计图：只有每项研究的结果，没有范围，所以不合起来算 | 6 条记录里有 6 条够画这种图 | 有效果的数字，但没有给范围（置信区间）。 | 有研究没给范围（置信区间），不能合起来算。",
   },
   {
     "decision": {
@@ -3745,7 +3745,7 @@ exports[`行为回归快照 证据阶梯与汇总：演示的六个场景（判�
       "total": 7,
       "usable": 7,
     },
-    "en": "Albatross plot: effect magnitude from p-values and sample sizes | 7 of 7 records meet this level's requirements | No record carries an effect size. | No effect sizes, so pooling does not apply.",
+    "en": "Albatross plot: roughly how big the effect is, read from p-values and the number of people | 7 of 7 records have enough for this chart | No record gives a number for how big the effect is. | No effect numbers, so there is nothing to combine.",
     "id": "albatross",
     "pooling": {
       "allowed": false,
@@ -3754,7 +3754,7 @@ exports[`行为回归快照 证据阶梯与汇总：演示的六个场景（判�
       "studies": 0,
     },
     "rob": null,
-    "zh": "信天翁图：由 p 值与样本量看效应量级 | 7 / 7 条记录满足这一级的要求 | 没有一条记录带效应量。 | 没有效应量，不涉及汇总。",
+    "zh": "信天翁图：从 p 值和人数大致看出效果有多大 | 7 条记录里有 7 条够画这种图 | 没有一条记录给出「效果有多大」的数字。 | 没有效果的数字，谈不上合起来算。",
   },
   {
     "decision": {
@@ -3763,7 +3763,7 @@ exports[`行为回归快照 证据阶梯与汇总：演示的六个场景（判�
       "total": 8,
       "usable": 8,
     },
-    "en": "Effect-direction plot: which way each study points | 8 of 8 records meet this level's requirements | Effect directions exist, but exact p-values or sample sizes are missing. | No effect sizes, so pooling does not apply.",
+    "en": "Effect-direction plot: which way each study points | 8 of 8 records have enough for this chart | We know which way the studies point, but exact p-values or numbers of people are missing. | No effect numbers, so there is nothing to combine.",
     "id": "direction",
     "pooling": {
       "allowed": false,
@@ -3772,7 +3772,7 @@ exports[`行为回归快照 证据阶梯与汇总：演示的六个场景（判�
       "studies": 0,
     },
     "rob": null,
-    "zh": "效应方向图：各项研究偏向哪一边 | 8 / 8 条记录满足这一级的要求 | 有效应方向，但缺精确 p 值或样本量。 | 没有效应量，不涉及汇总。",
+    "zh": "效应方向图：每项研究偏向哪一边 | 8 条记录里有 8 条够画这种图 | 知道偏向哪边，但缺准确的 p 值或人数。 | 没有效果的数字，谈不上合起来算。",
   },
   {
     "decision": {
@@ -3781,7 +3781,7 @@ exports[`行为回归快照 证据阶梯与汇总：演示的六个场景（判�
       "total": 6,
       "usable": 6,
     },
-    "en": "Evidence and gap map: whether there is research, how much, and which designs | 6 of 6 records meet this level's requirements | No effect directions: only self-reported "significant / not significant", and vote counting by significance is not a synthesis. | No effect sizes, so pooling does not apply.",
+    "en": "Evidence and gap map: whether there are studies, how many, and what kind | 6 of 6 records have enough for this chart | We don't even know which way they point: only the authors' "significant / not significant", and just counting those misleads, so it is not a way to combine studies. | No effect numbers, so there is nothing to combine.",
     "id": "claims",
     "pooling": {
       "allowed": false,
@@ -3790,7 +3790,7 @@ exports[`行为回归快照 证据阶梯与汇总：演示的六个场景（判�
       "studies": 0,
     },
     "rob": null,
-    "zh": "证据与缺口图：有没有研究、多少、什么设计 | 6 / 6 条记录满足这一级的要求 | 没有效应方向：只有作者自报的「显著 / 不显著」，而按显著性计票不构成证据合成。 | 没有效应量，不涉及汇总。",
+    "zh": "证据与缺口图：有没有研究、有多少、是什么类型 | 6 条记录里有 6 条够画这种图 | 连偏向哪边都不知道：只有作者说的「显著 / 不显著」，光数这个会误导人，不能算作把研究合起来看。 | 没有效果的数字，谈不上合起来算。",
   },
 ]
 `;

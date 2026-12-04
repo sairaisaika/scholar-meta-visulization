@@ -98,8 +98,8 @@ describe('格子视图', () => {
     const v = presentSeries(series(), { locale: 'en' })
     expect(v.rows.map((r) => r.share)).toEqual([0.6, 0.5, 0.02])
     expect(v.sum_exceeds_denominator).toBe(true)
-    expect(v.multi_label_text).toBe('A work can fall into several buckets, so buckets add up to more than 100')
-    expect(v.denominator.text).toBe('Denominator: the 100 works with at least one institution country')
+    expect(v.multi_label_text).toBe('A work can count in several groups, so the groups add up to more than 100')
+    expect(v.denominator.text).toBe('Percentages are out of the 100 works with at least one known institution country')
     expect(v.rows[0].label).toBe('United States')                      // Intl.DisplayNames
     expect(presentSeries(series(), { locale: 'zh' }).rows[0].label).toBe('美国')
     expect(v.caveats.map((c) => c.key)).toEqual(['producer_not_population', 'multi_label']) // 旧服务端没下发 caveats ⇒ 按注册表补
@@ -118,7 +118,7 @@ describe('格子视图', () => {
       cells: [{ key: 'gold', label: 'gold', count: 40 }, { key: 'platinum', label: 'platinum', count: 60 }],
     }), { locale: 'zh' })
     expect(oa.rows.map((r) => r.label)).toEqual(['金色 OA', 'platinum'])
-    expect(oa.unknown_text).toBe('另有 5 篇这一维没有值，不计入分母')
+    expect(oa.unknown_text).toBe('另有 5 篇这一项没有值，不算进总数')
     const years = presentSeries(series({
       dimension: 'publication_year', partition: true, denominator: { kind: 'works_with_value', value: 100 },
       cells: [{ key: '2024', label: '2024', count: 50 }, { key: '2025', label: '2025', count: 50, provisional: true }],
@@ -146,26 +146,26 @@ describe('图种菜单与阶梯摘要', () => {
     const menu = presentChartMenu(chartAvailability({ dimension: 'country', series: series(), overlap: null, hasCross: false }), { locale: 'en' })
     const pie = menu.find((i) => i.kind === 'pie')!
     expect(pie).toMatchObject({ available: false, blocker: 'needs_partition', label: 'Pie chart' })
-    expect(pie.reason).toContain('double-count')
-    expect(menu.find((i) => i.kind === 'forest')!.reason).toBe('Needs effect sizes with confidence intervals.')
+    expect(pie.reason).toContain('count it twice')
+    expect(menu.find((i) => i.kind === 'forest')!.reason).toBe('Needs effect numbers with their ranges.')
   })
   it('阶梯摘要与汇总估计', () => {
     const v = presentView({ kind: 'gap_map', usable: 3, total: 3, downgrade_reason: 'no_direction' }, { allowed: false, reason: 'not_applicable', studies: 0 }, { locale: 'zh' })
-    expect(v.why_not_higher).toContain('按显著性计票不构成证据合成')
-    expect(v.usable_text).toBe('3 / 3 条记录满足这一级的要求')
+    expect(v.why_not_higher).toContain('光数这个会误导人')
+    expect(v.usable_text).toBe('3 条记录里有 3 条够画这种图')
     const pooled = presentView({ kind: 'forest', usable: 5, total: 5, downgrade_reason: null }, {
       allowed: true, reason: 'ok', studies: 5,
       estimate: { method: 'reml_hksj', metric: 'or', k: 5, estimate: 1.40586, ci_low: 0.94929, ci_high: 2.08203, pi_low: 0.58803, pi_high: 3.36113, tau2: 0.0568, i2: 0.6163, q: 10.42, df: 4 },
     }, { locale: 'en' })
     // 同一句话里点估计与区间同一个小数位（比值至少 2 位）
-    expect(pooled.estimate_text).toBe('Random-effects summary (Odds ratio (OR), 5 studies): 1.41, 95% CI 0.95 to 2.08; 95% prediction interval 0.59 to 3.36; I² = 61.6%')
+    expect(pooled.estimate_text).toBe('5 studies combined with a random-effects model, measured as Odds ratio (OR): average effect 1.41 (95% CI 0.95 to 2.08: how precisely the average is estimated); for a new study, the real effect is probably between 0.59 and 3.36 (95% prediction interval); share of the differences between studies that is more than chance: I² = 61.6%')
   })
   it('汇总那句话：区间碰到负数用真正的减号（U+2212），近零的下限不多出位数', () => {
     const smd = presentView({ kind: 'forest', usable: 5, total: 5, downgrade_reason: null }, {
       allowed: true, reason: 'ok', studies: 5,
       estimate: { method: 'reml_hksj', metric: 'smd', k: 5, estimate: 0.3165, ci_low: -0.0032577, ci_high: 0.6363, pi_low: -0.2851, pi_high: 0.9181, tau2: 0.03, i2: 0.56, q: 9.1, df: 4 },
     }, { locale: 'zh' })
-    expect(smd.estimate_text).toContain('0.32，95% 置信区间 −0.00 至 0.64；95% 预测区间 −0.29 至 0.92')
+    expect(smd.estimate_text).toContain('平均效果 0.32（95% 置信区间 −0.00 到 0.64，说明这个平均数估得有多准）；换一项新研究，真实效果大概在 −0.29 到 0.92 之间（95% 预测区间）')
     expect(smd.estimate_text).not.toMatch(/-/)
   })
   it.each([
@@ -300,7 +300,7 @@ describe('⑦ 下钻（0.4.0）', () => {
   it('往里一层：相对长度（不是占比）、按级出说法；没下发 ⇒ null；三种「没有」分开说', () => {
     const m = base({ level: 'field', focus: node('field', '27', 'Medicine', 5000), children: [node('subfield', '2738', 'Psychiatry', 800), node('subfield', '2701', 'Anatomy', 200), node('subfield', '9', 'X', null)] })
     const v = presentNodeChildren(m, { locale: 'zh' })!
-    expect(v.title).toBe('往里一层：子领域（3 个）')
+    expect(v.title).toBe('再细分一层：子领域（3 个）')
     expect(v.rows.map((r) => [r.label, r.count_text, r.size])).toEqual([['Psychiatry', '800 篇', 1], ['Anatomy', '200 篇', 0.25], ['X', null, null]])
     expect(v.notice).toBeNull()
     expect(v.caveats.map((c) => c.key)).toEqual(['multi_label'])

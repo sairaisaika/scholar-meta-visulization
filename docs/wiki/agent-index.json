@@ -2588,7 +2588,7 @@
           "role": "contract",
           "reason": "六视图的当前边界和行为定位",
           "line": 2,
-          "sha256": "4a1b951afdd84d10820790bbabb2b4f72b18b9cae8540f0d6a892fdcd1dcadaa"
+          "sha256": "a7b77832b0c1ffb8052b3b07e4895b04759ed04a5f05ea2eca950833147145eb"
         },
         {
           "id": "ports",
@@ -3662,7 +3662,7 @@
           "role": "consumer",
           "reason": "「这篇现在被说成什么」的人话",
           "line": 1331,
-          "sha256": "e382d242054ebc1da2e4a6050fc555b97d48d505b70a7c7ef94836678f9df3ae"
+          "sha256": "36a5fb3bcf89c0bf2c78c7c7649dc5eeda737542084be4eacd6c7f51425f3e3c"
         }
       ]
     },
@@ -4018,7 +4018,7 @@
           "role": "consumer",
           "reason": "质量表的人话；算不出写「—」",
           "line": 1471,
-          "sha256": "e382d242054ebc1da2e4a6050fc555b97d48d505b70a7c7ef94836678f9df3ae"
+          "sha256": "36a5fb3bcf89c0bf2c78c7c7649dc5eeda737542084be4eacd6c7f51425f3e3c"
         }
       ]
     },
@@ -4678,7 +4678,7 @@
           "role": "contract",
           "reason": "页面视图：四组芯片、三圈、提示与不合并数字",
           "line": 1543,
-          "sha256": "e382d242054ebc1da2e4a6050fc555b97d48d505b70a7c7ef94836678f9df3ae"
+          "sha256": "36a5fb3bcf89c0bf2c78c7c7649dc5eeda737542084be4eacd6c7f51425f3e3c"
         },
         {
           "id": "frame-types",
@@ -4899,7 +4899,7 @@
           "role": "consumer",
           "reason": "页面视图：四组芯片、三圈、提示与不合并数字",
           "line": 1543,
-          "sha256": "e382d242054ebc1da2e4a6050fc555b97d48d505b70a7c7ef94836678f9df3ae"
+          "sha256": "36a5fb3bcf89c0bf2c78c7c7649dc5eeda737542084be4eacd6c7f51425f3e3c"
         },
         {
           "id": "frame-types",
@@ -5108,7 +5108,7 @@
           "role": "contract",
           "reason": "页面视图：四组芯片、三圈、提示与不合并数字",
           "line": 1543,
-          "sha256": "e382d242054ebc1da2e4a6050fc555b97d48d505b70a7c7ef94836678f9df3ae"
+          "sha256": "36a5fb3bcf89c0bf2c78c7c7649dc5eeda737542084be4eacd6c7f51425f3e3c"
         },
         {
           "id": "frame-types",

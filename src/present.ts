@@ -370,11 +370,11 @@ export interface CertaintyView {
   label: string
   /** 「⊕⊕◯◯」 */
   symbol: string
-  /** 「证据确定性（GRADE）：低——结局「焦虑症状」；评定：某篇系统综述」 */
+  /** 「这个结论有多可靠（GRADE 证据确定性）：低——说的是「焦虑症状」；评定：某篇系统综述」 */
   text: string
   /** 这一档的标准含义（Balshem 2011） */
   meaning: string
-  /** 「因偏倚风险、不精确降级」；没写理由为 null */
+  /** 「因为研究做法上可能有毛病、数字范围太宽，调低了」；没写理由为 null */
   reasons_text: string | null
   url: string | null
 }
@@ -563,7 +563,7 @@ export interface NodeChildRowView {
 export interface NodeChildrenView {
   /** 往里一层是什么（「子领域」「标签」…） */
   level_text: string
-  /** 「往里一层：子领域（12 个）」 */
+  /** 「再细分一层：子领域（12 个）」 */
   title: string
   rows: NodeChildRowView[]
   /** 只列出了一部分 / 这次没取到 / 往里没有（各一句）；正常为 null */
