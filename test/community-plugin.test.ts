@@ -85,6 +85,7 @@ describe('refreshCommunityExport', () => {
     expect(JSON.parse(JSON.stringify(r.snapshot))).toEqual(r.snapshot)
   })
 
+  // @spec SMV-HOST-004
   it('② 再拉没变：unchanged，交回同一份快照，不下载分片', async () => {
     const s = site([[work1('double')], [work2]])
     const first = (await refresh(s)).snapshot!
@@ -107,6 +108,7 @@ describe('refreshCommunityExport', () => {
     expect(r.snapshot!.extras.frames).not.toBe(first.extras.frames)
   })
 
+  // @spec SMV-HOST-003
   it('④ 任何一步不成 ⇒ failed，原样交回上一份', async () => {
     const good = (await refresh(site([[work1('double')]]))).snapshot!
     const cases: Array<[string, ReturnType<typeof site>, string, string | null]> = []
@@ -167,6 +169,7 @@ describe('mergeCommunityRecords', () => {
   const external = [ext('openalex:W1', 'https://doi.org/10.1016/J.JAD.2020.01.001'), ext('openalex:W2', '10.1/other')]
   const snap = async (v: 'single' | 'double') => (await refresh(site([[work1(v)], [work2]]))).snapshot!
 
+  // @spec SMV-HOST-009
   it('⑥ 缺省 off、没有快照或没有标签 ⇒ 社区为空，外部示例原样', async () => {
     const s = await snap('double')
     expect(mergeCommunityRecords(s, { tags: ['ADHD'], external })).toEqual({ community: [], external })
@@ -190,6 +193,7 @@ describe('mergeCommunityRecords', () => {
     expect(r.community.map((x) => x.id)).toEqual([`community:${W2}`])
   })
 
+  // @spec SMV-ROW-005
   it('⑧ minVerification：一人抄的数字缺省不进记录，设成 single 才进', async () => {
     const s = await snap('single')
     const strict = mergeCommunityRecords(s, { tags: ['adhd'], external: [], settings: { 'community.apply': 'tags_and_records' } })

@@ -35,6 +35,7 @@ describe('multi-outcome synthesis table', () => {
     expect(r.overall).toBeNull()
     expect(r.counts).toEqual({ reports: 5, studies: 5, observations: 5, unidentified: 0 })
   })
+  // @spec SMV-SYNTH-002
   it.each(['outcome', 'population', 'comparison', 'timepoint', 'unit', 'analysis'] as const)('%s differs: separate facets, never one pooled diamond', field => {
     const cs = ids.map(id => context(id))
     cs[4][field] = 'different'
@@ -42,6 +43,7 @@ describe('multi-outcome synthesis table', () => {
     expect(r.facets).toHaveLength(2)
     expect(r.facets.every(f => f.pooling === null)).toBe(true)
   })
+  // @spec SMV-SYNTH-003
   it.each(['study_id', 'dependence_id'] as const)('shared %s blocks independent-study pooling', field => {
     const cs = ids.map(id => context(id))
     cs[4][field] = cs[0][field]
@@ -71,6 +73,7 @@ describe('multi-outcome synthesis table', () => {
     expect(r.facets[0].pooling).toBeNull()
     expect(r.overall).toBeNull()
   })
+  // @spec SMV-SYNTH-005
   it('duplicates are visible and cannot silently add weight', () => {
     const r = buildSynthesisTable([record('a'), record('a')], [context('a'), context('a')])
     expect(r.rows[0].issues).toEqual(expect.arrayContaining(['duplicate_record', 'duplicate_context']))
@@ -83,6 +86,7 @@ describe('multi-outcome synthesis table', () => {
     expect(r.rows[4].issues).toContain('missing_effect')
     expect(r.facets.every(f => f.pooling === null)).toBe(true)
   })
+  // @spec SMV-SYNTH-004
   it('unknown/review designs cannot qualify just because five numeric effects exist', () => {
     for (const design of [null, 'systematic_review', 'meta_analysis', 'mixed_methods']) {
       const rs = ids.map(id => ({ ...record(id), study_type: design }))

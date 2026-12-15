@@ -33,6 +33,7 @@ describe('功能登记表', () => {
     for (const f of EVIDENCE_FEATURES) expect([f.id, f.route !== null]).toEqual([f.id, f.audience === 'reader'])
   })
 
+  // @spec SMV-API-003
   it('读口两端一致，没有孤儿读口；客户端对每个读口都有方法', () => {
     expect(EVIDENCE_CLIENT_ROUTES).toEqual(EVIDENCE_ROUTES)
     const used = new Set(EVIDENCE_FEATURES.map((f) => f.route).filter(Boolean))

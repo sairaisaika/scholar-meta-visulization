@@ -27,6 +27,7 @@ Generated positions; source wins over stale prose. Read only the relevant route.
 | study-frames: 研究框架：按角色分槽的多级标签，圈出同一件事的研究 | `src/frames.ts:165` (contract)<br>`src/frames.ts:292` (contract)<br>`src/frames.ts:428` (contract)<br>`src/present.ts:1543` (contract)<br>`src/types.ts:1509` (contract)<br>`src/synthesis.ts:97` (contract) | [Study-frames.md](Study-frames.md)<br>[Tagging-model.md](Tagging-model.md)<br>[Outcome-synthesis.md](Outcome-synthesis.md) |
 | study-frame-alignment: 研究框架的对齐（已实现）：标签分组、三圈、地图、缺数字的队列 | `src/frames.ts:165` (implementation)<br>`src/frames.ts:292` (implementation)<br>`src/frames.ts:428` (implementation)<br>`src/present.ts:1543` (consumer)<br>`src/types.ts:1509` (declaration)<br>`src/synthesis.ts:97` (contract) | [Study-frames.md](Study-frames.md) |
 | next-round: 下一轮目标：从能分组到第一张真实的候选森林图 | `src/frames.ts:165` (contract)<br>`src/frames.ts:292` (contract)<br>`src/frames.ts:428` (contract)<br>`src/present.ts:1543` (contract)<br>`src/types.ts:1509` (contract)<br>`src/synthesis.ts:97` (contract) | [Next-round.md](Next-round.md)<br>[Study-frames.md](Study-frames.md)<br>[Outcome-synthesis.md](Outcome-synthesis.md) |
+| architecture-feasibility: 架构可行性设计：走得通吗、先在哪里断、以后怎么改 | `src/frames.ts:292` (contract)<br>`scripts/check-spec.mjs:2` (declaration)<br>`spec/README.md:1` (declaration)<br>`src/synthesis.ts:97` (contract) | [Architecture-feasibility.md](Architecture-feasibility.md)<br>[Next-round.md](Next-round.md)<br>[Study-frames.md](Study-frames.md) |
 
 ## Compound task maps
 

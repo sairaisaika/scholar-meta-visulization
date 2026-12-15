@@ -3680,6 +3680,153 @@
      ]
     }
    ]
+  },
+  {
+   "id": "architecture-feasibility",
+   "title": "架构可行性设计：走得通吗、先在哪里断、以后怎么改",
+   "kind": "plan",
+   "aliases": [
+    "可行性设计",
+    "架构可行性",
+    "规模断点",
+    "先在哪里断",
+    "导出耗时",
+    "平方增长",
+    "规格体系",
+    "追溯闸",
+    "先写场景",
+    "@spec 标记",
+    "SDD BDD TDD",
+    "稳定与试行分档"
+   ],
+   "sources": [
+    {
+     "id": "frame-align",
+     "path": "src/frames.ts",
+     "needle": "export function alignStudyFrames",
+     "role": "contract",
+     "reason": "找邻居：每个种子对整池逐组比较，是导出里平方增长的那一步"
+    },
+    {
+     "id": "spec-gate",
+     "path": "scripts/check-spec.mjs",
+     "needle": "规格追溯闸：spec/*.feature",
+     "role": "declaration",
+     "reason": "场景与测试标记对不上就失败；两仓同一份"
+    },
+    {
+     "id": "spec-method",
+     "path": "spec/README.md",
+     "needle": "# 规格：先写行为，再写测试，再写实现",
+     "role": "declaration",
+     "reason": "场景怎么写、测试怎么挂、改行为的顺序"
+    },
+    {
+     "id": "pooling-gate",
+     "path": "src/synthesis.ts",
+     "needle": "export function synthesisFrameKey",
+     "role": "contract",
+     "reason": "同框与汇总的闸：第一张真实汇总图要过的条件"
+    }
+   ],
+   "docs": [
+    "docs/wiki/Architecture-feasibility.md",
+    "docs/wiki/Next-round.md",
+    "docs/wiki/Study-frames.md"
+   ],
+   "tests": [
+    "test/spec-trace.test.ts",
+    "test/frames.test.ts"
+   ],
+   "checks": [
+    {
+     "command": "node scripts/check-spec.mjs && pnpm exec jest --runInBand test/spec-trace.test.ts",
+     "scope": "引擎仓的场景与测试对得上；平台仓跑它自己的同一条闸"
+    }
+   ],
+   "boundary": "这一页只做设计与规格，不改对外行为。建议（P1–P5）定了才进规格；产品决定（Q1–Q3）归维护者。规模数字来自平台仓的真实数据，实验脚本在平台仓的本地目录、不进仓。",
+   "interface": {
+    "inputs": [
+     "两仓主干的源码与测试；平台仓的账本、名片与一次完整导出"
+    ],
+    "outputs": [
+     "链条现状与承重假设；规模推演与第一个断点；保留的决定、建议与待定问题；两仓的场景文件、追溯闸与追溯表"
+    ],
+    "errors": [
+     "场景与测试对不上 ⇒ 追溯闸失败并逐条指出"
+    ],
+    "compatibility": "公开接口、契约与行为快照都不变；只加了仓内的规格文件、一道闸与测试上的注释标记",
+    "failure_modes": {
+     "returned": [
+      "追溯闸的退出码与问题清单"
+     ],
+     "thrown": [
+      "不涉及引擎函数"
+     ],
+     "unsupported": [
+      "追溯闸不判断测试是否真的验证了场景；不覆盖工作流之间的配合与线上冒烟"
+     ]
+    }
+   },
+   "impact": [
+    "study-frames 与 study-frame-alignment（P1 的整池对齐）、community-annotation（P3–P5 与导出）、verification-baseline（规格成为新的检测节点）、public-api（P2 的分档写进变更记录）"
+   ],
+   "unknowns": [
+    "3 倍以上语料的实测耗时",
+    "真实新增论文落进各圈的比例",
+    "GitHub 定时任务的最小间隔与内置令牌的调用限额",
+    "常见概念的统计能不能按上一次导出冻结（增量重算的前提）"
+   ],
+   "reviewed_at": "2026-12-15",
+   "evidence": {
+    "implementation": "planned",
+    "observations": []
+   },
+   "plan": {
+    "outcomes": [
+     "A 可行性设计",
+     "B 规模实测",
+     "C 规格体系与追溯闸进 pnpm check",
+     "D 现有行为挂上场景",
+     "E 规矩写进贡献规则",
+     "F 结束对照"
+    ],
+    "dependencies": [
+     "A 依赖 B 的数字",
+     "D 依赖 C",
+     "F 依赖其余各项"
+    ],
+    "interfaces": [
+     "study-frame-alignment",
+     "community-annotation",
+     "verification-baseline"
+    ],
+    "deliverables": [
+     "Wiki：本页",
+     "引擎仓：spec/、scripts/check-spec.mjs、测试标记、贡献规则",
+     "平台仓：spec/、同一份闸、测试标记、贡献规则"
+    ],
+    "exit_evidence": [
+     "两仓 pnpm check 与 CI；追溯表；本页的实测数字"
+    ],
+    "unknowns": [
+     "维护者对 Q1–Q3 与 P1–P5 的决定"
+    ]
+   },
+   "diagrams": [],
+   "rules": [
+    {
+     "id": "spec-before-code",
+     "statement": "改对外行为先写场景，再写带场景编号的失败测试，再实现；已实现的场景必须有在跑的测试引用",
+     "source_ids": [
+      "spec-gate",
+      "spec-method"
+     ],
+     "tests": [
+      "test/spec-trace.test.ts"
+     ]
+    }
+   ]
   }
  ],
  "quality": {

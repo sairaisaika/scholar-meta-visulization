@@ -111,6 +111,7 @@ describe('标签级研究图谱', () => {
     const s2 = await strict.service.getTagMap('adhd')
     expect(s2.ok && [s2.data.external_match, s2.data.binding?.topic_id]).toEqual(['matched', 'openalex:T999'])
   })
+  // @spec SMV-SOURCE-006
   it('① 防滥用闸：没出现在公开文章里的标签不出网', async () => {
     const { service, ext } = make()
     const r = await service.getTagMap('some random thing')
@@ -121,6 +122,7 @@ describe('标签级研究图谱', () => {
     await open.service.getTagMap('some random thing')
     expect(open.ext.calls).toEqual(['suggest:some random thing:10'])
   })
+  // @spec SMV-SOURCE-002
   it('② 「没问成」不缓存、下次再问；「查无」缓存；并发合并', async () => {
     let fail = true
     const ext = fakeExternal({ async suggestTopics() { ext.calls.push('suggest'); return fail ? null : [] } })
@@ -255,6 +257,7 @@ describe('编辑与作者', () => {
 })
 
 describe('⑦ 宿主端口出错', () => {
+  // @spec SMV-SOURCE-004
   it('文章源抛错 ⇒ unavailable（不是空图）；日志不含读者信息', async () => {
     const log = jest.fn()
     const service = createEvidenceService({ onsite: { listArticles: async () => { throw new Error('db down') } }, log })
@@ -323,6 +326,7 @@ describe('编辑待办队列', () => {
 })
 
 describe('残缺缩放包', () => {
+  // @spec SMV-SOURCE-003
   it('兄弟没取全的缩放包照常用，但不写长缓存（下次还会去取）', async () => {
     let calls = 0
     const ext = fakeExternal({
@@ -466,6 +470,7 @@ describe('⑨ 审阅门槛（0.4.0）', () => {
     })
     return { service, ext, bindings }
   }
+  // @spec SMV-INTAKE-006
   it('标签图谱：只计入审阅过的，onsite_pending 数出在等的；没审阅的标签不去问外部源', async () => {
     const { service, ext } = gated()
     const r = await service.getTagMap('adhd')

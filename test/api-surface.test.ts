@@ -15,6 +15,7 @@ const ENTRIES: Record<string, string> = {
 }
 
 describe('公开接口', () => {
+  // @spec SMV-API-001
   it('入口清单与 package.json 的 exports 一致', () => {
     const pkg = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8')) as { exports: Record<string, string> }
     const fromPkg = Object.fromEntries(Object.entries(pkg.exports).map(([k, v]) => [k === '.' ? 'scholar-meta' : `scholar-meta/${k.slice(2)}`, v.replace(/^\.\/src\/|\.ts$/g, '')]))

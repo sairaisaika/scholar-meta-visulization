@@ -18,10 +18,12 @@ describe('normalizeTag', () => {
     ['a​dhd', 'adhd'], ['COVID-19', 'covid 19'], ['焦虑', '焦虑'], ['焦虑　症', '焦虑 症'],
   ])('%j → %j', (raw, key) => expect(normalizeTag(raw)).toBe(key))
 
+  // @spec SMV-TAG-001
   it('繁简不合并、不翻译（那是语义判断，交给编辑绑定）', () => {
     expect(normalizeTag('焦慮')).not.toBe(normalizeTag('焦虑'))
     expect(normalizeTag('anxiety')).not.toBe(normalizeTag('焦虑'))
   })
+  // @spec SMV-TAG-002
   it('空、非字符串、超长 ⇒ null', () => {
     expect(normalizeTag('')).toBeNull()
     expect(normalizeTag('  #  ')).toBeNull()
@@ -102,6 +104,7 @@ describe('绑定优先级', () => {
     const exact = resolveTagBinding({ tagKey: 'sleep', machine: { kind: 'matched', topic_id: 'openalex:T2', display_name: 'Sleep' }, policy: 'exact_only' })
     expect(exact.binding?.confidence).toBe('exact')
   })
+  // @spec SMV-SOURCE-001
   it('没问 ⇒ not_queried；没问成 ⇒ unavailable（不是 no_match）；off ⇒ not_queried', () => {
     expect(resolveTagBinding({ tagKey: 'adhd' }).external_match).toBe('not_queried')
     expect(resolveTagBinding({ tagKey: 'adhd', machine: { kind: 'error' } }).external_match).toBe('unavailable')

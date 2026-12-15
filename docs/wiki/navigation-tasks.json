@@ -310,6 +310,20 @@
       "expected_routes": [
         "community-shard-store"
       ]
+    },
+    {
+      "id": "q-feasibility-scale-breakpoint",
+      "query": "数据变多以后先在哪里断 导出耗时 平方增长 可行性",
+      "expected_routes": [
+        "architecture-feasibility"
+      ]
+    },
+    {
+      "id": "q-spec-scenario-first",
+      "query": "改行为的顺序 先写场景 @spec 标记 追溯闸",
+      "expected_routes": [
+        "architecture-feasibility"
+      ]
     }
   ],
   "task_map_cases": [

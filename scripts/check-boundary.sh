@@ -6,6 +6,7 @@
 # 另：主入口 index.ts 不许导出 openalex（出网代码只走单独入口）；
 #     浏览器能用的入口（index / client）运行时的依赖图里不许有服务端模块（scripts/check-entry-graph.mjs）；
 #     只有 openalex.ts（出网到外部源）与 client.ts（打宿主自己的 API）可以调 fetch。
+# @spec SMV-API-007
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bad=$(grep -rnE "server-only|from ['\"]next/|from ['\"]react|process\.env|from ['\"]@/" src/ || true)

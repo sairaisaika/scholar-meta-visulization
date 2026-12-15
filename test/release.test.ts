@@ -11,6 +11,7 @@ const notes = (...args: string[]) => spawnSync('node', [join(root, 'scripts/rele
 const asset = `https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v${pkg.version}/${pkg.name}-${pkg.version}.tgz`
 
 describe('发版', () => {
+  // @spec SMV-API-009
   it('取出当前版本那一节（不带标题、不混进别的版本），末尾附安装命令', () => {
     const r = notes()
     expect(r.status).toBe(0)
@@ -20,6 +21,7 @@ describe('发版', () => {
     expect(r.stdout).not.toContain('## 未发布')
     expect(r.stdout).toContain(`pnpm add ${asset}`)
   })
+  // @spec SMV-API-009
   it('CHANGELOG 里没有的版本 ⇒ 失败并说明', () => {
     const r = notes('9.9.9')
     expect(r.status).not.toBe(0)

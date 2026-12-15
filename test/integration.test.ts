@@ -100,6 +100,7 @@ describe('按接入指南接起来', () => {
       { code: 'ci_excludes_estimate', field: 'effect.ci', action: 'field_cleared', text: 'The point estimate lies outside its confidence interval; the interval was ignored.' },
     ])
   })
+  // @spec SMV-SOURCE-007
   it('API key 只进请求头：缓存与数据里都没有它', () => {
     expect(JSON.stringify([...kvStore.entries()])).not.toContain('test-key')
   })

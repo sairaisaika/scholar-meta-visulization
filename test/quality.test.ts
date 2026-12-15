@@ -48,6 +48,7 @@ describe('scoreTagSets：对 scikit-learn 参考值', () => {
 })
 
 describe('scoreTagSets：边界', () => {
+  // @spec SMV-QUALITY-001
   it('没有标准答案 ⇒ 全是 null，不是 0', () => {
     const q = scoreTagSets([], pred)
     expect(q.works).toEqual({ gold: 0, predicted: 6, with_predictions: 0 })
@@ -58,11 +59,13 @@ describe('scoreTagSets：边界', () => {
     const q = scoreTagSets(gold, [])
     expect([q.micro.precision, q.micro.recall, q.micro.f1, q.coverage]).toEqual([null, 0, 0, 0])
   })
+  // @spec SMV-QUALITY-002
   it('只评标准答案里的作品；标准答案之外的建议不算对也不算错', () => {
     const q = scoreTagSets([{ work_id: W(0), tags: ['adhd'] }], [{ work_id: W(0), tags: ['ADHD'] }, { work_id: W(9), tags: ['whatever'] }])
     expect(q.micro).toMatchObject({ tp: 1, fp: 0, fn: 0, precision: 1, recall: 1, f1: 1 })
     expect(q.works).toEqual({ gold: 1, predicted: 2, with_predictions: 1 })
   })
+  // @spec SMV-QUALITY-003
   it('标准答案里空集合的作品也被评：这篇上的建议都是多给的', () => {
     const q = scoreTagSets([{ work_id: W(0), tags: [] }], [{ work_id: W(0), tags: ['x'] }])
     expect(q.micro).toMatchObject({ tp: 0, fp: 1, fn: 0, precision: 0, recall: null })

@@ -55,6 +55,7 @@ const make = (apply: 'off' | 'tags_only' | 'tags_and_records', community = creat
   createEvidenceService({ onsite, external, bindings, community, cache: null, settings: { 'community.apply': apply }, now: () => new Date(AT), log: () => {} })
 
 describe('服务层接社区导出', () => {
+  // @spec SMV-HOST-009
   it('① 缺省 off：图谱里没有社区记录，外部示例原样', async () => {
     const r = await make('off').getTagMap('ADHD')
     expect(r.ok && r.data.records.map((x) => x.source)).toEqual(['onsite', 'openalex', 'openalex'])
@@ -78,6 +79,7 @@ describe('服务层接社区导出', () => {
     const r = await make('tags_and_records').getNodeMap('topic', 'T1')
     expect(r.ok && r.data.records.map((x) => x.source)).toEqual(['onsite', 'community', 'openalex'])
   })
+  // @spec SMV-HOST-010
   it('④ 社区端口抛错 ⇒ unavailable；没配社区端口时设置无效', async () => {
     const broken = { label: 'x', license: 'CC0-1.0', async listArticles(): Promise<readonly unknown[]> { throw new Error('offline') } }
     const r = await make('tags_and_records', broken).getTagMap('ADHD')

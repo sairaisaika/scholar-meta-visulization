@@ -60,6 +60,7 @@ describe('结果式客户端', () => {
     expect(await createEvidenceResultClient({ fetch }).getTagGraph()).toEqual({ ok: false, error: 'http_error', status: 502, retryAfterSeconds: null })
   })
 
+  // @spec SMV-API-006
   it('网络失败、成功状态的坏 JSON 与 guard 失败分别报告，不自动重试', async () => {
     const fetch = jest.fn(async () => { throw new TypeError('private details') }) as unknown as jest.MockedFunction<typeof globalThis.fetch>
     const result = await createEvidenceResultClient({ fetch }).getTagGraph()

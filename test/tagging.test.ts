@@ -37,6 +37,7 @@ describe('① 词表匹配', () => {
     { tag: 'Sleep', aliases: ['insomnia'] },
     { tag: 'Anxiety' },
   ] })
+  // @spec SMV-TAGGER-001
   it('按字段给置信度；整词匹配（adhd 不匹配 adhdx）；中文按子串', async () => {
     const out = await tagger.tag({
       work_id: 'openalex:W1', title: 'Insomnia in adults with attention-deficit/hyperactivity disorder',
@@ -48,6 +49,7 @@ describe('① 词表匹配', () => {
     ])
     expect(tagger.vocabulary).toEqual(['ADHD', 'Sleep', 'Anxiety'])
   })
+  // @spec SMV-TAGGER-003
   it('长标题照样参与匹配（正文不受标签的 100 字符上限限制）', async () => {
     const title = `A randomised, double-blind, placebo-controlled, multicentre trial of a twelve-week behavioural programme ${'with extended follow-up '.repeat(3)}for insomnia in adolescents`
     expect(title.length).toBeGreaterThan(150)
@@ -116,6 +118,7 @@ describe('② runTagger', () => {
     expect(r.dropped).toEqual({ invalid: 1, out_of_vocabulary: 1, below_threshold: 1, over_limit: 1 })
     expect(r.tagger).toEqual({ id: 'm', version: '1' })
   })
+  // @spec SMV-TAGGER-004
   it('模型失败 ⇒ null（不是「没有标签」）', async () => {
     expect(await runTagger(fake(null), { work_id: 'x', title: 't' })).toBeNull()
     expect(await runTagger({ ...fake([]), tag: async () => { throw new Error('rate limited') } }, { work_id: 'x', title: 't' })).toBeNull()
@@ -124,6 +127,7 @@ describe('② runTagger', () => {
 })
 
 describe('③ 裁决', () => {
+  // @spec SMV-LEDGER-001
   it('人压过模型；每人只算最新立场', () => {
     const tags = resolveWorkTags([
       as(modelA, 'add', 'ADHD', '2026-01-01', 0.9), as(modelB, 'add', 'ADHD', '2026-01-02', 0.8),
@@ -132,11 +136,13 @@ describe('③ 裁决', () => {
     ])
     expect(tags).toEqual([expect.objectContaining({ tag_key: 'adhd', state: 'present', decided_by: 'contributor', support: { model: { add: 2, remove: 0 }, contributor: { add: 1, remove: 0 } } })])
   })
+  // @spec SMV-LEDGER-002
   it('最高一级内部意见不一 ⇒ disputed（不投票）；更高一级表态后按它', () => {
     const base = [as(editor, 'add', 'Sleep', '2026-01-01'), as(editor2, 'remove', 'Sleep', '2026-01-02'), as(modelA, 'add', 'Sleep', '2026-01-01', 0.9)]
     expect(resolveWorkTags(base)[0]).toMatchObject({ state: 'disputed', decided_by: 'editor' })
     expect(resolveWorkTags([...base, as(maintainer, 'remove', 'Sleep', '2026-01-05')])[0]).toMatchObject({ state: 'absent', decided_by: 'maintainer' })
   })
+  // @spec SMV-LEDGER-003
   it('模型的最新立场没把握 ⇒ 没有立场（不回退到它更早的高置信结论）', () => {
     expect(resolveWorkTags([as(modelA, 'add', 'Diet', '2026-01-01', 0.9), as(modelA, 'add', 'Diet', '2026-02-01', 0.2)])).toEqual([])
     const mixed = resolveWorkTags([as(modelA, 'add', 'Diet', '2026-01-01', 0.9), as(modelA, 'add', 'Diet', '2026-02-01', 0.2), as(modelB, 'add', 'Diet', '2026-01-01', 0.6)])
@@ -152,6 +158,7 @@ describe('③ 裁决', () => {
 
 describe('④ 写入闸', () => {
   const current = resolveWorkTags([as(editor, 'add', 'ADHD', '2026-01-01')])[0]
+  // @spec SMV-LEDGER-005
   it('低一级推翻高一级的结论 ⇒ needs_change_request；附和可以；同级或更高可以', () => {
     expect(checkAssertion(current, { op: 'remove', by: contributor })).toEqual({ ok: false, refusal: 'needs_change_request' })
     expect(checkAssertion(current, { op: 'remove', by: modelA })).toEqual({ ok: false, refusal: 'needs_change_request' })
@@ -176,6 +183,7 @@ describe('⑤ 修改申请', () => {
     expect(openChangeRequest({ id: 'r', work_id: 'onsite:1', changes: [{ op: 'add', tag: 'x' }], by: editor, reason: '  ', at: 't' })).toEqual({ ok: false, refusal: 'empty_request' })
     expect(openChangeRequest({ id: 'r', work_id: 'onsite:1', changes: [{ op: 'add', tag: '  ' }], by: editor, reason: 'r', at: 't' })).toEqual({ ok: false, refusal: 'invalid_tag' })
   })
+  // @spec SMV-LEDGER-006
   it('审核：不能审自己的；层级要 ≥ 门槛且 ≥ 现行结论；通过后以审核人名义写断言', () => {
     const req = (open() as { ok: true; value: import('../src/types').EvidenceTagChangeRequest }).value
     const current = resolveWorkTags([as(maintainer, 'add', 'ADHD', '2026-01-01')])
@@ -197,6 +205,7 @@ describe('⑤ 修改申请', () => {
 })
 
 describe('⑥ 账本门面（端到端）与优待自己人', () => {
+  // @spec SMV-LEDGER-007
   it('模型建议 → 贡献者想去掉被拒 → 提申请 → 编辑通过 → 结论改变；全程留痕', async () => {
     const store = createMemoryTagLedgerStore()
     let n = 0
@@ -246,6 +255,7 @@ describe('⑥ 账本门面（端到端）与优待自己人', () => {
     expect(checkAssertion({ ...first, request_id: null }, { op: 'add', by: editor })).toEqual({ ok: true })
     expect(checkAssertion(first, { op: 'add', by: maintainer })).toEqual({ ok: true })
   })
+  // @spec SMV-LEDGER-004
   it('层级顺序由接入方排：比如把自家编辑排在社区维护者之上', () => {
     const house: EvidenceTagActor = { kind: 'person', id: 'house-editor', tier: 'editor' }
     const community: EvidenceTagActor = { kind: 'person', id: 'community-maintainer', tier: 'maintainer' }
@@ -278,6 +288,7 @@ describe('⑥ 账本门面的写入细节', () => {
     expect((await ledger.assert('doi:10.1000/x', [{ op: 'add', tag: 'Diet', confidence: 1 }], modelA)).unchanged).toEqual(['diet'])
     expect((await ledger.assert('doi:10.1000/x', [{ op: 'add', tag: 'Diet', confidence: 0.6 }], modelA)).written).toHaveLength(1)
   })
+  // @spec SMV-TAG-003
   it('作品 id 归一：不同写法落到同一个键；认不出的整批拒收', async () => {
     const ledger = setup()
     await ledger.assert('https://doi.org/10.1000/ABC', [{ op: 'add', tag: 'Sleep' }], editor)
@@ -302,6 +313,7 @@ describe('⑦ 作品 id 与交换包', () => {
       expect([bad, normalizeWorkId(bad)]).toEqual([bad, null])
     }
   })
+  // @spec SMV-TAGGER-005
   it('贡献方打包 → 收包方验形（用自己的词表），往返一致', async () => {
     const tagger = createVocabularyTagger({ entries: [{ tag: 'ADHD' }, { tag: 'Sleep' }] })
     const run = (await runTagger(tagger, { work_id: 'openalex:W1', title: 'ADHD and sleep' }))!
@@ -317,6 +329,7 @@ describe('⑦ 作品 id 与交换包', () => {
     expect(v.dropped.out_of_vocabulary).toBe(1)
     expect(v.issues).toEqual([])
   })
+  // @spec SMV-TAGGER-006
   it('不可信输入：整包不成形、没写模型、超量、坏 id、重复、没有可收的标签——逐条报出，从不抛错', () => {
     for (const bad of [null, 'x', [], 42]) expect(validateTagContribution(bad).issues).toEqual([{ code: 'not_an_object', index: null }])
     expect(validateTagContribution({ tagger: { id: 'm' }, items: [] }).issues).toEqual([{ code: 'bad_tagger', index: null }])
@@ -341,6 +354,7 @@ describe('⑦ 作品 id 与交换包', () => {
     expect(v.dropped).toEqual({ invalid: 2, out_of_vocabulary: 0, below_threshold: 1, over_limit: 0 })
     expect(presentContributionIssues(v.issues, { locale: 'zh' })[1].text).toBe('同一篇论文在包里出现了两次，后一条没有收。')
   })
+  // @spec SMV-TAGGER-007
   it('收包后写进账本：层级由收包方定，模型 id 加上贡献者前缀', async () => {
     const ledger = createTagLedger({ store: createMemoryTagLedgerStore() })
     const v = validateTagContribution({ tagger: { id: 'my-llm', version: '3' }, items: [{ work_id: 'onsite:9', tags: [{ tag: 'Sleep', confidence: 0.8 }] }] })
@@ -369,6 +383,7 @@ describe('⑧ 结论用到统计上', () => {
     expect(r.records.map((x) => x.tags)).toEqual([['ADHD'], []])
     expect(r.caveats).toEqual([])
   })
+  // @spec SMV-LEDGER-008
   it('服务接了账本：计数按裁决后的标签算，图注带上；ledger.apply=off 时不用；账本取不到 ⇒ unavailable', async () => {
     const articles = [
       { id: 1, title: 'A', tags: ['ADHD', 'Sleep'], year: 2024 },
@@ -414,6 +429,7 @@ describe('⑧ 结论用到统计上', () => {
 describe('0.6.6：词表匹配不认被否定的命中', () => {
   const t = createVocabularyTagger({ entries: [{ tag: 'Pharmacotherapy', aliases: ['pharmacological treatment', 'medication'] }, { tag: 'Stimulants', aliases: ['stimulant'] }, { tag: 'ADHD' }] })
   const tags = async (doc: Partial<Parameters<typeof t.tag>[0]>) => ((await t.tag({ work_id: "w", title: "", ...doc })) ?? []).map((s) => s.tag)
+  // @spec SMV-TAGGER-002
   it('前一个词是 non / not / no / without，或后一个词是 naive / naïve：不算', async () => {
     expect(await tags({ title: 'Non-pharmacological treatment of ADHD' })).toEqual(['ADHD'])
     expect(await tags({ title: 'Stimulant-naive children with ADHD' })).toEqual(['ADHD'])
@@ -426,6 +442,7 @@ describe('0.6.6：词表匹配不认被否定的命中', () => {
     const diet = createVocabularyTagger({ entries: [{ tag: 'Gluten' }, { tag: 'Relapse' }] })
     expect(((await diet.tag({ work_id: 'w', title: 'Gluten-free diet and relapse-free survival' })) ?? []).map((s) => s.tag)).toEqual(['Gluten', 'Relapse'])
   })
+  // @spec SMV-TAGGER-002
   it('同一段里还有一处没被否定的命中，照常算；更远的否定不认', async () => {
     expect(await tags({ title: 'Non-pharmacological treatment versus pharmacological treatment' })).toEqual(['Pharmacotherapy'])
     expect(await tags({ title: 'Children not treated with any medication' })).toEqual(['Pharmacotherapy'])

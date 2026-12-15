@@ -42,6 +42,7 @@ describe('① 比例裁决 assessQuorum', () => {
     expect(r.quorum.n).toBe(add + remove)
     expect(r.state).toBe(state === 'pending' && add === 3 ? 'disputed' : state) // 3:1 全计票时跨门槛且两边有人 ⇒ disputed
   })
+  // @spec SMV-QUORUM-005
   it('挑战规则：反对人数不到 min_disputers 不入 n，只标 challenged；到了才计票', () => {
     const one = assessQuorum({ add: 2, remove: 1 })
     expect(one).toMatchObject({ state: 'accepted', quorum: { n: 2, add: 2, remove: 0, challengers: 1, challenged: true } })
@@ -50,6 +51,7 @@ describe('① 比例裁决 assessQuorum', () => {
     expect(two.quorum).toMatchObject({ n: 4, challenged: false, challengers: 0 })
     close(two.quorum.ci_low, 0.23024, 1e-5)
   })
+  // @spec SMV-QUORUM-001
   it('min_independent：一个人说有只是 pending；unsure 不入 n', () => {
     const r = assessQuorum({ add: 1, remove: 0, unsure: 3 })
     expect(r.state).toBe('pending')
@@ -57,6 +59,7 @@ describe('① 比例裁决 assessQuorum', () => {
     expect(assessQuorum({ add: 1, remove: 0 }, { ...DEFAULT_QUORUM_RULE, min_independent: 1 }).state).toBe('pending') // 1/1 下界 0.378 < 0.5
     expect(assessQuorum({ add: 0, remove: 0 }).quorum.ci_low).toBeNull()
   })
+  // @spec SMV-QUORUM-003
   it('置信度旋钮：一致同意首次 accepted 所需人数 0.8 → 2、0.9 → 3、0.95 → 4；有 1 人反对（计票）时 0.8 → 5 人', () => {
     const rule = (confidence: number) => ({ ...DEFAULT_QUORUM_RULE, confidence, min_disputers: 1 })
     expect(assessQuorum({ add: 2, remove: 0 }, rule(0.9)).state).toBe('pending')
@@ -67,6 +70,7 @@ describe('① 比例裁决 assessQuorum', () => {
     expect(assessQuorum({ add: 4, remove: 1 }, rule(0.8)).state).toBe('accepted')
     close(assessQuorum({ add: 3, remove: 0 }, rule(0.9)).quorum.z, 1.6448536269514715, 1e-8)
   })
+  // @spec SMV-QUORUM-008
   it('参数不合法按缺省算，不抛错', () => {
     const r = assessQuorum({ add: 2, remove: 0 }, { tier: 'contributor', threshold: 2, confidence: 0, min_independent: -1, min_disputers: 1.5 })
     expect(r.quorum).toMatchObject({ threshold: 0.5, confidence: 0.8, min_independent: 2 })
@@ -83,6 +87,7 @@ const ed = person('gh:9', 'editor')
 
 describe('② 账本按层启用比例裁决', () => {
   const policy = { ...DEFAULT_LEDGER_POLICY, quorum: DEFAULT_QUORUM_RULE }
+  // @spec SMV-QUORUM-001
   it('贡献者层：一人 ⇒ pending（不在结论里，单列）；两人一致 ⇒ present 带 quorum；一人反对只算挑战', () => {
     const one = resolveWorkTagsWithPending([asrt(c1, 'add', 'ADHD', '2026-01-01')], policy)
     expect(one.tags).toEqual([])
@@ -92,11 +97,13 @@ describe('② 账本按层启用比例裁决', () => {
     expect(two).toHaveLength(1)
     expect(two[0]).toMatchObject({ state: 'present', decided_by: 'contributor', support: { contributor: { add: 2, remove: 1 } }, quorum: { n: 2, challenged: true, challengers: 1 } })
   })
+  // @spec SMV-QUORUM-006
   it('编辑层照旧：一致即生效、分歧即争议，不带 quorum；编辑压过贡献者的比例结论', () => {
     const r = resolveWorkTags([asrt(c1, 'add', 'ADHD', '2026-01-01'), asrt(c2, 'add', 'ADHD', '2026-01-02'), asrt(ed, 'remove', 'ADHD', '2026-01-03')], policy)
     expect(r[0]).toMatchObject({ state: 'absent', decided_by: 'editor' })
     expect(r[0]!.quorum).toBeUndefined()
   })
+  // @spec SMV-QUORUM-009
   it('不设 quorum ⇒ 与 0.5.0 逐字相同（同级一致 present，分歧 disputed）', () => {
     const base = [asrt(c1, 'add', 'ADHD', '2026-01-01'), asrt(c2, 'remove', 'ADHD', '2026-01-02')]
     expect(resolveWorkTags(base)[0]).toMatchObject({ state: 'disputed', decided_by: 'contributor' })
@@ -128,6 +135,7 @@ const reExtract = (value: number, peeked = false, extra: Parameters<typeof rowIn
 
 describe('③ resolveAnnotations', () => {
   const model: EvidenceTagActor = { kind: 'model', id: 'smt-vocab-keywords', tier: 'model', model_version: '2026-10' }
+  // @spec SMV-QUORUM-002, SMV-QUORUM-004
   it('标签：提出 + 一个认可 ⇒ accepted；模型建议只记不算；一个人只是 pending', () => {
     const d = resolveAnnotations([
       ann(model, 'tag', 'add', 'tag:adhd', { kind: 'tag', tag: 'ADHD' }),
@@ -139,6 +147,7 @@ describe('③ resolveAnnotations', () => {
     expect(resolveAnnotations([ann(model, 'tag', 'add', 'tag:x', { kind: 'tag', tag: 'X' })])).toEqual([])
     expect(resolveAnnotations([ann(c1, 'tag', 'add', 'tag:y', { kind: 'tag', tag: 'Y' })])[0]!.state).toBe('pending')
   })
+  // @spec SMV-QUORUM-006
   it('编辑层说了算：编辑一人 ⇒ confirmed；两个编辑分歧 ⇒ disputed；维护者压过编辑', () => {
     const base = [ann(c1, 'tag', 'add', 'tag:adhd', { kind: 'tag', tag: 'ADHD' }), ann(c2, 'review', 'endorse', 'tag:adhd', { kind: 'review', reason: null })]
     expect(resolveAnnotations([...base, ann(ed, 'review', 'dispute', 'tag:adhd', { kind: 'review', reason: 'not about ADHD at all' })])[0]).toMatchObject({ state: 'removed', decided_by: 'editor', reasons: ['not about ADHD at all'] })
@@ -147,6 +156,7 @@ describe('③ resolveAnnotations', () => {
     const m = person('gh:11', 'maintainer')
     expect(resolveAnnotations([...base, ann(ed, 'review', 'dispute', 'tag:adhd', { kind: 'review', reason: 'no' }), ann(m, 'review', 'endorse', 'tag:adhd', { kind: 'review', reason: null })])[0]).toMatchObject({ state: 'confirmed', decided_by: 'maintainer' })
   })
+  // @spec SMV-QUORUM-007
   it('每人只算最新立场；挑战者不入 n；黑名单留档不计', () => {
     const d = resolveAnnotations([
       ann(c1, 'tag', 'add', 'tag:adhd', { kind: 'tag', tag: 'ADHD' }),
@@ -157,6 +167,7 @@ describe('③ resolveAnnotations', () => {
     expect(d[0]).toMatchObject({ state: 'accepted', quorum: { n: 2, add: 2, remove: 0, challengers: 1, challenged: true }, reasons: ['still wrong'] })
     expect(resolveAnnotations([ann(c1, 'tag', 'add', 'tag:adhd', { kind: 'tag', tag: 'ADHD' })], DEFAULT_COMMUNITY_POLICY, { blocklist: ['gh:1'] })).toEqual([])
   })
+  // @spec SMV-ROW-006
   it('分面单选：胜出值、其余值算反对、alternatives；design 缺出处封顶 pending', () => {
     const d = resolveAnnotations([
       ann(c1, 'facet', 'add', 'facet:design', { kind: 'facet', facet: 'design', value: 'rct', locator: 'Methods' }),
@@ -171,6 +182,7 @@ describe('③ resolveAnnotations', () => {
     ])
     expect(noLoc[0]).toMatchObject({ state: 'pending', issues: ['missing_locator'] })
   })
+  // @spec SMV-ROW-001, SMV-ROW-002
   it('结果行：一人抄 ⇒ pending（needs_re_extraction）；盲复录一致 ⇒ accepted/double；peeked 计票不计复录；不带复录的认可不算票', () => {
     const single = resolveAnnotations([ann(c1, 'row', 'add', 'row:o1', rowInput(-0.42))])
     expect(single[0]).toMatchObject({ kind: 'row', state: 'pending', verification: 'single', issues: ['needs_re_extraction'], re_extractions: 0, quorum: { n: 1 } })
@@ -181,6 +193,7 @@ describe('③ resolveAnnotations', () => {
     const bare = resolveAnnotations([ann(c1, 'row', 'add', 'row:o1', rowInput(-0.42)), ann(c2, 'review', 'endorse', 'row:o1', { kind: 'review', reason: null })])
     expect(bare[0]!.quorum).toMatchObject({ n: 1, add: 1 })
   })
+  // @spec SMV-ROW-003
   it('结果行：复录不一致自动变成不认可并标 extraction_conflict；编辑认可 ⇒ editor 核验', () => {
     const conflict = resolveAnnotations([ann(c1, 'row', 'add', 'row:o1', rowInput(-0.42)), ann(c2, 'review', 'endorse', 'row:o1', reExtract(-0.24))])
     expect(conflict[0]).toMatchObject({ state: 'disputed', issues: ['extraction_conflict'], quorum: { add: 1, remove: 0, challengers: 1 } })
@@ -200,6 +213,7 @@ describe('③ resolveAnnotations', () => {
 })
 
 describe('④ 复录比对、概念解析、竞争值', () => {
+  // @spec SMV-ROW-004
   it('容差：相对 0.5% 或绝对 0.005 取大；n 与 p（3 位有效数字）精确；方向与度量相等', () => {
     const a = rowInput(-0.42)
     expect(matchReExtraction({ effect: a.effect, direction: null }, { effect: { ...a.effect, value: -0.4219 }, direction: null }).match).toBe(true)
@@ -219,6 +233,7 @@ describe('④ 复录比对、概念解析、竞争值', () => {
     expect(resolveConcepts({ outcome: 'adhd rs total score', population: 'Adults', comparison: 'x vs y' }, concepts)).toEqual({ outcome: 'c:outcome/adhd-symptoms' })
     expect(resolveConcepts({ outcome: 'ADHD symptoms' }, concepts)).toEqual({ outcome: 'c:outcome/adhd-symptoms' })
   })
+  // @spec SMV-ROW-007
   it('竞争值：同一槽位两条 accepted 行数值不同 ⇒ 都 disputed；在容差内 ⇒ 互为复录（single 升 double 并放行）', () => {
     const mk = (value: number, state: 'accepted' | 'pending', verification: 'single' | 'double') => ({
       input: rowInput(value), decision: {
@@ -275,6 +290,7 @@ const manifest = {
 }
 
 describe('⑤ 导出读取与宿主端口', () => {
+  // @spec SMV-HOST-001, SMV-HOST-002
   it('读回：摘要被置空并报 abstract_not_allowed；契约主次版本对不上 ⇒ ok: false；重复作品与坏状态逐条报', () => {
     const r = readCommunityExport(manifest, [[{ ...work(), card }]])
     expect(r.ok).toBe(true)

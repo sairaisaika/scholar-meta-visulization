@@ -1,0 +1,7 @@
+{
+  "prefix": "SMV",
+  "tests": [
+    { "dir": "test", "match": "\\.test\\.ts$" },
+    { "dir": "scripts", "match": "^check-(boundary\\.sh|package\\.mjs)$" }
+  ]
+}

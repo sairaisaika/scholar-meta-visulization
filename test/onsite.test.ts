@@ -44,6 +44,7 @@ describe('入库验形', () => {
     expect(bad.record!.year).toBeNull()
     expect(codes(bad.issues)).toEqual(['invalid_year'])
   })
+  // @spec SMV-INTAKE-005
   it('链接只收 http(s)；DOI 各种写法归一', () => {
     const js = ok({ url: 'javascript:alert(1)' })
     expect(js.record!.url).toBeNull()
@@ -65,6 +66,7 @@ describe('入库验形', () => {
     expect(many.record!.tags).toEqual(['t0', 't1', 't2'])
     expect(codes(many.issues)).toEqual(['too_many_tags'])
   })
+  // @spec SMV-INTAKE-004
   it('封闭词表：研究设计 / 结果类型 / 方向，词表外清空', () => {
     const r = ok({ study_design: 'RCT', claim: 'Significant', direction: 'sideways' })
     expect(r.record!.study_type).toBe('rct')
@@ -128,6 +130,7 @@ describe('入库验形', () => {
       expect(r.record!.effect).toMatchObject({ value: 0.3, ci_low: null, ci_high: null })
       expect(codes(r.issues)).toEqual([code])
     })
+    // @spec SMV-INTAKE-002
     it('比值的区间 ≤ 0 ⇒ ratio_not_positive，只清区间', () => {
       const r = eff({ metric: 'or', value: 1.2, ci_low: 0, ci_high: 2 })
       expect(r.record!.effect).toMatchObject({ value: 1.2, ci_low: null })
@@ -146,12 +149,14 @@ describe('入库验形', () => {
       expect(eff({ metric: 'smd', value: 0.4 }).record!.direction).toBeNull()        // 不知道大＝好还是坏
       expect(eff({ metric: 'prevalence', value: 0.2, higher_is_better: true }).record!.direction).toBeNull() // 没有无效应值
     })
+    // @spec SMV-INTAKE-001
     it('方向与点估计矛盾 ⇒ 方向 unclear、orientation 清空（谁错了判断不了，就都不拿来画「偏向谁」）', () => {
       const r = eff({ metric: 'smd', value: 0.5, higher_is_better: true }, { direction: 'against' })
       expect(r.record!.direction).toBe('unclear')
       expect(r.record!.effect!.higher_is_better).toBeNull()
       expect(r.issues).toEqual([{ code: 'direction_conflicts_effect', field: 'direction', action: 'value_adjusted' }])
     })
+    // @spec SMV-INTAKE-003
     it('自报显著性、p 与 95% 区间矛盾 ⇒ 只标记，原值保留', () => {
       const r = eff({ metric: 'smd', value: 0.2, ci_low: -0.1, ci_high: 0.5, p_value: 0.01 }, { claim: 'significant' })
       expect(r.record!.self_reported_claim).toBe('significant')
@@ -332,6 +337,7 @@ describe('站内层', () => {
 })
 
 describe('移动端可移植性', () => {
+  // @spec SMV-INTAKE-005
   it('链接校验不依赖 URL 对象：拒绝带账号的主机、空白与控制字符', () => {
     expect(safeHttpUrl('https://example.org:8443/a/b?c=1#d')).toBe('https://example.org:8443/a/b?c=1#d')
     expect(safeHttpUrl('HTTP://Example.org')).toBe('HTTP://Example.org')
@@ -401,6 +407,7 @@ describe('审阅门槛（0.4.0）', () => {
     expect(intakeArticle({ id: 1, title: 'A', reviewed_at: 'not a time' }, { ...meta, requireReview: true }).issues.map((i) => i.code)).toEqual(['awaiting_review'])
     expect(intakeArticle({ id: 1, title: 'A', reviewed_at: '2026-09-30' }, { ...meta, requireReview: true }).issues).toEqual([])
   })
+  // @spec SMV-INTAKE-006
   it('applyReviewGate：站内只留审阅过的、数出在等的；外部记录不受影响；接入方自己映射的记录也认', () => {
     const { records } = intakeArticles([
       { id: 1, title: 'A', reviewed_at: '2026-09-30' }, { id: 2, title: 'B' }, { id: 3, title: 'C' },

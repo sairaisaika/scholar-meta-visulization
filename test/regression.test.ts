@@ -33,6 +33,7 @@ const stable = <T>(x: T): T => JSON.parse(JSON.stringify(x, (_k, v) => (typeof v
 const AT = '2026-10-01T00:00:00Z'
 
 describe('行为回归快照', () => {
+  // @spec SMV-API-002
   it('证据阶梯与汇总：演示的六个场景（判定、估计、敏感性分析、中英文案）', () => {
     const out = SCENARIOS.map((s) => {
       const decision = pickEvidenceView(s.records)

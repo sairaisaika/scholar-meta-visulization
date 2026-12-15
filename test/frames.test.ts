@@ -79,12 +79,14 @@ describe('研究框架：三圈对齐', () => {
   const ring = (id: string) => nb.neighbors.find((x) => x.work_id === id)?.ring ?? null
   const slot = (id: string, s: string) => nb.neighbors.find((x) => x.work_id === id)!.slots.find((x) => x.slot === s)!
 
+  // @spec SMV-FRAME-001
   it('同药同人群同结局 ⇒ 核心；同类药、或结局不知道 ⇒ 相近；干预不同或人群不同 ⇒ 相关；无关的不出现', () => {
     // 种子是综述：同药同人群同结局的试验因设计不同档进相近（0.6.7），不进核心
     expect([ring('doi:a'), ring('doi:a2'), ring('doi:s'), ring('doi:b'), ring('doi:c'), ring('doi:e'), ring('doi:d')]).toEqual(['near', 'near', 'near', 'near', 'related', 'related', null])
     expect(nb.counts).toEqual({ core: 0, near: 4, related: 2 })
   })
 
+  // @spec SMV-FRAME-009
   it('逐槽说明对到哪一级：同类药对到「兴奋剂」；种子没写对照 ⇒ 不知道；成人试验的研究对象只对上 ADHD', () => {
     expect([slot('doi:b', 'intervention').match, slot('doi:b', 'intervention').via.map((t) => t.label)]).toEqual(['broader', ['Pharmacotherapy', 'Stimulants']])
     expect(slot('doi:a', 'comparison').match).toBe('unknown')
@@ -152,6 +154,7 @@ describe('概念词表校验', () => {
   it('好词表没有问题', () => {
     expect(checkConceptHierarchy(CONCEPTS)).toEqual([])
   })
+  // @spec SMV-FRAME-011
   it('未知上位、跨分面上位、环、超过 3 级、同一写法指向两个概念、重复 id 都报', () => {
     const bad: EvidenceConcept[] = [
       concept('c:intervention/a', 'intervention', 'A', ['c:intervention/missing']),
@@ -171,6 +174,7 @@ describe('概念词表校验', () => {
 })
 
 describe('研究框架：评审挑出的边界', () => {
+  // @spec SMV-FRAME-003
   it('研究对象：同属一个上位的兄弟（儿童 / 成人）不算配上；上下位（ADHD / 成人 ADHD）算', () => {
     const withAge = [...CONCEPTS.filter((c) => c.facet !== 'population'),
       concept('c:population/age', 'population', 'Age group'),
@@ -206,6 +210,7 @@ describe('研究框架：评审挑出的边界', () => {
     expect(subj(f('p', ['Preschool children', 'Methylphenidate']), f('c', ['Children', 'Methylphenidate']))).toBe('broader')
   })
 
+  // @spec SMV-FRAME-006
   it('核心要求对上的干预是两边的主角（0.6.13）：列了一串干预的综述只因其中一样对上，进相近；两种药里对上一种仍可核心', () => {
     const broad = frame('doi:broad', ['ADHD', 'Children', 'Methylphenidate', 'Cognitive behavioral therapy', 'Amphetamine', 'ADHD symptoms', 'Systematic review'])
     const cbtReview = frame('doi:cbt', ['ADHD', 'Children', 'Cognitive behavioral therapy', 'ADHD symptoms', 'Systematic review'])
@@ -227,6 +232,7 @@ describe('研究框架：评审挑出的边界', () => {
     expect(ring(trial('doi:t1', ['Methylphenidate']), trial('doi:t3', ['Methylphenidate', 'Atomoxetine', 'Cognitive behavioral therapy']))).toBe('core')
   })
 
+  // @spec SMV-FRAME-010
   it('池里同一个作品键出现多次：只算一次，留结果行多的；池的顺序不影响结果', () => {
     const dupA = frame('doi:a', ['ADHD', 'Children', 'MPH', 'ADHD-RS'])
     const dupB = { ...dupA, rows: 3 }
@@ -234,6 +240,9 @@ describe('研究框架：评审挑出的边界', () => {
     expect([one.counts.core, one.neighbors.map((x) => x.rows), one.queue]).toEqual([1, [3], []])
     expect(alignStudyFrames(SEED, [dupB, dupA], CONCEPTS)).toEqual(one)
   })
+
+  // @spec SMV-FRAME-012
+  it.todo('整池一次对齐：每一篇的邻居与逐篇对齐逐字相同')
 
   it('调用方改了词表数组：索引重建，新概念能解析', () => {
     const list = [...CONCEPTS]
@@ -277,6 +286,7 @@ describe('研究框架：真实数据暴露的两条', () => {
     const x = nb.neighbors[0]!
     expect([x.ring, x.slots.find((s) => s.slot === 'intervention')!.match]).toEqual(['near', 'broader'])
   })
+  // @spec SMV-FRAME-002
   it('干预一样但结局不知道 ⇒ 不进核心（核心要量同一个结局）', () => {
     const nb = alignStudyFrames(frame('p', ['Children', 'Methylphenidate']), [frame('q', ['Children', 'Methylphenidate', 'ADHD symptoms'])], CONCEPTS)
     expect([nb.neighbors[0]!.ring, nb.counts.core]).toEqual(['near', 0])
@@ -294,11 +304,13 @@ describe('0.6.6：只用来归类的概念', () => {
 
 describe('0.6.7：核心圈要求设计同档', () => {
   const f = (id: string, tags: string[], extra: Partial<Parameters<typeof studyFrameOf>[0]> = {}) => frame(id, ['Children', 'Methylphenidate', 'ADHD symptoms', ...tags], extra)
+  // @spec SMV-FRAME-007
   it('试验对试验 ⇒ 核心；试验对综述 ⇒ 相近；设计不知道 ⇒ 不拦', () => {
     const nb = alignStudyFrames(f('t', ['Randomized controlled trial']), [f('t2', ['Randomized controlled trial']), f('c', ['Cohort study']), f('r', ['Systematic review']), f('u', [])], CONCEPTS)
     const ring = (id: string) => nb.neighbors.find((x) => x.work_id === id)!.ring
     expect([ring('t2'), ring('c'), ring('r'), ring('u')]).toEqual(['core', 'core', 'near', 'core'])
   })
+  // @spec SMV-FRAME-007
   it('种子是综述：内容上做同一件事的试验在相近圈，但照样进缺数字的队列', () => {
     const nb = alignStudyFrames(f('r', ['Systematic review']), [f('t', ['Randomized controlled trial']), f('t2', ['Randomized controlled trial'], { rows: 2 })], CONCEPTS)
     expect([nb.counts.core, nb.counts.near, nb.queue]).toEqual([0, 2, ['t']])
@@ -315,6 +327,7 @@ describe('0.6.7：标题明说是综述 / meta 分析的算二次研究', () => 
 })
 
 describe('0.6.8：社区裁决不成立的标签压住模型建议', () => {
+  // @spec SMV-FRAME-008
   it('社区说 absent 的标签，模型再建议也不进框架；成立的照常', () => {
     const tag = (label: string, state: 'present' | 'absent') => ({ tag_key: label.toLowerCase(), label, state, decided_by: 'contributor', support: {}, last_changed: '2026-01-01T00:00:00Z' }) as EvidenceCommunityWork['tags'][number]
     const work = { work_id: 'w', aliases: [], card: { title: 'T', year: 2024, publication_type: 'article', topics: [] }, tags: [tag('Methylphenidate', 'absent'), tag('Children', 'present')], pending: [], rows: [], unsure: 0, updated_at: '', facets: {} } as unknown as EvidenceCommunityWork
@@ -360,15 +373,18 @@ describe('0.6.11：人人都有的概念不决定圈', () => {
   const seed = f('s', ['Methylphenidate', 'ADHD symptoms'])
   const nb = alignStudyFrames(seed, [...filler, f('same', ['Methylphenidate', 'ADHD symptoms']), f('class', ['Amphetamine']), f('kids', ['Children', 'Methylphenidate', 'ADHD symptoms'])], CONCEPTS)
   const x = (id: string) => nb.neighbors.find((n) => n.work_id === id)
+  // @spec SMV-FRAME-004
   it('只共享 ADHD ⇒ 研究对象记为 common；同药同结局照样是核心', () => {
     expect([x('same')!.slots.find((s) => s.slot === 'subject')!.match, x('same')!.ring]).toEqual(['common', 'core'])
   })
+  // @spec SMV-FRAME-004
   it('以前靠「研究对象一样 + 干预同类」就进相近的，现在不进', () => {
     expect(x('class')?.ring ?? null).not.toBe('near')
   })
   it('种子没写年龄、对方写了儿童：仍是共享 ADHD（不算对不上），核心不受影响', () => {
     expect([x('kids')!.slots.find((s) => s.slot === 'subject')!.match, x('kids')!.ring]).toEqual(['common', 'core'])
   })
+  // @spec SMV-FRAME-003
   it('年龄段再常见也要比：儿童对成人照旧不一样，进不了核心（独立评审抓到的回归）', () => {
     // 池里儿童、成人都很常见（> 20%）
     const many = Array.from({ length: 24 }, (_, i) => f(`m${i}`, [i % 2 ? 'Children' : 'Adults', 'Cognitive behavioral therapy']))
@@ -386,12 +402,14 @@ describe('0.6.11：人人都有的概念不决定圈', () => {
 })
 
 describe('0.6.12：「vs X」表示对照', () => {
+  // @spec SMV-FRAME-005
   it('「vs Methylphenidate」进对照组，不进干预组；「vs placebo」照旧', () => {
     const f = studyFrameOf({ work_id: 'w', title: 'X', tags: ['Amphetamine', 'vs Methylphenidate', 'vs placebo'].map((label) => ({ label, source: 'model' as const })) }, CONCEPTS)
     expect([f.slots.intervention.map((v) => v.concept_id), f.slots.comparison.map((v) => [v.concept_id, v.label])]).toEqual([
       ['c:intervention/amphetamine'], [['c:intervention/methylphenidate', 'Methylphenidate'], ['c:comparison/placebo', 'placebo']],
     ])
   })
+  // @spec SMV-FRAME-005
   it('以哌甲酯为对照的试验与以哌甲酯为干预的试验：干预组对不上，进不了核心', () => {
     const a = studyFrameOf({ work_id: 'a', title: 'X', tags: ['Children', 'Neurofeedback', 'vs Methylphenidate', 'ADHD symptoms'].map((label) => ({ label, source: 'model' as const })) }, CONCEPTS)
     const b = studyFrameOf({ work_id: 'b', title: 'Y', tags: ['Children', 'Methylphenidate', 'ADHD symptoms'].map((label) => ({ label, source: 'model' as const })) }, CONCEPTS)

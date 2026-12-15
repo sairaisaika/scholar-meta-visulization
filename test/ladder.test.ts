@@ -30,6 +30,7 @@ describe('证据视图阶梯', () => {
     expect(EVIDENCE_VIEWS.map((v) => v.kind)).toEqual([...EVIDENCE_VIEW_LADDER])
   })
 
+  // @spec SMV-LADDER-001
   it('② 有点估计 + CI ⇒ forest，且已是最高级（无降级原因）', () => {
     const d = pickEvidenceView([base({ effect: eff() }), base({ id: 'openalex:W2', effect: eff({ value: -0.1 }) })])
     expect(d.kind).toBe('forest')
@@ -37,6 +38,7 @@ describe('证据视图阶梯', () => {
     expect(d.downgrade_reason).toBeNull()
   })
 
+  // @spec SMV-LADDER-002
   it('② 有点估计无 CI ⇒ estimates，降级原因 no_variance', () => {
     const d = pickEvidenceView([base({ effect: eff({ ci_low: null, ci_high: null }) })])
     expect(d.kind).toBe('estimates')
@@ -54,6 +56,7 @@ describe('证据视图阶梯', () => {
     expect(pickEvidenceView(withN).kind).toBe('estimates')
   })
 
+  // @spec SMV-LADDER-004
   it('③ 只有作者自报的显著性 ⇒ gap_map（投票计数不构成任何一级），降级原因 no_direction', () => {
     const onsite = [
       base({ id: 'onsite:a1', source: 'onsite', self_reported_claim: 'significant', cited_by_count: null }),
@@ -66,12 +69,14 @@ describe('证据视图阶梯', () => {
     expect(d.total).toBe(3)
   })
 
+  // @spec SMV-LADDER-005
   it('③ 空集也要给得出答案（不许抛，读图不该因为判据兜底整页崩）', () => {
     const d = pickEvidenceView([])
     expect(d.kind).toBe('gap_map')
     expect(d.total).toBe(0)
   })
 
+  // @spec SMV-SYNTH-001
   it('④ 汇总菱形默认不画：度量混排 / 缺方差 / 不足 5 条各有理由', () => {
     expect(assessPooling([])).toEqual({ allowed: false, reason: 'not_applicable', studies: 0 })
     expect(assessPooling([base({ effect: eff() }), base({ id: 'x', effect: eff({ metric: 'or', value: 1.2 }) })]).reason).toBe('mixed_metrics')
@@ -82,6 +87,7 @@ describe('证据视图阶梯', () => {
     expect(assessPooling(five)).toEqual({ allowed: true, reason: 'ok', studies: 5 })
   })
 
+  // @spec SMV-SYNTH-008
   it('⑤ 文献计量永不当效应量轴：阶梯判据里不出现被引类字段', () => {
     const src = readFileSync(`${__dirname}/../src/ladder.ts`, 'utf8')
     const judge = src.slice(src.indexOf('const hasEffect'), src.indexOf('export function viewLadderMatchesContract'))
@@ -91,6 +97,7 @@ describe('证据视图阶梯', () => {
     expect(NEVER_AS_EFFECT_AXIS).toContain('cited_by_count')
   })
 
+  // @spec SMV-LADDER-003
   it('⑥ 信天翁：方向 + 样本量 + **精确 p** 才够；缺 p 落 direction', () => {
     const noValue = (p: number | null, n: number) => eff({ value: null, ci_low: null, ci_high: null, n, p_value: p })
     const withP = [
@@ -105,6 +112,7 @@ describe('证据视图阶梯', () => {
     expect(pickEvidenceView(legacy)).toEqual(pickEvidenceView(withP))
   })
 
+  // @spec SMV-SYNTH-006
   it('⑥ 汇总：结局方向没申报齐 / 不一致 ⇒ orientation_unclear；设计不一致 ⇒ mixed_designs；度量未知 ⇒ mixed_metrics', () => {
     const five = (over: (i: number) => Partial<EvidenceRecord>) =>
       Array.from({ length: 5 }, (_, i) => base({ id: `w${i}`, effect: eff(), ...over(i) }))
@@ -115,6 +123,7 @@ describe('证据视图阶梯', () => {
     expect(assessPooling(five(() => ({ effect: eff({ metric: 'other' }) }))).reason).toBe('mixed_metrics')
   })
 
+  // @spec SMV-SYNTH-007
   it('⑥ 能汇总时连数一起算：OR 在对数尺度汇总再取指数（REML + HKSJ + t(k−2) 预测区间，与 scipy 对过）', () => {
     const ors: Array<[number, number, number]> = [[1.5, 1.1, 2.05], [0.9, 0.6, 1.35], [2.1, 1.3, 3.4], [1.2, 0.95, 1.52], [1.8, 1.2, 2.7]]
     const recs = ors.map(([v, l, h], i) => base({ id: `w${i}`, effect: eff({ metric: 'or', value: v, ci_low: l, ci_high: h, higher_is_better: false }) }))

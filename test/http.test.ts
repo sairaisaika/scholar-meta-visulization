@@ -44,6 +44,7 @@ describe('读口', () => {
     const g = await (await call('/api/evidence/tags/graph?min_support=2')).json()
     expect(g.edges).toEqual([expect.objectContaining({ a: 'adhd', b: 'sleep', count: 2 })])
   })
+  // @spec SMV-API-004
   it('① 没配计数源 ⇒ 501；服务不可用 ⇒ 503 + Retry-After + no-store', async () => {
     const res = await call('/api/evidence/counts?level=topic&id=T10537')
     expect([res.status, await res.json()]).toEqual([501, { error: 'not_configured' }])
@@ -70,6 +71,7 @@ describe('读口', () => {
     const head = await call('/api/evidence/map?tag=ADHD', { method: 'HEAD' })
     expect([head.status, await head.text()]).toEqual([200, ''])
   })
+  // @spec SMV-API-005
   it('服务抛错 ⇒ 500，不带细节', async () => {
     const boom: EvidenceService = { ...service, getTagGraph: async () => { throw new Error('secret detail') } }
     const log = jest.fn()
@@ -94,6 +96,7 @@ describe('客户端', () => {
     expect((await client.getTagCounts('sleep'))?.total).toBe(2)
     expect((await client.getTagGraph({ minSupport: 1, focus: 'adhd' }))?.focus).toBe('adhd')
   })
+  // @spec SMV-API-006
   it('③ 失败一律 null：非 2xx、形状不对、网络错', async () => {
     expect(await client.getCounts('topic', 'T10537')).toBeNull() // 501
     const html = createEvidenceClient({ fetch: (async () => new Response('<html>', { status: 200 })) as typeof fetch })

@@ -18,6 +18,7 @@ const asFetch = (f: jest.Mock) => f as unknown as typeof fetch
 
 describe('OpenAlex · 429 退避', () => {
   const log = jest.fn()
+  // @spec SMV-SOURCE-005
   it('429 一次后成功 ⇒ 拿到结果，共打两次', async () => {
     const f = jest.fn().mockResolvedValueOnce(tooMany()).mockResolvedValueOnce(res(200, grouped, { 'x-ratelimit-credits-used': '1' }))
     const r = await createOpenAlexClient({ fetch: asFetch(f), log }).groupByWorks('primary_topic.id:T1', 'type')
@@ -25,6 +26,7 @@ describe('OpenAlex · 429 退避', () => {
     expect(r?.credits).toBe(1)
     expect(f).toHaveBeenCalledTimes(2)
   })
+  // @spec SMV-SOURCE-005
   it('连续 429 超过重试上限 ⇒ null，共打三次', async () => {
     const f = jest.fn().mockResolvedValue(tooMany())
     expect(await createOpenAlexClient({ fetch: asFetch(f), log }).groupByWorks('primary_topic.id:T1', 'type')).toBeNull()
@@ -66,6 +68,7 @@ describe('OpenAlex · 429 退避', () => {
 describe('OpenAlex · 标签解析三态', () => {
   const log = jest.fn()
   const client = (f: jest.Mock) => createOpenAlexClient({ fetch: asFetch(f), log })
+  // @spec SMV-SOURCE-001
   it('出错 ≠ 查无', async () => {
     expect(await client(jest.fn().mockRejectedValue(new Error('ECONNRESET'))).resolveTopicForTag('adhd')).toEqual({ kind: 'error' })
     expect(await client(jest.fn().mockResolvedValue(res(503, {}))).resolveTopicForTag('adhd')).toEqual({ kind: 'error' })
@@ -109,6 +112,7 @@ describe('OpenAlex · API key', () => {
     await createOpenAlexClient({ fetch: asFetch(f) }).resolveTopicForTag('adhd')
     expect((f.mock.calls[0][1] as { headers: Record<string, string> }).headers.authorization).toBeUndefined()
   })
+  // @spec SMV-SOURCE-007
   it('配了只进请求头：不进 URL、不进日志（含失败日志）；函数形式每次现取', async () => {
     const log = jest.fn()
     let key = 'sk-test-123'

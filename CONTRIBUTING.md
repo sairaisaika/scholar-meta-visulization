@@ -37,6 +37,7 @@
 
 改接口、依赖端口或标签规则时，可从 [Wiki 工程入口](docs/wiki/Engineering-entry.md) 查询当前符号、影响面与窄测试。修改后更新受影响的路由/局部说明，运行 `python tools/wiki.py build` 与 `python tools/wiki.py check`；导航验收运行 `python -m unittest discover -s tools -p test_wiki_route.py`。CI 会检查路由漂移，但路由存在不代替实现审查或功能验收。
 
+- **先写行为，再写测试，再写实现**：对外承诺的行为写成场景，放在 [`spec/`](spec/README.md)（中文 Gherkin，一个场景一个编号）。改行为时先加场景（标 `@计划`），再写一个带 `// @spec <编号>` 标记、会失败的测试，实现到测试通过，最后把场景改成 `@已实现`、跑 `pnpm spec` 更新追溯表。`pnpm check` 里的追溯闸（`scripts/check-spec.mjs`）查每个已实现的场景都有测试指着、测试指着的场景都存在；它不查测试是否真的验了场景，那要评审对照着读。只重构、不改行为的改动不动场景。
 - 每个功能都有**生产端与消费端**，登记在 `src/features.ts`，并在 `docs/architecture.md` 的功能表里加一行（测试核对两端都在、表没漏）。
 - 加一样东西＝加一行：图种、维度、效应量度量、视图、图注限定、外部源、语言（见 `docs/architecture.md` 的扩展点表）。
 - 生产端下发的每个键，消费端词典都要有一句话（`tsc` 查）。
@@ -51,7 +52,7 @@
 ## 五、提交之前
 
 ```bash
-pnpm check        # tsc + 边界闸 + 私有词闸 + jest（含行为快照）+ 打包与产物闸 + 安装包闸 + 演示页（CI 在每次推送时跑同一条）
+pnpm check        # tsc + 边界闸 + 私有词闸 + 规格追溯闸 + jest（含行为快照）+ 打包与产物闸 + 安装包闸 + 演示页（CI 在每次推送时跑同一条）
 ```
 
 本地开发目录是仓根的 `local/`（实验数据、演示、草稿、给自己看的笔记都放这里）：整个目录被 `.gitignore` 忽略，代理的记忆文档（`memory/`、`MEMORY.md`、`.claude/`）与私有项目文档（仓根的 `PROJECT*.md`、`PRODUCT*.md`、`ROADMAP*.md`、`NOTES*.md`、任何 `*.local.md`）同样被忽略；`scripts/check-local-files.sh`（在 `pnpm check` 里）查已跟踪与已暂存的路径，`git add -f` 进去的也会被拦。
@@ -79,5 +80,6 @@ CI 也能跑这道闸：把词表存成仓库 secret `PRIVATE_TERMS`（每行一
 
 This repository is an open-source, **host-agnostic** engine. Never commit names, domains, internal paths, database schema names, internal document or decision identifiers, product plans, or personal data of any platform that integrates it — in code, docs, tests, commit messages, branch names or PR text. Host-specific sync and coupling rules, adapters, and product/project documents live in the host's own repository.
 The public interface is whatever the five entry points export (locked by `test/__snapshots__/api-surface.test.ts.snap`); behaviour is locked too (`test/__snapshots__/regression.test.ts.snap`), and any change to either snapshot needs a CHANGELOG entry. `pnpm check:package` installs the packed tarball into an empty project and uses it through CommonJS, ESM, TypeScript (bundler and node16 resolution) and an end-to-end client → handler → service run. The contract in `src/types.ts` is additive-only; breaking changes happen only with a minor version bump (0.x) and a CHANGELOG migration note, and `EVIDENCE_CONTRACT_VERSION` must be updated whenever the contract changes.
+Behaviour is specified first: promised behaviour lives in `spec/*.feature` (Gherkin in Chinese, one ID per scenario); add the scenario, then a failing test marked `// @spec <ID>`, then the implementation — `scripts/check-spec.mjs` (part of `pnpm check`) keeps scenarios and tests in step.
 Every feature needs a producer and a consumer registered in `src/features.ts`. Run `pnpm check` before committing, with a local, git-ignored `.private-terms` file listing your own platform's private terms.
 To release, bump `version` in `package.json`, run `pnpm manifest`, rename the CHANGELOG's unreleased section to that version, update the install link in both READMEs, and push to `main`: once CI is green, the `release` workflow tags the commit, creates the GitHub release with the prebuilt package attached, and publishes to npm when an `NPM_TOKEN` secret is set.

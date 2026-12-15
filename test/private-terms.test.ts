@@ -47,6 +47,7 @@ function repo(env: NodeJS.ProcessEnv = isolatedEnv(process.env)) {
 }
 
 describe('私有词闸', () => {
+  // @spec SMV-REPO-001
   it('① 文件里有 ⇒ 失败', () => {
     const r = repo()
     writeFileSync(join(r.dir, 'b.txt'), 'made by Acme Corp\n')
@@ -55,6 +56,7 @@ describe('私有词闸', () => {
     expect(out.out).toContain('b.txt:1:made by Acme Corp')
     r.done()
   })
+  // @spec SMV-REPO-002
   it('② 先加后删、还没推送 ⇒ 仍失败（历史里还在）', () => {
     const r = repo()
     writeFileSync(join(r.dir, 'b.txt'), 'acme-corp inside\n')
@@ -100,6 +102,7 @@ describe('私有词闸', () => {
     r.done()
     decoy.done()
   })
+  // @spec SMV-REPO-003
   it('⑦ 隐去模式：只印类别与处数，不印命中的内容与文件名', () => {
     const r = repo({ ...isolatedEnv(process.env), PRIVATE_TERMS_REDACT: '1' })
     writeFileSync(join(r.dir, 'acme-corp.txt'), 'made by Acme Corp\nand acme corp again\n')

@@ -154,6 +154,7 @@ describe('refreshCommunityShards', () => {
     expect(w.writes()).toEqual(['writeIndex', `writeShard ${s.key(A)}`, `writeShard ${s.key(B)}`, `writeShard ${s.key(C)}`, 'writeIndex'])
   })
 
+  // @spec SMV-HOST-004
   it('② 再拉没变：unchanged，一片都不下载，存储一个字都不写', async () => {
     const s = site(v1())
     const w = watched()
@@ -172,6 +173,7 @@ describe('refreshCommunityShards', () => {
     expect((await w.inner.readIndex())!.fetched_at).toBe(new Date(AT).toISOString())
   })
 
+  // @spec SMV-HOST-005
   it('③ 改一篇：只下载那一片；旧键进 retired、还读得到，再下一次刷新才删', async () => {
     const s = site(v1())
     const w = watched()
@@ -252,6 +254,7 @@ describe('refreshCommunityShards', () => {
     expect((await w.inner.readIndex())!.manifest.label).toBe('Renamed')
   })
 
+  // @spec SMV-HOST-003
   it('⑥ 任何一步不成 ⇒ failed，存储一个字都没写，读到的仍是上一版完整数据', async () => {
     const good = site(v1())
     const w = watched()
@@ -298,6 +301,7 @@ describe('refreshCommunityShards', () => {
     }
   })
 
+  // @spec SMV-HOST-006
   it('⑦ 写分片中途端口抛错 ⇒ store_error；读到的仍是上一版；下次刷新清掉 pending 并成功', async () => {
     const s = site(v1())
     const w = watched()
@@ -554,6 +558,7 @@ describe('mergeCommunityRecordsFromShards', () => {
   })
   const on = { 'community.apply': 'tags_and_records' }
 
+  // @spec SMV-HOST-007
   it('⑭ 与整份快照路径逐字段相同', async () => {
     const s = site(corpus(), { extras: { 'bindings.json': JSON.stringify([{ tag_key: 'adhd', topic_id: 'T1', topic_name: 'ADHD', kind: 'curated', bound_at: AT, bound_by: 'ed' }]), 'concepts.json': '[]' } })
     const w = watched()
@@ -583,6 +588,7 @@ describe('mergeCommunityRecordsFromShards', () => {
     expect(w.calls).toEqual(['readIndex', `readShard ${s.key(A)}`])
   })
 
+  // @spec SMV-HOST-007
   it('⑭b 增量刷新之后仍与整份快照路径相同', async () => {
     const s = site(corpus())
     const w = watched()
@@ -599,6 +605,7 @@ describe('mergeCommunityRecordsFromShards', () => {
     }
   })
 
+  // @spec SMV-HOST-008
   it('⑮ community.apply 关着或没有标签 ⇒ 不读存储；读不成 ⇒ 社区为空、外部示例原样、ok: false', async () => {
     const s = site(corpus())
     const w = watched()
@@ -632,6 +639,7 @@ describe('mergeCommunityRecordsFromShards', () => {
     expect(b).toEqual({ ...a, ok: true, reason: null })
   })
 
+  // @spec SMV-HOST-008
   it('⑰ 从不抛：存储读回的作品缺字段、参数形状不对 ⇒ 当没读成（ok: false），不让装配图的地方崩', async () => {
     const s = site(corpus())
     const w = watched()

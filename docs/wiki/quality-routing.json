@@ -7,15 +7,15 @@
     "min_tasks": 10,
     "min_unknown": 2
   },
-  "task_count": 44,
+  "task_count": 46,
   "top1": {
-    "numerator": 42,
-    "denominator": 42,
+    "numerator": 44,
+    "denominator": 44,
     "rate": 1.0
   },
   "top2": {
-    "numerator": 42,
-    "denominator": 42,
+    "numerator": 44,
+    "denominator": 44,
     "rate": 1.0
   },
   "unknown_rejection": {
@@ -24,8 +24,8 @@
     "rate": 1.0
   },
   "location_success": {
-    "numerator": 44,
-    "denominator": 44,
+    "numerator": 46,
+    "denominator": 46,
     "rate": 1.0
   },
   "max_response_words": 449,
@@ -822,6 +822,42 @@
       "locations_ok": true,
       "response_words": 141,
       "response_bytes": 3421,
+      "candidate_count": 1,
+      "truncated": false
+    },
+    {
+      "id": "q-feasibility-scale-breakpoint",
+      "query": "数据变多以后先在哪里断 导出耗时 平方增长 可行性",
+      "expected": [
+        "architecture-feasibility"
+      ],
+      "actual": [
+        "architecture-feasibility"
+      ],
+      "top1": true,
+      "top2": true,
+      "unknown_rejected": null,
+      "locations_ok": true,
+      "response_words": 86,
+      "response_bytes": 2564,
+      "candidate_count": 1,
+      "truncated": false
+    },
+    {
+      "id": "q-spec-scenario-first",
+      "query": "改行为的顺序 先写场景 @spec 标记 追溯闸",
+      "expected": [
+        "architecture-feasibility"
+      ],
+      "actual": [
+        "architecture-feasibility"
+      ],
+      "top1": true,
+      "top2": true,
+      "unknown_rejected": null,
+      "locations_ok": true,
+      "response_words": 86,
+      "response_bytes": 2564,
       "candidate_count": 1,
       "truncated": false
     }
