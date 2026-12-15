@@ -304,7 +304,7 @@ describe('0.6.6：只用来归类的概念', () => {
 
 describe('0.6.7：核心圈要求设计同档', () => {
   const f = (id: string, tags: string[], extra: Partial<Parameters<typeof studyFrameOf>[0]> = {}) => frame(id, ['Children', 'Methylphenidate', 'ADHD symptoms', ...tags], extra)
-  // @spec SMV-FRAME-007
+  // @spec SMV-FRAME-007, SMV-FRAME-001
   it('试验对试验 ⇒ 核心；试验对综述 ⇒ 相近；设计不知道 ⇒ 不拦', () => {
     const nb = alignStudyFrames(f('t', ['Randomized controlled trial']), [f('t2', ['Randomized controlled trial']), f('c', ['Cohort study']), f('r', ['Systematic review']), f('u', [])], CONCEPTS)
     const ring = (id: string) => nb.neighbors.find((x) => x.work_id === id)!.ring

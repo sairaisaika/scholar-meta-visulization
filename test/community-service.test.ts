@@ -88,4 +88,6 @@ describe('服务层接社区导出', () => {
     const n = await none.getTagMap('ADHD')
     expect(n.ok && n.data.records.map((x) => x.source)).toEqual(['onsite', 'openalex', 'openalex'])
   })
+  // @spec SMV-HOST-011
+  it.todo('⑤ 五行社区数字结局各不相同、没有编辑审核 ⇒ 标签图不画汇总菱形（现在会画；合成表对同一批数据给 0 个可汇总格）')
 })

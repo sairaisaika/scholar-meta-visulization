@@ -24,6 +24,7 @@ const close = (a: number | null, b: number, tol = 1e-9) => { expect(a).not.toBeN
 
 describe('① 比例裁决 assessQuorum', () => {
   // 参考值：独立闭式实现（Brown, Cai & DasGupta 2001 式 4），z 由 math.erf 二分反解；两侧 80% ⇒ z = 1.2815515655446004
+  // @spec SMV-QUORUM-003
   it.each<[number, number, number, number, string]>([
     [1, 0, 0.3784475032253529, 1, 'pending'],
     [2, 0, 0.5490923699884755, 1, 'accepted'],

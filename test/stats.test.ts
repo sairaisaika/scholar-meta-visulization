@@ -75,7 +75,6 @@ describe('t 分布', () => {
 })
 
 describe('随机效应汇总（REML + HKSJ + 预测区间）', () => {
-  // @spec SMV-SYNTH-007
   it('有异质性：τ² 与数值最大化限制似然一致', () => {
     const y = [0.10, 0.30, 0.35, 0.65, 0.45, 0.15]
     const v = [0.03, 0.03, 0.05, 0.01, 0.05, 0.02]
@@ -100,6 +99,7 @@ describe('随机效应汇总（REML + HKSJ + 预测区间）', () => {
     close(r.pi_high, 0.4921829382421431, 1e-9)
     expect(r.i2).toBe(0)
   })
+  // @spec SMV-SYNTH-007
   it('比值度量：在对数尺度上汇总（这里只验对数尺度的数，取指数在 ladder 里做）', () => {
     const ors: Array<[number, number, number]> = [[1.5, 1.1, 2.05], [0.9, 0.6, 1.35], [2.1, 1.3, 3.4], [1.2, 0.95, 1.52], [1.8, 1.2, 2.7]]
     const studies = ors.map(([o, l, h]) => ({ y: Math.log(o), v: ((Math.log(h) - Math.log(l)) / (2 * Z_95)) ** 2 }))

@@ -21,6 +21,7 @@ describe('公开接口', () => {
     const fromPkg = Object.fromEntries(Object.entries(pkg.exports).map(([k, v]) => [k === '.' ? 'scholar-meta' : `scholar-meta/${k.slice(2)}`, v.replace(/^\.\/src\/|\.ts$/g, '')]))
     expect(fromPkg).toEqual(ENTRIES)
   })
+  // @spec SMV-API-001
   it.each(Object.entries(ENTRIES))('%s 导出的名字', (_entry, mod) => {
     expect(Object.keys(require(join(__dirname, '..', 'src', mod))).sort()).toMatchSnapshot()
   })

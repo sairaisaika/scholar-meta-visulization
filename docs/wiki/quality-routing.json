@@ -838,8 +838,8 @@
       "top2": true,
       "unknown_rejected": null,
       "locations_ok": true,
-      "response_words": 86,
-      "response_bytes": 2564,
+      "response_words": 94,
+      "response_bytes": 2778,
       "candidate_count": 1,
       "truncated": false
     },
@@ -856,8 +856,8 @@
       "top2": true,
       "unknown_rejected": null,
       "locations_ok": true,
-      "response_words": 86,
-      "response_bytes": 2564,
+      "response_words": 94,
+      "response_bytes": 2778,
       "candidate_count": 1,
       "truncated": false
     }

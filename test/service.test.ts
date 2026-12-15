@@ -375,6 +375,7 @@ describe('引用为什么引（0.5.0）', () => {
 
 describe('往里一层（0.4.0 下钻）', () => {
   const kid = (level: ExternalLevel, id: string, n: number | null, parent: string) => ({ ...topic(level, id, `${level} ${id}`, parent), works_count: n })
+  // @spec SMV-SOURCE-003
   it('上级三级问外部树并缓存；没取全的照用、标 partial、不写长缓存；没问成 ⇒ null（不是「往里没有」）', async () => {
     let calls = 0
     let mode: 'ok' | 'partial' | 'fail' = 'ok'
