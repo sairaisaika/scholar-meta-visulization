@@ -31,6 +31,7 @@ import { chartAvailability } from '../src/charts'
 import { buildTagGraph, countOnsiteLayer, intakeArticle } from '../src/onsite'
 import { SHARE_RELIABILITIES } from '../src/stats'
 import { isEvidenceMapData } from '../src/guards'
+import { record } from './fixtures'
 
 const at = '2026-09-29T12:34:56.000Z'
 const prov = { source_label: 'OpenAlex', license: 'CC0 1.0', query: '/works?filter=primary_topic.id:T1&group_by=authorships.countries', retrieved_at: at, credits: 1 }
@@ -286,10 +287,9 @@ describe('⑦ 下钻（0.4.0）', () => {
   const P = { source_label: 'OpenAlex', license: 'CC0 1.0', retrieved_at: at }
   const node = (level: EvidenceTopic['level'], id: string, name: string, n: number | null, source: EvidenceTopic['source'] = 'openalex'): EvidenceTopic =>
     ({ id: `${source}:${id}`, source, external_id: id, level, display_name: name, description: null, parent_id: null, works_count: n })
-  const work = (id: string, over: Partial<EvidenceRecord> = {}): EvidenceRecord => ({
-    id: `openalex:${id}`, source: 'openalex', external_id: id, title: `Work ${id}`, year: 2020, authors: ['A', 'B'], doi: null, url: `https://doi.org/10.1/${id}`,
-    topic_ids: [], study_type: null, self_reported_claim: null, direction: null, effect: null, cited_by_count: 1234, is_retracted: false,
-    is_open_access: false, provenance: P, ...over,
+  const work = (id: string, over: Partial<EvidenceRecord> = {}): EvidenceRecord => record({
+    id: `openalex:${id}`, external_id: id, title: `Work ${id}`, authors: ['A', 'B'], url: `https://doi.org/10.1/${id}`,
+    cited_by_count: 1234, is_open_access: false, provenance: P, ...over,
   })
   const base = (over: Partial<EvidenceMapData>): EvidenceMapData => ({
     level: 'topic', focus: node('topic', 'T1', 'Sleep', 900), parent: null, siblings: [], records: [],

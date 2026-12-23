@@ -66,3 +66,20 @@ flowchart TB
 方法依据：[Cochrane 第6章](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-06)（数据类型、度量与分析单元）；[第23章](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-23)（非独立设计与多臂）。这里的具体字段、保守默认及 UI 是本项目设计；不是文献承诺支持任意复合总分。
 
 后续：全文许可与分段出处 → 提取候选 → 二次核对/审核 → 研究/版本去重 → 接入新表。协方差模型、复合结局运算、IPD/网络 meta、诊断准确性二变量模型与自动偏倚/GRADE 均未实现；见 [TODO](TODO.md) 与 [文刊集成交接](Publication-integration-handoff.md)。
+
+## 结束对照（2026-10-21）
+
+实现提交 `0e3b9014a556b1f90c43c85f292c1c03bcdb2cf8`（基线 `665b890`）。下面是那一轮看到的。
+
+| 检查 | 看到什么 | 说明不了什么 |
+|---|---|---|
+| 本机 `pnpm check`（Windows） | 完整通过；494 通过 / 12 跳过，14 个快照 | 私有词表是空的，那道闸明确跳过 |
+| 安装包 | 真的打包再安装；五个入口 CJS / ESM、两种 TS 解析；新增的两个函数实际调用过 | 源码候选包，不是新发的版本 |
+| 多结局 | 24 个案例：结构化输入 → 验形 → 分面与独立性闸 → 可选的数值合成 | 合成数据，不是全文提取的准确率 |
+| 浏览器里看演示页 | 表里 6 份报告 / 6 项研究 / 11 个结果 / 3 个分面；两个不同结局各自汇总；共享参与者时两个分面都停止汇总、逐项仍在；复合结局的组成看得见，没有跨结局总分；控制台无错误 | 演示页是合成数据，不是任何站点的生产部署 |
+| API 快照 | 只多了 `intakeOutcomeRows` 与 `buildSynthesisTable` | 契约文件、旧读口响应、`poolEvidence` 的行为都没变 |
+
+远端运行（都成功）：`check` [39550342862](https://github.com/sairaisaika/scholar-meta-visulization/actions/runs/39550342862)、
+`live` [39550342810](https://github.com/sairaisaika/scholar-meta-visulization/actions/runs/39550342810)、
+`pages` [39550342773](https://github.com/sairaisaika/scholar-meta-visulization/actions/runs/39550342773)（部署后实际打开过演示页，不只是看工作流变绿）、
+`release` [39550396245](https://github.com/sairaisaika/scholar-meta-visulization/actions/runs/39550396245)（那一轮没有改包版本，这次运行不代表发了新版）。

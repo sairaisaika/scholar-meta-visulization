@@ -70,7 +70,7 @@ sequenceDiagram
 
 声明：`src/service.ts::EvidenceService`、`ServiceResult`、`ServiceError`。HTTP 实现：`src/http.ts::EVIDENCE_ROUTES`、`createEvidenceHandler`。客户端：`src/client.ts::EVIDENCE_CLIENT_ROUTES`、`createEvidenceClient`；验形在 `src/guards.ts`。
 
-精确返回和参数见[接入与 API](Integration-and-API.md)。规则：服务 data/error 联合、HTTP 数据正文与状态、旧客户端 data/null 是三种不同边界；四个公共读口不承载编辑写入。改错误模型必须检查三层，并保持现有调用者兼容；不能只改类型或把全部失败变成“零研究”。
+精确返回和参数见[接入指南](../integration.md)第 3、4、11 节。规则：服务 data/error 联合、HTTP 数据正文与状态、旧客户端 data/null 是三种不同边界；四个公共读口不承载编辑写入。改错误模型必须检查三层，并保持现有调用者兼容；不能只改类型或把全部失败变成“零研究”。
 
 检查：`pnpm exec jest --runInBand test/http.test.ts test/integration.test.ts test/features.test.ts test/api-surface.test.ts`。package 检查另验证安装后链路。客户端 guard 验形通过不等于真实第三方数据已核实。
 
@@ -110,7 +110,7 @@ sequenceDiagram
 
 定位：`src/ledger.ts::LedgerPolicy`、`DEFAULT_LEDGER_POLICY`、`resolveWorkTags`、`checkAssertion`、`openChangeRequest`、`decideChangeRequest`、`withdrawChangeRequest`、`TagLedgerStore`、`createTagLedger`。
 
-规则说明见[标签与裁决账本](Tags-and-ledger.md)。最高有效层级、断言者最新立场、同级争议、经审核立场优先和禁止自审必须一起评估。不要把“改最低置信度”误当成只改一个默认数字：它可能改变历史断言当前生效结果。
+规则说明见[打标签与账本专题](../tagging.md)。最高有效层级、断言者最新立场、同级争议、经审核立场优先和禁止自审必须一起评估。不要把“改最低置信度”误当成只改一个默认数字：它可能改变历史断言当前生效结果。
 
 ```mermaid
 flowchart LR
@@ -163,7 +163,7 @@ flowchart LR
 
 现行版本规则以[贡献规则](../../CONTRIBUTING.md)第三、四、七节为准：契约只做加法；0.x 破坏性变更随次版本并写迁移；公开接口或行为变化更新 CHANGELOG；改 types.ts 更新契约版本。不要为消除测试失败直接无审阅地更新快照。
 
-检查：`pnpm exec jest --runInBand test/api-surface.test.ts test/regression.test.ts test/features.test.ts test/contract-tables.test.ts test/release.test.ts`，并做 `pnpm typecheck:src`、`pnpm check:package`。完整发布前检查是 pnpm check；Windows 的已知检查运行限制见[维护记录](Troubleshooting-and-maintenance.md)。
+检查：`pnpm exec jest --runInBand test/api-surface.test.ts test/regression.test.ts test/features.test.ts test/contract-tables.test.ts test/release.test.ts`，并做 `pnpm typecheck:src`、`pnpm check:package`。完整发布前检查是 pnpm check；Windows 上安装包闸修过的两处见[客户端诊断的结束对照](Client-diagnostics.md#结束对照2026-10-17)。
 
 **章节来源**（`compatibility`）：`src/types.ts :: export const EVIDENCE_CONTRACT_VERSION`、`src/features.ts :: export const EVIDENCE_FEATURES`。当前行号见[生成索引](route-index.md)，失败分类和未知项见 `routes.json` 对应契约。
 
@@ -182,4 +182,4 @@ flowchart LR
 
 每个响应在验正文前记录正有限的 `x-ratelimit-credits-used`，包括错误/坏正文；每次尝试前重查实例预算。429 若 `x-ratelimit-remaining` 明确为零立即返回 null；不能据此区分所有额度方案，也不推断未知错误正文。其余 429 解析 Retry-After 秒数/HTTP 日期，缺失或无效值用既有退避；等待超过 4 秒返回 null 交宿主调度，允许等待仍最多重试两次。失败保持 null，不冒充成功空结果或缓存。
 
-这是离线验证的行为收紧，尚非当前外部服务合约全面认证。并发可越过检查、跨实例不共享预算、预先不知道下一次成本、onCredits 等宿主回调可能抛错的边界仍存在。分页/分组页长、当前计量单位与受控 live 回执继续属于 R02 待办。
+这是离线验证的行为收紧，尚非当前外部服务合约全面认证。并发可越过检查、跨实例不共享预算、预先不知道下一次成本、onCredits 等宿主回调可能抛错的边界仍存在。分页/分组页长、计量单位与受控 live 回执已在 2026-10-21 核对，见[外部源约定](Provider-contract-matrix.md#openalex-现行数值)。

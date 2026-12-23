@@ -592,7 +592,7 @@ export interface CommunityPorts {
   /** 一篇作品里能进统计的结果行（给 `intakeOutcomeRows` 的 outcomes 形状） */
   outcomes(workId: string, opts?: { minVerification?: EvidenceVerification }): Array<{ id: string; effect: EvidenceRowEffectInput | null; direction: EvidenceDirection | null; context: Omit<SynthesisContext, 'record_id' | 'report_id'> }>
   /** 全部作品 → 记录与语境（社区来源；走 `intakeOutcomeRows` 的同一套验形） */
-  records(opts?: { minVerification?: EvidenceVerification }): { records: import('./types').EvidenceRecord[]; contexts: SynthesisContext[]; issues: Array<{ work_id: string; row: number | null; codes: string[] }> }
+  records(opts?: { minVerification?: EvidenceVerification }): { records: EvidenceRecord[]; contexts: SynthesisContext[]; issues: Array<{ work_id: string; row: number | null; codes: string[] }> }
   /** 按作品键（或别名）取作品 */
   work(workId: string): EvidenceCommunityWork | null
 }
@@ -705,7 +705,7 @@ export function createCommunityPorts(exp: EvidenceCommunityExport, opts: Communi
     outcomes,
     records(o = {}) {
       const min = o.minVerification ?? minVerification
-      const records: import('./types').EvidenceRecord[] = []
+      const records: EvidenceRecord[] = []
       const contexts: SynthesisContext[] = []
       const issues: Array<{ work_id: string; row: number | null; codes: string[] }> = []
       const retrieved_at = opts.retrieved_at ?? (exp.manifest.generated_at || new Date().toISOString())
@@ -821,25 +821,67 @@ function reusableSnapshot(x: CommunityExportSnapshot | null): x is CommunityExpo
     && isRecord(x.export) && Array.isArray(x.export.works) && isRecord(x.export.manifest)
 }
 
-async function refreshOnce(opts: CommunityRefreshOptions, previous: CommunityExportSnapshot | null): Promise<CommunityRefreshResult> {
-  const base = opts.base.replace(/\/+$/, '')
-  const fail = (reason: CommunityRefreshFailure, path: string | null, issues: EvidenceCommunityExportIssue[] = []): CommunityRefreshResult =>
-    ({ status: 'failed', snapshot: previous, reason, path, issues })
-  const load = async (path: string): Promise<{ status: number; text: string } | null> => {
+type Loader = (path: string) => Promise<{ status: number; text: string } | null>
+type ExtraName = (typeof EXTRA_FILES)[number]
+
+/** 取 `base` 下的一个文件：只有 200 才读正文；取数抛了 ⇒ `null`（没问成） */
+function makeLoader(base: string, get: CommunityRefreshOptions['get']): Loader {
+  return async (path) => {
     try {
-      const res = await opts.get(`${base}/${path}`)
+      const res = await get(`${base}/${path}`)
       return { status: res.status, text: res.status === 200 ? await res.text() : '' }
     } catch {
       return null
     }
   }
-  const parse = (t: string): { ok: true; value: unknown } | { ok: false } => {
-    try { return { ok: true, value: JSON.parse(t) } } catch { return { ok: false } }
+}
+
+function parseJson(t: string): { ok: true; value: unknown } | { ok: false } {
+  try { return { ok: true, value: JSON.parse(t) } } catch { return { ok: false } }
+}
+
+/** JSON Lines：空行跳过；有一行解析不了 ⇒ `null` */
+function parseJsonLines(t: string): unknown[] | null {
+  const rows: unknown[] = []
+  for (const line of t.split('\n')) {
+    if (!line.trim()) continue
+    const j = parseJson(line)
+    if (!j.ok) return null
+    rows.push(j.value)
   }
+  return rows
+}
+
+/** 附带文件：200 或 404（当没有）；别的状态 ⇒ 没问成。每个文件先判状态、再解析、再算哈希 */
+async function fetchExtras(load: Loader, sha256: CommunityRefreshOptions['sha256']): Promise<
+  { ok: true; raw: Record<ExtraName, unknown>; hashes: Record<ExtraName, string | null> }
+  | { ok: false; reason: 'unreachable' | 'bad_json' | 'bad_export'; path: string }
+> {
+  const raw: Record<ExtraName, unknown> = { bindings: undefined, concepts: undefined, frames: undefined }
+  const hashes: Record<ExtraName, string | null> = { bindings: null, concepts: null, frames: null }
+  for (const name of EXTRA_FILES) {
+    const path = `${name}.json`
+    const res = await load(path)
+    if (!res || (res.status !== 200 && res.status !== 404)) return { ok: false, reason: 'unreachable', path }
+    if (res.status === 404) continue
+    const j = parseJson(res.text)
+    if (!j.ok) return { ok: false, reason: 'bad_json', path }
+    if (!Array.isArray(j.value)) return { ok: false, reason: 'bad_export', path }
+    raw[name] = j.value
+    hashes[name] = String(await sha256(res.text)).toLowerCase()
+  }
+  return { ok: true, raw, hashes }
+}
+
+async function refreshOnce(opts: CommunityRefreshOptions, previous: CommunityExportSnapshot | null): Promise<CommunityRefreshResult> {
+  const base = opts.base.replace(/\/+$/, '')
+  const fail = (reason: CommunityRefreshFailure, path: string | null, issues: EvidenceCommunityExportIssue[] = []): CommunityRefreshResult =>
+    ({ status: 'failed', snapshot: previous, reason, path, issues })
+  const load = makeLoader(base, opts.get)
 
   const mres = await load('manifest.json')
   if (!mres || mres.status !== 200) return fail('unreachable', 'manifest.json')
-  const mjson = parse(mres.text)
+  const mjson = parseJson(mres.text)
   if (!mjson.ok) return fail('bad_json', 'manifest.json')
   const rawShards = isRecord(mjson.value) && Array.isArray(mjson.value.shards) ? mjson.value.shards : null
   if (!rawShards) return fail('bad_export', 'manifest.json')
@@ -852,18 +894,9 @@ async function refreshOnce(opts: CommunityRefreshOptions, previous: CommunityExp
     expected += isRecord(sh) && typeof sh.works === 'number' ? sh.works : 0
   }
 
-  const extras: Record<(typeof EXTRA_FILES)[number], unknown> = { bindings: undefined, concepts: undefined, frames: undefined }
-  const extraHashes: CommunityExportSnapshot['extras'] = { bindings: null, concepts: null, frames: null }
-  for (const name of EXTRA_FILES) {
-    const res = await load(`${name}.json`)
-    if (!res || (res.status !== 200 && res.status !== 404)) return fail('unreachable', `${name}.json`)
-    if (res.status === 404) continue
-    const j = parse(res.text)
-    if (!j.ok) return fail('bad_json', `${name}.json`)
-    if (!Array.isArray(j.value)) return fail('bad_export', `${name}.json`)
-    extras[name] = j.value
-    extraHashes[name] = String(await opts.sha256(res.text)).toLowerCase()
-  }
+  const fetched = await fetchExtras(load, opts.sha256)
+  if (!fetched.ok) return fail(fetched.reason, fetched.path)
+  const { raw: extras, hashes: extraHashes } = fetched
 
   const samePaths = (a: Record<string, string>, b: Record<string, string>) => {
     const ka = Object.keys(a).sort()
@@ -879,13 +912,8 @@ async function refreshOnce(opts: CommunityRefreshOptions, previous: CommunityExp
       const res = await load(path)
       if (!res || res.status !== 200) return fail('unreachable', path)
       if (String(await opts.sha256(res.text)).toLowerCase() !== shards[path]) return fail('hash_mismatch', path)
-      const rows: unknown[] = []
-      for (const line of res.text.split('\n')) {
-        if (!line.trim()) continue
-        const j = parse(line)
-        if (!j.ok) return fail('bad_json', path)
-        rows.push(j.value)
-      }
+      const rows = parseJsonLines(res.text)
+      if (!rows) return fail('bad_json', path)
       shardArrays.push(rows)
     }
   }
@@ -1088,17 +1116,7 @@ async function refreshShardsOnce(opts: CommunityShardRefreshOptions, progress: S
   const store = opts.store
   const issues = progress.issues
   const fail = (reason: CommunityRefreshFailure | 'store_error', path: string | null = null) => shardResult(progress, 'failed', reason, path)
-  const load = async (path: string): Promise<{ status: number; text: string } | null> => {
-    try {
-      const res = await opts.get(`${base}/${path}`)
-      return { status: res.status, text: res.status === 200 ? await res.text() : '' }
-    } catch {
-      return null
-    }
-  }
-  const parse = (t: string): { ok: true; value: unknown } | { ok: false } => {
-    try { return { ok: true, value: JSON.parse(t) } } catch { return { ok: false } }
-  }
+  const load = makeLoader(base, opts.get)
 
   // ① 读索引（形状不可用就当没有），清掉上次留下的：写到一半的、上一版退下来的——生效清单里的键不删
   const got = await port<unknown>(() => store.readIndex())
@@ -1129,7 +1147,7 @@ async function refreshShardsOnce(opts: CommunityShardRefreshOptions, progress: S
   // ② 清单：路径只接受相对路径；清单读不回、各片作品数之和对不上 counts.works ⇒ 不往下走
   const mres = await load('manifest.json')
   if (!mres || mres.status !== 200) return fail('unreachable', 'manifest.json')
-  const mjson = parse(mres.text)
+  const mjson = parseJson(mres.text)
   if (!mjson.ok) return fail('bad_json', 'manifest.json')
   const rawShards = isRecord(mjson.value) && Array.isArray(mjson.value.shards) ? mjson.value.shards : null
   if (!rawShards) return fail('bad_export', 'manifest.json')
@@ -1150,18 +1168,9 @@ async function refreshShardsOnce(opts: CommunityShardRefreshOptions, progress: S
   if (expected !== manifest.counts.works) return fail('incomplete', 'manifest.json')
 
   // 附带文件：200 或 404（当没有）；别的状态 ⇒ 没问成
-  const extraRaw: Record<(typeof EXTRA_FILES)[number], unknown> = { bindings: undefined, concepts: undefined, frames: undefined }
-  const extraHashes: Record<(typeof EXTRA_FILES)[number], string | null> = { bindings: null, concepts: null, frames: null }
-  for (const name of EXTRA_FILES) {
-    const res = await load(`${name}.json`)
-    if (!res || (res.status !== 200 && res.status !== 404)) return fail('unreachable', `${name}.json`)
-    if (res.status === 404) continue
-    const j = parse(res.text)
-    if (!j.ok) return fail('bad_json', `${name}.json`)
-    if (!Array.isArray(j.value)) return fail('bad_export', `${name}.json`)
-    extraRaw[name] = j.value
-    extraHashes[name] = String(await opts.sha256(res.text)).toLowerCase()
-  }
+  const fetched = await fetchExtras(load, opts.sha256)
+  if (!fetched.ok) return fail(fetched.reason, fetched.path)
+  const { raw: extraRaw, hashes: extraHashes } = fetched
   const extraValues = readExtras(extraRaw, issues)
 
   // ③ 逐片：同路径、同哈希 ⇒ 复用（不下载）；否则下载、核哈希、逐行解析、验形、核作品数；这次下载的各片之间不许有同一篇
@@ -1181,13 +1190,8 @@ async function refreshShardsOnce(opts: CommunityShardRefreshOptions, progress: S
     const res = await load(sh.path)
     if (!res || res.status !== 200) return fail('unreachable', sh.path)
     if (String(await opts.sha256(res.text)).toLowerCase() !== sh.sha256) return fail('hash_mismatch', sh.path)
-    const rows: unknown[] = []
-    for (const line of res.text.split('\n')) {
-      if (!line.trim()) continue
-      const j = parse(line)
-      if (!j.ok) return fail('bad_json', sh.path)
-      rows.push(j.value)
-    }
+    const rows = parseJsonLines(res.text)
+    if (!rows) return fail('bad_json', sh.path)
     const found: EvidenceCommunityExportIssue[] = []
     const works = readWorkShards([rows], found, si)
     for (const i of found) issues.push(i)

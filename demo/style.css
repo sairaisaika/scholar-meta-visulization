@@ -342,3 +342,15 @@ footer { margin-top: 8px; }
 details.more { margin: 6px 0 12px; }
 details.more > summary { cursor: pointer; color: var(--text-secondary); font-size: 14px; }
 details.more[open] > summary { margin-bottom: 6px; }
+
+/* 第二个演示页（synthesis.html）：与主页同一套变量与 .block / .scroll / .fine，这里只补它自己的间距与小图 */
+.synthesis > p, .synthesis > label { display: block; margin-top: 12px; max-width: 760px; }
+.synthesis select { padding: 2px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.synthesis .counts { margin: 20px 0; padding: 14px 18px; border-radius: 10px; background: var(--hover); }
+.synthesis .block p { margin-bottom: 8px; }
+.synthesis table { min-width: 700px; width: 100%; }
+.synthesis .fine { display: block; margin-top: 12px; }
+.glyph { display: block; width: 240px; height: 32px; }
+.glyph .zero { stroke: var(--baseline); stroke-width: 1; }
+.glyph .ci { stroke: var(--series-1); stroke-width: 2; }
+.glyph .mark { fill: var(--series-1); }

@@ -8,14 +8,13 @@
  */
 import { applyEvidenceFilters } from '../src/filters'
 import type { EvidenceMapData, EvidenceRecord, EvidenceTopic } from '../src/types'
+import { record } from './fixtures'
 
 const topic = (id: string, level: EvidenceTopic['level']): EvidenceTopic => ({
   id: `openalex:${id}`, source: 'openalex', external_id: id, level, display_name: id, description: null, parent_id: null, works_count: null,
 })
-const rec = (id: string, over: Partial<EvidenceRecord> = {}): EvidenceRecord => ({
-  id, source: 'openalex', external_id: id.split(':')[1], title: id, year: 2024, authors: [], doi: null, url: null,
-  topic_ids: ['openalex:T1'], study_type: null, self_reported_claim: null, direction: null, effect: null,
-  cited_by_count: null, is_retracted: false, is_open_access: null,
+const rec = (id: string, over: Partial<EvidenceRecord> = {}): EvidenceRecord => record({
+  id, external_id: id.split(':')[1], title: id, year: 2024, topic_ids: ['openalex:T1'],
   provenance: { source_label: 'OpenAlex', license: 'CC0', retrieved_at: '2026-09-28T00:00:00Z' },
   ...over,
 })

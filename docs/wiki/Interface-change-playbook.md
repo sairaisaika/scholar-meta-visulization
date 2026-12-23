@@ -1,6 +1,6 @@
 # 四类接口改动：先定位，再提出计划
 
-入口不是单次复合查询的前两项。先按下表选工作面，局部说明只读相关节；完整候选方案见[接口计划](Interface-improvement-plan.md)，实际演练与缺口见[本轮记录](Interface-navigation-trial.md)。SMT 共用当前包内实现，没有另一套标签服务需要猜。
+入口不是单次复合查询的前两项。先按下表选工作面，局部说明只读相关节；还没做的工作包见[开发 TODO](TODO.md)。SMT 共用当前包内实现，没有另一套标签服务需要猜。
 
 先运行 `python tools/wiki.py task interface-change` 获取完整声明工作面；运行 `python tools/wiki.py task` 列出可用地图。CI 除单条命中率外，也检查 external/dependency/tagging/rules 四类和十二条预期路由，缺项或替换成不相关路由会失败。
 

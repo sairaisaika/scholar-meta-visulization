@@ -2,22 +2,14 @@
 
 - [工程入口与任务路由](Engineering-entry.md)
 - [六视图与系统边界](System-views.md)
-- [本轮优化验收](Wiki-quality-review.md)
 - [四类接口改动入口](Interface-change-playbook.md)
-- [实际定位演练](Interface-navigation-trial.md)
 - [接口影响地图](Interface-map.md)
-- [接口改进计划与演练](Interface-improvement-plan.md)
+- [仓库地图：每样东西是什么、谁读](Repository-map.md)
 
 - [项目与实现状态](Project-status.md)
-- [快速开始](Quick-start.md)
-- [架构与数据契约](Architecture.md)
-- [标签与裁决账本](Tags-and-ledger.md)
-- [证据与图形规则](Evidence-and-charts.md)
-- [接入与 API](Integration-and-API.md)
-- [配置与外部数据](Settings-and-external-data.md)
-- [排错与维护](Troubleshooting-and-maintenance.md)
+- 怎么用：[接入](../integration.md) · [标签方法](../tags.md) · [打标签](../tagging.md) · [架构](../architecture.md) · [图种](../charts.md)
 
-[工程研究与下一阶段计划](Engineering-research-2026-10.md) · [开发 TODO](TODO.md)
+[开发 TODO](TODO.md)
 
 [结果式客户端与错误诊断](Client-diagnostics.md)
 
@@ -32,6 +24,5 @@
 - [可行性调研对表：两方各做一遍，再对](Feasibility-research.md)
 - [可行性调研任务书（给独立核对的一方）](Feasibility-brief.md)
 - [交付计划：设计 → 场景 → 失败的测试 → 实现](Delivery-plan.md)
-- [交接：从这里接着做](Handoff.md)
 - [文刊功能交接（给网站会话）](Publication-integration-handoff.md)
-- [OpenAlex当前合约](OpenAlex-contract-2026-10.md)
+- [外部源约定](Provider-contract-matrix.md)

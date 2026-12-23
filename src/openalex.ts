@@ -358,7 +358,7 @@ async function fetchWorksForTopic(ctx: Ctx, externalId: string, limit = OPENALEX
 }
 
 /** 同上，任意一级节点（topic / subfield / field / domain）；以它为**主**主题的作品。 */
-async function fetchWorksForNode({ getJson }: Ctx, level: OpenAlexLevel, externalId: string, limit = OPENALEX_WORKS_LIMIT): Promise<EvidenceRecord[] | null> {
+async function fetchWorksForNode({ getJson }: Ctx, level: OpenAlexNodeLevel, externalId: string, limit = OPENALEX_WORKS_LIMIT): Promise<EvidenceRecord[] | null> {
   const filter = scopeFilter(level, externalId, 'primary_topic')
   if (!filter) return null
   // 0.4.0 多取三列：primary_location（发在哪）、topics（自己挂的主题）、referenced_works（只用来连同一批里的引用边，不下发）
@@ -740,7 +740,7 @@ export function createOpenAlexClient(opts: OpenAlexOptions = {}, settings?: Sett
     fetchNodeChildren: (level: OpenAlexNodeLevel, id: string) => fetchNodeChildren(ctx, level, id),
     fetchTopicBundle: (externalId: string) => fetchTopicBundle(ctx, externalId),
     fetchWorksForTopic: async (externalId: string, limit?: number) => fetchWorksForTopic(ctx, externalId, await worksLimit(limit)),
-    fetchWorksForNode: async (level: OpenAlexLevel, externalId: string, limit?: number) => fetchWorksForNode(ctx, level, externalId, await worksLimit(limit)),
+    fetchWorksForNode: async (level: OpenAlexNodeLevel, externalId: string, limit?: number) => fetchWorksForNode(ctx, level, externalId, await worksLimit(limit)),
     suggestTopicsForTag: (tag: string, limit?: number) => suggestTopicsForTag(ctx, tag, limit),
     fetchPrimaryTopicsForDois: (dois: readonly string[]) => fetchPrimaryTopicsForDois(ctx, dois),
     /** 单篇作品的名片（0.6.0；DOI / W 编号 / PMID，单实体 0 credit；三态） */

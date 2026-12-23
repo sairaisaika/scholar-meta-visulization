@@ -254,3 +254,9 @@ flowchart LR
 | 运维修补（2026-11-01） | 三个修补都在 SMT `main`，CI `check` 与 `export` 均成功：3147657——sample 在名片、模型断言、主题列表都与上次相同时不写 `sample.json`（见上行）；cc14f8d——replay 先拉远端 `manifest.json`，拉不到（404 或网络失败）⇒ `unreachable: true`，不比对、不开 issue、退出码 0（外部源失败 ≠ 不一致），`replay.json` 多字段 `unreachable`，manifest 在而某分片缺才算差异；2ae73e2——读远端文件缺失或失败时隔几秒重试，最多 3 次（`REMOTE_ATTEMPTS = 3`、`REMOTE_RETRY_MS = 3000`，间隔 3s、6s），`ReplayDeps.sleep` 可注入，重试后仍 null 才算差异，避开刚部署后的 CDN 传播窗口。测试仍是 node:test 25 例（扩展既有用例）；`pnpm typecheck` / `pnpm test` / `pnpm check` / 私有词闸本机全过 | 两个误报 issue 均已留言说明并关闭（not planned）：#1 由定时 replay 运行 41302268794（Pages 当时尚未开通）把 37 个文件全记成不一致（每个文件 remote 为 null）所开；#3 由紧接 export 部署完成后的手动 replay 运行 41350515078 因 `works/e9.jsonl` 远端 404（其余 36 个一致）所开，三分钟后同一提交重跑 37 个文件全部一致。留言触发 `intake` 工作流（issue_comment）两次，均成功且无操作 |
 
 **宿主**：交接文件已作为文件交给维护者（不进仓）；三方边界结论：SMT 与宿主零直接接口。演示页换真实数据（§真实数据）待 SMT 有导出后做（TODO R15）。
+
+### 各轮的回执（补记）
+
+- **0.6.0（2026-10-31）**：基线 `ced31d5` → 实现提交 `dc2398e`。本机 `pnpm check` 完整通过：Jest 579 通过 / 12 跳过、15 个快照；API 快照只增不删（主入口 36 个名字、外部源入口 1 个）；行为快照新增一组、原有九组没变。`normalQuantile` 对 scipy 1.17.1 的参考值误差不超过 3.3e-9。容器出不了网，真实接口那一组没跑。
+- **平台上线后的三个运维修补（2026-11-01）**：当时引擎仓最近的提交是 `6fc2709`，代码没改。三个平台提交推到主干后的运行都成功——`3147657`：`check` 41350309973、`export` 41350309995；`cc14f8d`：`check` 41350459836、`export` 41350459723；`2ae73e2`：`check` 41350890356、`export` 41350890380。上表说的「三分钟后同一提交重跑全部一致」是手动 `replay` 运行 41350813853。
+- **0.6.1（2026-11-03）**：基线 `75d1d17`（接入指南第 9 节的订正）。本机 `pnpm check` 完整通过：Jest 589 通过 / 12 跳过、15 个快照没变；新测试 `test/community-plugin.test.ts` 10 例；API 快照只多 `mergeCommunityRecords` 与 `refreshCommunityExport`。提交前独立评审找出四处缺陷（宿主函数抛错会让刷新抛出、清单的作品数没核、附带文件形状不对被悄悄丢掉、显示名与键不同时被过滤两次），都修了并各加测试。没有真实导出与真实宿主跑过。

@@ -11,6 +11,7 @@ import { DEFAULT_COMMUNITY_POLICY, mergeCommunityRecords, refreshCommunityExport
 import type { CommunityExportSnapshot } from '../src/community'
 import type { EvidenceCommunityWork, EvidenceRecord } from '../src/types'
 import { EVIDENCE_CONTRACT_VERSION } from '../src/types'
+import { record } from './fixtures'
 
 const AT = '2026-11-03T00:00:00Z'
 const BASE = 'https://example.org/export/v1'
@@ -162,9 +163,9 @@ describe('refreshCommunityExport', () => {
 })
 
 describe('mergeCommunityRecords', () => {
-  const ext = (id: string, doi: string | null): EvidenceRecord => ({
-    id, source: 'openalex', external_id: id.split(':')[1]!, title: id, year: 2020, authors: [], doi, url: null, topic_ids: [], study_type: null, publication_type: 'article',
-    self_reported_claim: null, direction: null, effect: null, cited_by_count: 5, is_retracted: false, is_open_access: null, provenance: { source_label: 'OpenAlex', license: 'CC0', retrieved_at: AT },
+  const ext = (id: string, doi: string | null): EvidenceRecord => record({
+    id, external_id: id.split(':')[1]!, title: id, doi, publication_type: 'article', cited_by_count: 5,
+    provenance: { source_label: 'OpenAlex', license: 'CC0', retrieved_at: AT },
   })
   const external = [ext('openalex:W1', 'https://doi.org/10.1016/J.JAD.2020.01.001'), ext('openalex:W2', '10.1/other')]
   const snap = async (v: 'single' | 'double') => (await refresh(site([[work1(v)], [work2]]))).snapshot!

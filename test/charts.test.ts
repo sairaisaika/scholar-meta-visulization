@@ -16,6 +16,7 @@ import { EVIDENCE_VIEWS } from '../src/ladder'
 import { countOnsiteLayer } from '../src/onsite'
 import { EVIDENCE_CHART_KINDS, EVIDENCE_DIMENSION_IDS, ONSITE_DIMENSION_IDS } from '../src/types'
 import type { EvidenceChartAvailability, EvidenceChartBlocker, EvidenceChartKind, EvidenceCountSeries, EvidenceRecord, EvidenceViewKind } from '../src/types'
+import { record } from './fixtures'
 
 const series = (partition: boolean, n: number): EvidenceCountSeries => ({
   dimension: 'language',
@@ -27,10 +28,8 @@ const series = (partition: boolean, n: number): EvidenceCountSeries => ({
 })
 const blockers = (c: ChartContext) =>
   Object.fromEntries(chartAvailability(c).map((a) => [a.kind, a.blocker])) as Record<EvidenceChartKind, EvidenceChartBlocker | null>
-const rec = (over: Partial<EvidenceRecord>): EvidenceRecord => ({
-  id: 'onsite:x', source: 'onsite', external_id: 'x', title: 't', year: 2024, authors: [], doi: null, url: null, topic_ids: [],
-  study_type: null, self_reported_claim: null, direction: null, effect: null, cited_by_count: null, is_retracted: false,
-  is_open_access: null, provenance: { source_label: 's', license: 'l', retrieved_at: '2026-09-29T00:00:00Z' }, ...over,
+const rec = (over: Partial<EvidenceRecord>): EvidenceRecord => record({
+  id: 'onsite:x', source: 'onsite', external_id: 'x', year: 2024, provenance: { source_label: 's', license: 'l', retrieved_at: '2026-09-29T00:00:00Z' }, ...over,
 })
 
 describe('图种可用性', () => {

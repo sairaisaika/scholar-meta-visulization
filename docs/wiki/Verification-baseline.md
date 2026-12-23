@@ -115,6 +115,8 @@ flowchart LR
 
 独立评审（提交前）在平台改动里找出 12 处缺陷，全部修掉并各补了测试：抹名例外可被用来改变票数、名片补不全、并发变基无法恢复、被调用的导出取到旧提交、覆盖存档时说明不更新、同一标签换大小写会重复入库、非 ASCII 文件名绕过闸、插入空行绕过闸、标准答案的「最新」按字符串比、文件名带进备注触发邮箱闸、贡献包可冒用样本模型的 id、抹名漏掉标准答案里的标注人。
 
+回执补记：计划提交 `6bb8509`（先写的这一页、计划路由与待办）。存档 `data-2026-11-23` 是手动触发 `export`（运行 45251600023）后生成的；同一提交上 `export` 45250947404 与 `import` 45250947336 也成功（当时没有贡献包）。引擎那一轮本机 `pnpm check` 完整通过：Jest 601 通过 / 12 跳过、15 个快照没变。评审者是同一会话派出的另一个代理，不是外部审计。
+
 ## 未决
 
 - 真人批量导入（例如一位编辑的表格）怎样保留逐人身份与盲复录，未设计。
@@ -123,3 +125,49 @@ flowchart LR
 - 断言库到几百万条时 git 仓库的归档策略（平台仓 `store.ts` 的 TODO）未实现。
 - 贡献包的标签已显示在作品页（「模型建议 · 不计票」，2026-11-24）；首页还不能按模型建议的标签浏览。
 - 引擎的 `validateTagContribution` 接受带控制字符的模型版本号；平台已在入库处拒绝，引擎侧是否收紧未定。
+
+## 附：延后的三件事，真要做时怎么做
+
+这三件维护者已决定延后或现在不做（见上表 G1、G2、G5 与 [TODO](TODO.md) 的 R18、R19、R22）。步骤留在这里，不要据此去催。
+
+### 标准答案（G5 / R22）
+
+- 给人标的是：有名片的作品按 `sha256(作品键)` 排序后的**前 60 篇**（第 61–140 篇已被模型参考标注用掉，两边不重叠）。工作表已作为文件交给维护者；要重新生成，在平台仓根目录用下面的片段（用完把两个临时文件都删掉，不要提交）：
+
+  ```ts
+  // _worksheet.mts —— npx tsx _worksheet.mts > worksheet.txt
+  import { loadWorks, sha256 } from './scripts/lib/store.js'
+  const works = [...loadWorks().values()].filter((w) => w.card?.title)
+    .sort((a, b) => (sha256(a.work_id) < sha256(b.work_id) ? -1 : 1)).slice(0, 60)
+  for (const w of works) console.log(JSON.stringify({ work_id: w.work_id, _title: w.card!.title, _year: w.card!.year,
+    tags: '<改成数组：这篇应该有的标签；确实一个都不该有就写 []>', design: null, by: 'gh:<你的 GitHub 数字 id>', at: '<标注时间>' }))
+  ```
+
+- 标签用平台仓 `vocab/tags.json` 里的显示名写（当时 73 个）。评估按规范化后的标签键逐个比，不认同义词：词表里有的概念写成别的说法，会同时记一次漏给和一次多给。
+- 标的时候不要看 `data/model-reference/`、`imports/` 和作品页上的模型建议。拿不准的那一篇整行删掉。
+- 填好后去掉 `_title` / `_year`，存成 `data/gold/<名字>.jsonl`，开 PR。没填完的行（`tags` 不是数组）过不了 `pnpm check`。格式见平台仓 `data/gold/README.md`。
+- 合并后 `pnpm evaluate` 与线上 `quality.json` 才有真实的精确率、召回率、F1；把数字与运行号写回[结束对照](Tagging-at-scale.md)的 D 行。
+- 会话不许代标。会话可以做的：生成工作表、把某一篇的题录调出来给人看、合并后核对数字、更新这里。
+
+### 两个真实账号走到比例裁决（G1 / R18）
+
+- 要两个互相独立的账号，在平台仓里都没有管理或写权限，也不在 `config/roles.json` 里（有的话会按更高的层级直接裁决）。
+- 注册不满 7 天的账号不会被拒，但那条 issue 会被搁置（标签 `held`），要维护者评论 `/approve` 才入库；`/approve` 本身不算表态。
+- 选一篇、一个标签，是还没有任何人表过态的。不要用 issue #12 那一篇的那两个标签：上面已有维护者层级的表态，再多普通账号认可也走不到比例规则。
+- 期望看到：两条入库回执；只有一人时是「待定」，第二人认可后成立；导出里这篇的 `tags` 有它，`decided_by` 是 `contributor` 且带 `quorum`；随后 `check`（带基准）与 `replay` 通过。
+- 做完把两个 issue 编号与 `intake` 运行号写回上表 G1 行。
+
+### 默认分支规则（G2 / R19）：已建，差一次观察
+
+- 设置页的路径：平台仓 Settings → Rules → Rulesets，目标选默认分支，勾禁止删除与禁止强推，状态设成生效。命令行（2026-11-26 实测可用）：
+
+  ```bash
+  gh api -X POST repos/sairaisaika/scholar-meta-tags/rulesets --input - <<'JSON'
+  {"name":"protect-default-branch","target":"branch","enforcement":"active",
+   "conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},
+   "rules":[{"type":"deletion"},{"type":"non_fast_forward"}]}
+  JSON
+  ```
+
+- 还差的观察：一次**真的写了提交**的机器人推送没被挡住。不能靠定时运行是绿的来判断——没有新东西要写时它们根本不推送，`export` 也从不往主干推。要看一条被接受的标注 issue 触发的 `intake`，或合并了 `imports/` 改动后的 `import`。一次强推确实被拒也没有试过（没有拿主干去试）。
+- 当初在云端建不了，是因为接口代理与会话的安全层都不让改仓库保护设置；后来是维护者在本机用自己的 `gh` 建成的。

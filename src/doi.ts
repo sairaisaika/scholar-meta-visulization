@@ -31,7 +31,7 @@ export function fnv1a(s: string): number {
  * FNV-1a 再过一道 MurmurHash3 的 fmix32 终混：FNV-1a 对「只差最后几个字符」的短串雪崩很弱
  * （同前缀的 DOI 会扎堆），终混之后高位才均匀。抽样排序用它。
  */
-export function hash32(s: string): number {
+function hash32(s: string): number {
   let h = fnv1a(s)
   h ^= h >>> 16
   h = Math.imul(h, 0x85ebca6b)

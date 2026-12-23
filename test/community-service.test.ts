@@ -12,12 +12,13 @@ import { createCuratedBinding } from '../src/tags'
 import { createCommunityPorts, readCommunityExport, DEFAULT_COMMUNITY_POLICY } from '../src/community'
 import type { EvidenceCommunityExport, EvidenceCommunityWork, EvidenceRecord, EvidenceTopic } from '../src/types'
 import { EVIDENCE_CONTRACT_VERSION } from '../src/types'
+import { record } from './fixtures'
 
 const AT = '2026-10-31T00:00:00Z'
 const topic: EvidenceTopic = { id: 'openalex:T1', source: 'openalex', external_id: 'T1', level: 'topic', display_name: 'ADHD', description: null, parent_id: null, works_count: 100 }
-const ext = (id: string, doi: string | null): EvidenceRecord => ({
-  id, source: 'openalex', external_id: id.split(':')[1]!, title: id, year: 2020, authors: [], doi, url: null, topic_ids: ['openalex:T1'], study_type: null, publication_type: 'article',
-  self_reported_claim: null, direction: null, effect: null, cited_by_count: 5, is_retracted: false, is_open_access: null, provenance: { source_label: 'OpenAlex', license: 'CC0', retrieved_at: AT },
+const ext = (id: string, doi: string | null): EvidenceRecord => record({
+  id, external_id: id.split(':')[1]!, title: id, doi, topic_ids: ['openalex:T1'], publication_type: 'article', cited_by_count: 5,
+  provenance: { source_label: 'OpenAlex', license: 'CC0', retrieved_at: AT },
 })
 const external: ExternalEvidenceSource = {
   id: 'openalex',

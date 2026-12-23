@@ -192,7 +192,7 @@ flowchart LR
 
 ## 想了解更多
 
-- [共享 Wiki](docs/wiki/Home.md)：现在做到哪、怎么用、规则、接口、排错（SMV 与 SMT 共用）。
+- [共享 Wiki](docs/wiki/Home.md)：现在做到哪、还剩什么、每一轮的计划与证据、改代码从哪里入手（SMV 与 SMT 共用）。怎么用看下面五篇。
 - [接入指南](docs/integration.md) · [标签方法](docs/tags.md) · [打标签与账本](docs/tagging.md) · [架构](docs/architecture.md) · [图种](docs/charts.md)
 - 想改代码：从 [工程入口](docs/wiki/Engineering-entry.md) 开始；规矩见 [贡献规则](CONTRIBUTING.md)。
 

@@ -51,7 +51,6 @@
    ],
    "docs": [
     "docs/wiki/Interface-map.md#external-source",
-    "docs/wiki/Interface-improvement-plan.md",
     "docs/wiki/Provider-contract-matrix.md"
    ],
    "tests": [
@@ -184,9 +183,8 @@
    ],
    "docs": [
     "docs/wiki/Interface-map.md#external-transport",
-    "docs/wiki/Interface-improvement-plan.md",
     "docs/wiki/Interface-change-playbook.md",
-    "docs/wiki/OpenAlex-contract-2026-10.md"
+    "docs/wiki/Provider-contract-matrix.md"
    ],
    "tests": [
     "test/openalex.test.ts",
@@ -353,7 +351,6 @@
    ],
    "docs": [
     "docs/wiki/Interface-map.md#host-ports",
-    "docs/wiki/Interface-improvement-plan.md",
     "docs/wiki/Interface-change-playbook.md"
    ],
    "tests": [
@@ -529,7 +526,6 @@
    ],
    "docs": [
     "docs/wiki/Interface-map.md#public-api",
-    "docs/wiki/Interface-improvement-plan.md",
     "docs/wiki/Interface-change-playbook.md",
     "docs/wiki/Client-diagnostics.md"
    ],
@@ -667,8 +663,7 @@
     }
    ],
    "docs": [
-    "docs/wiki/Interface-map.md#tag-normalization",
-    "docs/wiki/Interface-improvement-plan.md"
+    "docs/wiki/Interface-map.md#tag-normalization"
    ],
    "tests": [
     "test/tags.test.ts",
@@ -813,7 +808,6 @@
    ],
    "docs": [
     "docs/wiki/Interface-map.md#tagger-contribution",
-    "docs/wiki/Interface-improvement-plan.md",
     "docs/wiki/Interface-change-playbook.md"
    ],
    "tests": [
@@ -988,7 +982,6 @@
    ],
    "docs": [
     "docs/wiki/Interface-map.md#ledger-policy",
-    "docs/wiki/Interface-improvement-plan.md",
     "docs/wiki/Interface-change-playbook.md"
    ],
    "tests": [
@@ -1121,8 +1114,7 @@
     }
    ],
    "docs": [
-    "docs/wiki/Interface-map.md#ledger-integration",
-    "docs/wiki/Interface-improvement-plan.md"
+    "docs/wiki/Interface-map.md#ledger-integration"
    ],
    "tests": [
     "test/sync.test.ts",
@@ -1268,8 +1260,7 @@
     }
    ],
    "docs": [
-    "docs/wiki/Interface-map.md#settings-contract",
-    "docs/wiki/Interface-improvement-plan.md"
+    "docs/wiki/Interface-map.md#settings-contract"
    ],
    "tests": [
     "test/settings.test.ts",
@@ -1399,7 +1390,6 @@
    ],
    "docs": [
     "docs/wiki/Interface-map.md#compatibility",
-    "docs/wiki/Interface-improvement-plan.md",
     "docs/wiki/Interface-change-playbook.md"
    ],
    "tests": [
@@ -1802,103 +1792,6 @@
    ]
   },
   {
-   "id": "interface-plan",
-   "title": "后续接口改进候选计划",
-   "aliases": [
-    "接口改进计划",
-    "结果式客户端方案",
-    "依赖改进计划",
-    "标签改进方案",
-    "跨接口改进",
-    "接口改造总览",
-    "工程研究计划",
-    "开发方向"
-   ],
-   "sources": [],
-   "docs": [
-    "docs/wiki/Interface-change-playbook.md",
-    "docs/wiki/Interface-improvement-plan.md",
-    "docs/wiki/Engineering-research-2026-10.md",
-    "docs/wiki/TODO.md"
-   ],
-   "tests": [
-    "test/http.test.ts",
-    "test/integration.test.ts",
-    "test/features.test.ts",
-    "test/api-surface.test.ts"
-   ],
-   "checks": [
-    {
-     "command": "pnpm exec jest --runInBand test/http.test.ts test/integration.test.ts test/features.test.ts test/api-surface.test.ts",
-     "scope": "离线受控输入/模拟依赖；不验证真实 provider、数据库或部署"
-    }
-   ],
-   "boundary": "ServiceResult, HTTP status/body and client data/null are different boundaries; reader routes do not authorize writes.",
-   "kind": "plan",
-   "interface": {
-    "inputs": [
-     "四个 GET/HEAD 读口参数和 EvidenceClientOptions"
-    ],
-    "outputs": [
-     "service 返回 ServiceResult；HTTP 返回数据/状态；SDK 返回 data/null"
-    ],
-    "errors": [
-     "invalid_input/not_found/not_configured/unavailable；SDK 错误折叠 null"
-    ],
-    "failure_modes": {
-     "returned": [
-      "invalid_input/not_found/not_configured/unavailable；SDK 错误折叠 null"
-     ],
-     "thrown": [
-      "业务分发异常由 handler catch 返回 500；设置读取另有 catch 回缺省；宿主 log 自身抛错可拒绝 Promise"
-     ],
-     "unsupported": [
-      "无编辑/账本写入路由；无结果式 SDK 或自动版本握手"
-     ]
-    },
-    "compatibility": "保留旧 SDK data/null；改错误模型同步服务、HTTP、guard 和消费端"
-   },
-   "rules": [],
-   "impact": [
-    "HTTP 状态映射、客户端、guards、features、安装包链路"
-   ],
-   "unknowns": [
-    "结果式客户端已实现；剩余取消、共享预算、诊断/政策与事务设计仍待确定"
-   ],
-   "reviewed_at": "2026-10-15",
-   "evidence": {
-    "implementation": "planned",
-    "observations": []
-   },
-   "plan": {
-    "outcomes": [
-     "复核 provider 能力和当前预算合约",
-     "标签全链路诊断",
-     "审核提交责任设计",
-     "兼容与交付一致"
-    ],
-    "dependencies": [
-     "P1 先定错误分类再定 SDK/HTTP 形状；P2 契约矩阵可独立",
-     "P3 先固定作品/标签键与政策，再定诊断；改键需迁移"
-    ],
-    "interfaces": [
-     "public-api / external-source / external-transport / host-ports",
-     "tag-normalization / tagger-contribution / ledger-policy / ledger-integration",
-     "settings-contract / compatibility"
-    ],
-    "deliverables": [
-     "兼容矩阵、失败测试、必要最小设计与迁移说明、CHANGELOG/Wiki"
-    ],
-    "exit_evidence": [
-     "旧客户端回归、无假空结果、包 CJS/ESM 和 TS 消费验证",
-     "争议排除、禁止自审、账本新增召回与失败不回退"
-    ],
-    "unknowns": [
-     "共享预算/取消和事务方案未实施；新 SDK 当前源码能力见 client-diagnostics"
-    ]
-   }
-  },
-  {
    "id": "client-diagnostics",
    "title": "客户端结果与重试提示",
    "aliases": [
@@ -1953,8 +1846,7 @@
    ],
    "docs": [
     "docs/wiki/Client-diagnostics.md",
-    "docs/wiki/TODO.md",
-    "docs/wiki/Development-verification-2026-10.md"
+    "docs/wiki/TODO.md"
    ],
    "tests": [
     "test/client-result.test.ts",
@@ -2025,7 +1917,7 @@
      },
      {
       "level": "offline-tested",
-      "reference": "docs/wiki/Development-verification-2026-10.md",
+      "reference": "docs/wiki/Client-diagnostics.md",
       "claim": "本地完整 pnpm check 与真实临时安装包通过，包含新 SDK 501 映射和类型消费；非在线 provider 验收",
       "revision": "candidate-working-tree-based-on-e745744",
       "observed_at": "2026-10-17"
@@ -3731,9 +3623,9 @@
    ],
    "docs": [
     "docs/wiki/Architecture-feasibility.md",
-  "docs/wiki/Feasibility-research.md",
-  "docs/wiki/Feasibility-brief.md",
-  "docs/wiki/Delivery-plan.md",
+    "docs/wiki/Feasibility-research.md",
+    "docs/wiki/Feasibility-brief.md",
+    "docs/wiki/Delivery-plan.md",
     "docs/wiki/Next-round.md",
     "docs/wiki/Study-frames.md"
    ],
@@ -3776,8 +3668,8 @@
    ],
    "unknowns": [
     "3 倍以上语料的实测耗时",
-  "先筛再比与多线程各能快多少（预期 6 到 11 倍，没有实测）",
-  "宿主的标签图把不同结局的数字合成菱形：用构造的数据跑出来了，真实数据与真实宿主上没看过",
+    "先筛再比与多线程各能快多少（预期 6 到 11 倍，没有实测）",
+    "宿主的标签图把不同结局的数字合成菱形：用构造的数据跑出来了，真实数据与真实宿主上没看过",
     "真实新增论文落进各圈的比例",
     "GitHub 定时任务的最小间隔与内置令牌的调用限额",
     "常见概念的统计能不能按上一次导出冻结（增量重算的前提）"
@@ -3832,6 +3724,124 @@
      ]
     }
    ]
+  },
+  {
+   "id": "repo-hygiene",
+   "title": "仓库卫生：文件分类、文档可达、路由与脚本都有人管",
+   "aliases": [
+    "仓库地图",
+    "文件分类",
+    "根目录文件",
+    "新加顶层文件",
+    "断链",
+    "孤儿图片",
+    "手动脚本",
+    "repo-hygiene"
+   ],
+   "sources": [
+    {
+     "id": "gate",
+     "path": "test/repo-hygiene.test.ts",
+     "needle": "describe('仓库卫生'",
+     "role": "implementation",
+     "reason": "十一个场景的检查都在这一个测试文件里"
+    },
+    {
+     "id": "limit",
+     "path": "test/repo-hygiene.test.ts",
+     "needle": "const MAX_ROOT_FILES",
+     "role": "declaration",
+     "reason": "根目录文件数上限；加根文件时改这里"
+    },
+    {
+     "id": "table",
+     "path": "test/repo-hygiene.test.ts",
+     "needle": "function mapTable",
+     "role": "consumer",
+     "reason": "解析仓库地图的两张表；改表的形状时这里跟着改"
+    }
+   ],
+   "docs": [
+    "docs/wiki/Repository-map.md"
+   ],
+   "tests": [
+    "test/repo-hygiene.test.ts"
+   ],
+   "checks": [
+    {
+     "command": "pnpm exec jest test/repo-hygiene.test.ts",
+     "scope": "只看文件在不在、链没链上、登没登记；不看文档内容对不对"
+    }
+   ],
+   "boundary": "只查存在、链接与登记，取 git 的文件清单；不验证文档内容、链接的锚点或路由说得对不对。",
+   "kind": "behavior",
+   "interface": {
+    "inputs": [
+     "git 的文件清单、仓库地图的两张表、路由清单、包的脚本入口与工作流"
+    ],
+    "outputs": [
+     "没登记、没人引用、断链或不存在的条目清单"
+    ],
+    "errors": [
+     "任何一张清单非空，测试失败并列出条目"
+    ],
+    "compatibility": "仓内检查，不影响安装包的公开接口与行为",
+    "failure_modes": {
+     "returned": [
+      "不合规的条目清单"
+     ],
+     "thrown": [
+      "取不到 git 文件清单或表解析不出行时，头一个测试失败"
+     ],
+     "unsupported": [
+      "锚点是否存在、外部链接是否可达、文档内容是否正确"
+     ]
+    }
+   },
+   "rules": [
+    {
+     "id": "register-first",
+     "statement": "新加顶层文件或目录先在仓库地图登记；根目录文件数不超过上限",
+     "source_ids": [
+      "gate",
+      "limit",
+      "table"
+     ],
+     "tests": [
+      "test/repo-hygiene.test.ts"
+     ]
+    },
+    {
+     "id": "manual-scripts",
+     "statement": "脚本要有人调用；特意手动跑的登记在仓库地图并写原因",
+     "source_ids": [
+      "gate",
+      "table"
+     ],
+     "tests": [
+      "test/repo-hygiene.test.ts"
+     ]
+    }
+   ],
+   "impact": [
+    "加、删、挪顶层文件、Wiki 页、截图、脚本或路由的人"
+   ],
+   "unknowns": [
+    "锚点与外部链接没有查；内容正确性靠评审"
+   ],
+   "reviewed_at": "2026-12-23",
+   "evidence": {
+    "implementation": "implemented",
+    "observations": [
+     {
+      "level": "offline-tested",
+      "reference": "test/repo-hygiene.test.ts",
+      "claim": "十一个场景在本仓工作区通过；只查存在与登记",
+      "revision": "candidate-based-on-0c4402a",
+      "observed_at": "2026-12-23"
+     }
+    ]
+   }
   }
  ],
  "quality": {

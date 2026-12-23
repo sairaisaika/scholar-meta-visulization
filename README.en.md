@@ -192,7 +192,7 @@ Any change to these is announced in the CHANGELOG first.
 
 ## Learn more
 
-- [Shared Wiki](docs/wiki/Home.md) (Chinese): where things stand, how to use it, rules, API, troubleshooting (shared by SMV and SMT).
+- [Shared Wiki](docs/wiki/Home.md) (Chinese): where things stand, what is left, the plan and evidence for each round, and where to start when changing code (shared by SMV and SMT). For how to use the engine, read the five guides below.
 - [Integration guide](docs/integration.md) · [Tag method](docs/tags.md) · [Tagging and the ledger](docs/tagging.md) · [Architecture](docs/architecture.md) · [Chart kinds](docs/charts.md) (all in Chinese)
 - Changing the code: start at [engineering entry](docs/wiki/Engineering-entry.md); the rules are in [CONTRIBUTING](CONTRIBUTING.md).
 

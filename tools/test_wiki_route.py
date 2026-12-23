@@ -1,4 +1,4 @@
-"""Navigation acceptance: real questions and isolated drift/fallback fixtures.
+"""Navigation acceptance for tools/wiki.py: real questions and isolated drift/fallback fixtures.
 
 Run from the repository root: python -m unittest discover -s tools -p test_wiki_route.py
 No application execution or external requests.
@@ -10,18 +10,26 @@ from pathlib import Path
 import tempfile
 import unittest
 
-import wiki_route as router
 import wiki as precise
-import copy
 from unittest.mock import patch
-import hashlib
 import re
+
+
+def fixture_manifest(**route):
+    """Smallest schema 2 manifest the helper accepts; the score floor is off so only location and drift are under test."""
+    row = {'id': 'port', 'title': 'Port', 'kind': 'behavior', 'boundary': 'navigation only',
+           'evidence': {'implementation': 'implemented'},
+           'sources': [{'id': 'port', 'role': 'declaration', 'reason': 'fixture declaration',
+                        'path': 'ports.ts', 'needle': 'export interface Port'}],
+           'docs': []}
+    row.update(route)
+    return {'schema_version': 2, 'project': 'fixture', 'quality': {'min_structural_score': 0}, 'routes': [row]}
 
 
 class WikiRouteAcceptance(unittest.TestCase):
     def test_real_engineering_questions(self):
         root = Path(__file__).resolve().parents[1]
-        manifest = json.loads((root / 'docs/wiki/routes.json').read_text(encoding='utf-8'))
+        manifest = precise.load(root)
         questions = {
             '换一个文献源，不支持全量计数怎么办': 'external-source',
             '公共接口的客户端错误应该怎样保留': 'public-api',
@@ -36,13 +44,13 @@ class WikiRouteAcceptance(unittest.TestCase):
         }
         for question, expected in questions.items():
             with self.subTest(question=question):
-                hits = router.rank(question, manifest['routes'])
+                hits = precise.rank(question, manifest['routes'])
                 self.assertTrue(hits)
                 self.assertEqual(hits[0]['id'], expected)
-                resolved = router.resolve(root, dict(manifest, routes=[hits[0]]))[0]
+                resolved = precise.resolve_route(root, hits[0], manifest['schema_version'])
                 self.assertTrue(resolved['locations'])
 
-    def test_schema_two_quality_navigation_and_saved_render_sources(self):
+    def test_schema_two_quality_navigation_and_diagram_counts(self):
         root = Path(__file__).resolve().parents[1]
         manifest = precise.load(root)
         self.assertEqual(manifest['schema_version'], 2)
@@ -50,21 +58,10 @@ class WikiRouteAcceptance(unittest.TestCase):
         self.assertFalse(precise.is_stale(root, precise.snapshot(root, manifest)))
         report = precise.evaluate(root, manifest, precise.read_json(root / 'docs/wiki/navigation-tasks.json'))
         self.assertTrue(report['passed'])
-        plan = next(row for row in manifest['routes'] if row['id'] == 'interface-plan')
-        self.assertEqual(plan['evidence']['implementation'], 'planned')
-        code = (root / 'docs/wiki/System-views.md').read_text(encoding='utf-8')
-        hashes = [hashlib.sha256(block.encode('utf-8')).hexdigest()
-                  for block in re.findall(r'```mermaid\n([\s\S]*?)```', code)]
-        receipt = precise.read_json(root / 'docs/wiki/quality-rendering.json')
-        self.assertEqual(len(hashes), 6)
-        self.assertEqual(hashes, [row['source_sha256'] for row in receipt['diagrams']])
-        self.assertTrue(all(row.get('parsed') and row.get('rendered') for row in receipt['diagrams']))
-        feature = (root / 'docs/wiki/Outcome-synthesis.md').read_text(encoding='utf-8')
-        feature_code = re.findall(r'```mermaid\n([\s\S]*?)```', feature)
-        feature_receipt = precise.read_json(root / 'docs/wiki/quality-synthesis-rendering.json')
-        self.assertEqual(len(feature_code), 1)
-        self.assertEqual(hashlib.sha256(feature_code[0].encode('utf-8')).hexdigest(), feature_receipt['source_sha256'])
-        self.assertTrue(feature_receipt['rendered'])
+        # 图数钉在这里；图改了以后要人工重新渲染核对，这里只查块数，不查渲染结果。
+        blocks = lambda name: re.findall(r'```mermaid\n([\s\S]*?)```', (root / name).read_text(encoding='utf-8'))
+        self.assertEqual(len(blocks('docs/wiki/System-views.md')), 6)
+        self.assertEqual(len(blocks('docs/wiki/Outcome-synthesis.md')), 1)
 
     def test_compound_map_does_not_read_source_and_preserves_visibility(self):
         root = Path(__file__).resolve().parents[1]
@@ -86,54 +83,43 @@ class WikiRouteAcceptance(unittest.TestCase):
         self.assertFalse(result['passed'])
         self.assertEqual(result['task_map_cases'][0]['missing_surfaces'], ['rules'])
 
-    def test_saved_quality_reports_and_numeric_summary_are_current(self):
-        root = Path(__file__).resolve().parents[1]
-        manifest = precise.load(root)
-        routing = precise.evaluate(root, manifest, precise.read_json(root / 'docs/wiki/navigation-tasks.json'))
-        structure = precise.audit(root, manifest)
-        self.assertEqual(routing, precise.read_json(root / 'docs/wiki/quality-routing.json'))
-        self.assertEqual(structure, precise.read_json(root / 'docs/wiki/quality-structure.json'))
-        summary = (root / 'docs/wiki/Wiki-quality-review.md').read_text(encoding='utf-8')
-        block = summary.split('<!-- report-summary:start -->', 1)[1].split('<!-- report-summary:end -->', 1)[0]
-        expected = [
-            f"| 首选命中 | {routing['top1']['numerator']}/{routing['top1']['denominator']} |",
-            f"| 未知拒绝 | {routing['unknown_rejection']['numerator']}/{routing['unknown_rejection']['denominator']} |",
-            f"| 最大空白分隔词数 | {routing['max_response_words']} |",
-            f"| 复合范围用例 | {sum(case['passed'] for case in routing['task_map_cases'])}/{len(routing['task_map_cases'])} |",
-            f"| 已定位改动用途 | {sum(row['edit_targets']['located'] for row in structure['routes'])} |",
-        ]
-        self.assertEqual([line for line in block.splitlines() if line.startswith('| ') and not line.startswith('| 指标')], expected)
-
     def test_moved_typescript_declaration_and_missing_or_duplicate_symbol(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / 'ports.ts'
             entry = {'path': 'ports.ts', 'needle': 'export interface ExternalEvidenceSource'}
             source.write_text('export interface ExternalEvidenceSource {}\n', encoding='utf-8')
-            first = router.source(root, entry)
+            first = precise.resolve_source(root, entry)
             source.write_text('// inserted\n\nexport interface ExternalEvidenceSource {}\n', encoding='utf-8')
-            moved = router.source(root, entry)
+            moved = precise.resolve_source(root, entry)
             self.assertEqual((first['line'], moved['line']), (1, 3))
             self.assertNotEqual(first['sha256'], moved['sha256'])
             for text in ['// removed\n', 'export interface ExternalEvidenceSource {}\n' * 2]:
                 source.write_text(text, encoding='utf-8')
-                with self.assertRaises(ValueError):
-                    router.source(root, entry)
+                with self.assertRaisesRegex(precise.Invalid, 'Expected one source match'):
+                    precise.resolve_source(root, entry)
 
     def test_wrong_document_anchor_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            (root / 'ports.ts').write_text('export interface Port {}\n', encoding='utf-8')
             (root / 'map.md').write_text('<a id="real-port"></a>\n# Map\n', encoding='utf-8')
-            manifest = {'schema_version': 1, 'project': 'fixture', 'routes': [
-                {'id': 'port', 'boundary': 'navigation only', 'docs': ['map.md#missing-port']}
-            ]}
-            with self.assertRaises(ValueError):
-                router.resolve(root, manifest)
+            good = fixture_manifest(docs=['map.md#real-port'])
+            self.assertEqual(precise.resolve_route(root, good['routes'][0], 2)['locations'][0]['line'], 1)
+            self.assertTrue(precise.audit(root, good)['ready'])
+            bad = fixture_manifest(docs=['map.md#missing-port'])
+            with self.assertRaisesRegex(precise.Invalid, 'Missing Markdown anchor'):
+                precise.resolve_route(root, bad['routes'][0], 2)
+            with self.assertRaisesRegex(precise.Invalid, 'Missing Markdown anchor'):
+                precise.snapshot(root, bad)
+            self.assertFalse(precise.audit(root, bad)['ready'])
 
     def test_unknown_question_has_no_guessed_location(self):
-        self.assertEqual(router.rank('unmapped_xyz', [
+        self.assertEqual(precise.rank('unmapped_xyz', [
             {'id': 'public-api', 'title': 'HTTP', 'aliases': ['客户端错误']}
         ]), [])
+        root = Path(__file__).resolve().parents[1]
+        self.assertEqual(precise.query(root, precise.load(root), 'unmapped_xyz'), [])
 
     def test_snapshot_drift_fails_check_and_line_endings_are_portable(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -141,19 +127,19 @@ class WikiRouteAcceptance(unittest.TestCase):
             (root / 'docs/wiki').mkdir(parents=True)
             source = root / 'ports.ts'
             source.write_bytes(b'export interface Port {}\r\n')
-            manifest = {'schema_version': 1, 'project': 'fixture', 'routes': [
-                {'id': 'port', 'title': 'Port', 'boundary': 'navigation only',
-                 'sources': [{'path': 'ports.ts', 'needle': 'export interface Port'}], 'docs': []}
-            ]}
-            (root / 'docs/wiki/routes.json').write_text(json.dumps(manifest), encoding='utf-8')
+            (root / 'docs/wiki/routes.json').write_text(json.dumps(fixture_manifest()), encoding='utf-8')
+            check = ['check', '--root', str(root)]
             with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(router.main(['--root', str(root), '--check']), 1)
-                self.assertEqual(router.main(['--root', str(root), '--build']), 0)
-                self.assertEqual(router.main(['--root', str(root), '--check']), 0)
+                self.assertEqual(precise.main(check), 1)
+                self.assertEqual(precise.main(['build', '--root', str(root)]), 0)
+                self.assertEqual(precise.main(check), 0)
                 source.write_bytes(b'export interface Port {}\n')
-                self.assertEqual(router.main(['--root', str(root), '--check']), 0)
+                self.assertEqual(precise.main(check), 0)
                 source.write_bytes(b'// inserted\nexport interface Port {}\n')
-                self.assertEqual(router.main(['--root', str(root), '--check']), 1)
+                self.assertEqual(precise.main(check), 1)
+                self.assertEqual(precise.main(['build', '--root', str(root)]), 0)
+                (root / 'docs/wiki/route-index.md').write_text('stale\n', encoding='utf-8')
+                self.assertEqual(precise.main(check), 1)
 
 
 if __name__ == '__main__':

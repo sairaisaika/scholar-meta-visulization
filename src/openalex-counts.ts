@@ -19,7 +19,7 @@ import type {
 import { EVIDENCE_DIMENSION_IDS } from './types'
 import { DENOMINATOR_FILTERS, EGM_PAIR, EVIDENCE_DIMENSIONS, OVERLAP_DIMENSION, OVERLAP_TOP_SETS, bucketKey, scopeFilter } from './dimensions'
 import { chartAvailability } from './charts'
-import type { OpenAlexClient, OpenAlexCountResult, OpenAlexGroup, OpenAlexLevel } from './openalex'
+import type { OpenAlexClient, OpenAlexCountResult, OpenAlexGroup, OpenAlexNodeLevel } from './openalex'
 import { OPENALEX_PROVENANCE } from './openalex-meta'
 
 /** 年份维里算「暂定」的年数（含今年）。 */
@@ -54,7 +54,7 @@ export interface FetchCountsOptions {
 }
 
 export async function fetchEvidenceCounts(
-  client: OpenAlexClient, level: OpenAlexLevel, externalId: string, scope: EvidenceCountScope, opts: FetchCountsOptions = {},
+  client: OpenAlexClient, level: OpenAlexNodeLevel, externalId: string, scope: EvidenceCountScope, opts: FetchCountsOptions = {},
 ): Promise<EvidenceCountsData | null> {
   const filter = scopeFilter(level, externalId, scope)
   if (!filter) return null

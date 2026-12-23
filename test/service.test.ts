@@ -14,15 +14,15 @@ import { createEvidenceService, createMemoryBindingStore, createMemoryCache, cre
 import type { EvidenceCache, ExternalEvidenceSource, ExternalLevel } from '../src/service'
 import type { EvidenceCountsData, EvidenceRecord, EvidenceTopic } from '../src/types'
 import { createCuratedBinding } from '../src/tags'
+import { record } from './fixtures'
 
 const NOW = new Date('2026-09-29T00:00:00Z')
 const topic = (level: ExternalLevel, id: string, name: string, parent: string | null = null): EvidenceTopic => ({
   id: `openalex:${id}`, source: 'openalex', external_id: id, level, display_name: name, description: null, parent_id: parent, works_count: 1000,
 })
-const work = (id: string): EvidenceRecord => ({
-  id: `openalex:${id}`, source: 'openalex', external_id: id, title: id, year: 2020, authors: [], doi: null, url: null, topic_ids: [],
-  study_type: null, publication_type: 'article', self_reported_claim: null, direction: null, effect: null, cited_by_count: 10,
-  is_retracted: false, is_open_access: true, provenance: { source_label: 'OpenAlex', license: 'CC0 1.0', retrieved_at: '2026-09-20T00:00:00Z' },
+const work = (id: string): EvidenceRecord => record({
+  id: `openalex:${id}`, external_id: id, title: id, publication_type: 'article', cited_by_count: 10, is_open_access: true,
+  provenance: { source_label: 'OpenAlex', license: 'CC0 1.0', retrieved_at: '2026-09-20T00:00:00Z' },
 })
 
 /** `exactAdhd: false` ⇒ 「adhd」的候选里没有同名主题（只有第一条的长名字），用来测 first_hit / needs_review 这条路 */

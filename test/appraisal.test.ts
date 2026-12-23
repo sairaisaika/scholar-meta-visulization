@@ -17,10 +17,10 @@ import { isEvidenceMapData } from '../src/guards'
 import { createEvidenceService } from '../src/service'
 import { createMemoryCertaintySource, createMemoryOnsiteSource } from '../src/ports'
 import type { EvidenceMapData, EvidenceRecord, EvidenceRiskOfBias } from '../src/types'
+import { record } from './fixtures'
 
-const rec = (i: number, over: Partial<EvidenceRecord> = {}): EvidenceRecord => ({
-  id: `onsite:${i}`, source: 'onsite', external_id: String(i), title: `S${i}`, year: 2024, authors: [], doi: null, url: null, topic_ids: [],
-  study_type: 'rct', self_reported_claim: null, direction: null, cited_by_count: null, is_retracted: false, is_open_access: null,
+const rec = (i: number, over: Partial<EvidenceRecord> = {}): EvidenceRecord => record({
+  id: `onsite:${i}`, source: 'onsite', external_id: String(i), title: `S${i}`, year: 2024, study_type: 'rct',
   effect: { metric: 'smd', value: 0.2 + i * 0.05, ci_low: 0.2 + i * 0.05 - 0.3, ci_high: 0.2 + i * 0.05 + 0.3, n: 100, higher_is_better: true },
   provenance: { source_label: 'Site', license: 'CC BY 4.0', retrieved_at: '2026-10-01T00:00:00Z' },
   ...over,

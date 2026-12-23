@@ -64,6 +64,7 @@ export interface RunTaggerResult {
 }
 
 type Dropped = RunTaggerResult['dropped']
+const emptyDropped = (): Dropped => ({ invalid: 0, out_of_vocabulary: 0, below_threshold: 0, over_limit: 0 })
 
 const vocabularySet = (v: readonly string[] | null | undefined) =>
   v ? new Set(v.map(normalizeTag).filter((k): k is string => k !== null)) : null
@@ -73,7 +74,7 @@ function sanitizeSuggestions(
   raw: readonly unknown[], vocab: Set<string> | null, minConfidence: number, maxTags: number,
 ): { suggestions: TagSuggestionView[]; dropped: Dropped } {
   const min = Math.min(1, Math.max(0, minConfidence))
-  const dropped: Dropped = { invalid: 0, out_of_vocabulary: 0, below_threshold: 0, over_limit: 0 }
+  const dropped = emptyDropped()
   const best = new Map<string, TagSuggestionView>()
   for (const item of raw) {
     const s = item && typeof item === 'object' ? (item as EvidenceTagSuggestion) : null
@@ -161,7 +162,7 @@ export interface ValidatedTagContribution {
 export function validateTagContribution(
   raw: unknown, opts: { vocabulary?: readonly string[] | null; minConfidence?: number; maxItems?: number; maxTags?: number } = {},
 ): ValidatedTagContribution {
-  const dropped: Dropped = { invalid: 0, out_of_vocabulary: 0, below_threshold: 0, over_limit: 0 }
+  const dropped = emptyDropped()
   const refuse = (code: EvidenceContributionIssue['code']): ValidatedTagContribution => ({ tagger: null, items: [], issues: [{ code, index: null }], dropped })
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return refuse('not_an_object')
   const r = raw as { tagger?: unknown; items?: unknown }

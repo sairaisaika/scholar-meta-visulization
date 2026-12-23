@@ -114,6 +114,8 @@
     "check:package": "node scripts/check-package.mjs",
     "check:spec": "node scripts/check-spec.mjs",
     "spec": "node scripts/check-spec.mjs --write",
+    "check:wiki": "python tools/wiki.py check && python tools/wiki.py evaluate --tasks docs/wiki/navigation-tasks.json && python -m unittest discover -s tools -p test_wiki_route.py",
+    "wiki": "python tools/wiki.py build && pnpm check:wiki",
     "check": "pnpm typecheck && pnpm typecheck:src && pnpm check:boundary && pnpm check:private && pnpm check:local && pnpm check:spec && pnpm test && pnpm build && pnpm check:package && pnpm demo",
     "prepublishOnly": "pnpm check",
     "manifest": "tsup && node scripts/manifest.mjs",
@@ -127,6 +129,24 @@
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
     "typescript-7": "npm:typescript@^7.0.2"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "<rootDir>/test/**/*.test.ts"
+    ],
+    "transform": {
+      "^.+\\.ts$": [
+        "ts-jest",
+        {
+          "diagnostics": false,
+          "tsconfig": {
+            "module": "commonjs",
+            "moduleResolution": "node"
+          }
+        }
+      ]
+    }
   },
   "engines": {
     "node": ">=20"

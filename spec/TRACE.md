@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 118 个：已实现 117，计划 1。
+场景 129 个：已实现 128，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -56,6 +56,22 @@
 | SMV-HOST-014 | 体检只读不写 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-015 | 体检时一片没读成，不算缺 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-011 | 合成表说不能汇总的社区数字，标签图也不画菱形 | 计划 | `test/community-service.test.ts`（待办） |
+
+## 仓库保持洁净（`spec/hygiene.feature`）
+
+| 编号 | 场景 | 状态 | 测试 |
+|---|---|---|---|
+| SMV-HYGIENE-001 | 根目录的文件数有上限 | 已实现 | `test/repo-hygiene.test.ts` |
+| SMV-HYGIENE-002 | 仓根多出一项没登记的，检查失败 | 已实现 | `test/repo-hygiene.test.ts` ×2 |
+| SMV-HYGIENE-003 | 表里登记的东西已经不在了，检查失败 | 已实现 | `test/repo-hygiene.test.ts` |
+| SMV-HYGIENE-004 | 没有孤儿图片 | 已实现 | `test/repo-hygiene.test.ts` |
+| SMV-HYGIENE-005 | 每页文档都能一步点到 | 已实现 | `test/repo-hygiene.test.ts` |
+| SMV-HYGIENE-006 | 文档里的相对链接没有断的 | 已实现 | `test/repo-hygiene.test.ts` |
+| SMV-HYGIENE-007 | Wiki 的文件名不带年月 | 已实现 | `test/repo-hygiene.test.ts` |
+| SMV-HYGIENE-008 | 状态页写的版本就是现在的版本 | 已实现 | `test/repo-hygiene.test.ts` |
+| SMV-HYGIENE-009 | 路由指向的文档、源码与测试都存在 | 已实现 | `test/repo-hygiene.test.ts` |
+| SMV-HYGIENE-010 | Wiki 的每一页都有路由或首页收录 | 已实现 | `test/repo-hygiene.test.ts` |
+| SMV-HYGIENE-011 | 每个脚本都有人调用，或登记为手动 | 已实现 | `test/repo-hygiene.test.ts` ×2 |
 
 ## 站内文章入库验形（`spec/intake.feature`）
 

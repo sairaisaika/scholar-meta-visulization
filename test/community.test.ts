@@ -19,6 +19,7 @@ import type {
   EvidenceAnnotation, EvidenceCommunityExport, EvidenceCommunityWork, EvidenceConcept, EvidenceRecord, EvidenceTagActor, EvidenceTagAssertion, EvidenceWorkCard,
 } from '../src/types'
 import { EVIDENCE_CONTRACT_VERSION } from '../src/types'
+import { record } from './fixtures'
 
 const close = (a: number | null, b: number, tol = 1e-9) => { expect(a).not.toBeNull(); expect(Math.abs(a! - b)).toBeLessThanOrEqual(tol) }
 
@@ -497,9 +498,8 @@ describe('⑤ 导出读取与宿主端口', () => {
   })
 })
 
-const rec = (id: string, over: Partial<EvidenceRecord>): EvidenceRecord => ({
-  id, source: 'community', external_id: id, title: id, year: 2020, authors: [], doi: null, url: null, topic_ids: [], study_type: 'rct', publication_type: null,
-  self_reported_claim: null, direction: null, effect: null, cited_by_count: null, is_retracted: false, is_open_access: null,
+const rec = (id: string, over: Partial<EvidenceRecord>): EvidenceRecord => record({
+  id, source: 'community', external_id: id, title: id, study_type: 'rct', publication_type: null,
   provenance: { source_label: 'x', license: 'CC0-1.0', retrieved_at: '2026-01-01T00:00:00Z' }, ...over,
 })
 

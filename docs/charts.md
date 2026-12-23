@@ -27,6 +27,21 @@
 森林 ↔ forest 级（点估计 + 区间）、信天翁 ↔ albatross 级（方向 + 精确 p + 样本量）、收获 ↔ direction 级（方向）、
 阳性率 ↔ 至少 30 篇自报了结果类型（与「比例能不能印」同一个门槛），两边不会说出矛盾的话。汇总菱形另有条件，见 `assessPooling` / `poolEvidence`。
 
+**证据阶梯每一层要什么**（`pickEvidenceView`，从强到弱选第一个够条件的层，并说明有几条记录真的用上了）：
+
+| 层 | 单条记录要有 | 至少几条 |
+|---|---|---|
+| `forest` | 点估计与置信区间两端 | 1 |
+| `estimates` | 点估计 | 1 |
+| `albatross` | 方向、精确 p（0 到 1 之间）、正的样本量 | 2 |
+| `direction` | 方向 | 1 |
+| `gap_map` | 没有定量要求 | 0 |
+
+菜单里几个具体的数：饼图最多 8 个有值的桶，树图至少 3 个，洛伦兹至少 5 个。
+汇总菱形（`assessPooling`）要同时满足：有点估计的记录度量相同、都申报了「数值大是好是坏」且一致、研究设计一致、每条都有区间、至少 5 条。
+它查不了的事要接入方另外把关：研究对象、对照、结局定义、时间点是否可比；研究设计全都没申报时会被当成一致的「未知」。
+放行以后数值变换仍可能算不出结果（`estimate: null`），有 `estimate` 才画菱形。
+
 **按形状判，不按维度名判**：判据只看形状——互斥吗（`partition`）、几个有值的桶（`buckets`）、是不是年份（`isYear`）、
 在不在交叉表里（`hasCross`）、有没有这一维的重叠计数（`hasOverlap`）、有没有记录（`records`）。接入方自己的维度（比如站内的「研究类型」）
 直接构一个 `ChartShape` 交给 `chartAvailabilityFor`，不必冒充某个已有维度；`chartAvailability(ctx)` 就是 `chartAvailabilityFor(chartShapeOf(ctx))`，

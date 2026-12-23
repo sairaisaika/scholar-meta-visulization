@@ -19,6 +19,7 @@ import type { CommunityShardIndex, CommunityShardStore } from '../src/community'
 import { normalizeTag } from '../src/tags'
 import type { EvidenceCommunityWork, EvidenceRecord } from '../src/types'
 import { EVIDENCE_CONTRACT_VERSION } from '../src/types'
+import { record } from './fixtures'
 
 const AT = '2026-11-23T00:00:00Z'
 const LATER = '2026-11-24T00:00:00Z'
@@ -547,9 +548,9 @@ describe('readCommunityShards', () => {
 })
 
 describe('mergeCommunityRecordsFromShards', () => {
-  const ext = (rid: string, doi: string | null): EvidenceRecord => ({
-    id: rid, source: 'openalex', external_id: rid.split(':')[1]!, title: rid, year: 2020, authors: [], doi, url: null, topic_ids: [], study_type: null, publication_type: 'article',
-    self_reported_claim: null, direction: null, effect: null, cited_by_count: 5, is_retracted: false, is_open_access: null, provenance: { source_label: 'OpenAlex', license: 'CC0', retrieved_at: AT },
+  const ext = (rid: string, doi: string | null): EvidenceRecord => record({
+    id: rid, external_id: rid.split(':')[1]!, title: rid, doi, publication_type: 'article', cited_by_count: 5,
+    provenance: { source_label: 'OpenAlex', license: 'CC0', retrieved_at: AT },
   })
   const external = [ext('openalex:W1', 'https://doi.org/10.1000/W1'), ext('openalex:W5', null), ext('openalex:W99', '10.1/other')]
   const retracted = (): EvidenceCommunityWork => { const x = mk(8, ['ADHD']); return { ...x, card: { ...x.card!, is_retracted: true } } }

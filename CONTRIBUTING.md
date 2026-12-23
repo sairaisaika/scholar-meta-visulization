@@ -35,7 +35,7 @@
 
 ## 四、写功能的规矩
 
-改接口、依赖端口或标签规则时，可从 [Wiki 工程入口](docs/wiki/Engineering-entry.md) 查询当前符号、影响面与窄测试。修改后更新受影响的路由/局部说明，运行 `python tools/wiki.py build` 与 `python tools/wiki.py check`；导航验收运行 `python -m unittest discover -s tools -p test_wiki_route.py`。CI 会检查路由漂移，但路由存在不代替实现审查或功能验收。
+改接口、依赖端口或标签规则时，可从 [Wiki 工程入口](docs/wiki/Engineering-entry.md) 查询当前符号、影响面与窄测试。修改后更新受影响的路由/局部说明，在仓根运行 `pnpm wiki`（要 Python 3.10 以上；`pnpm check` 不带它）：它依次跑 `python tools/wiki.py build` 重建路由快照、`python tools/wiki.py check` 查位置、链接、锚点与快照漂移、`python tools/wiki.py evaluate --tasks docs/wiki/navigation-tasks.json` 跑导航题、`python -m unittest discover -s tools -p test_wiki_route.py` 跑导航验收，重建出来的 `docs/wiki/route-index.*` 与改动同一次提交。CI 跑 `pnpm check:wiki`（同一组检查，不重建），所以快照过期会在 CI 红；路由存在不代替实现审查或功能验收。
 
 - **先写行为，再写测试，再写实现**：对外承诺的行为写成场景，放在 [`spec/`](spec/README.md)（中文 Gherkin，一个场景一个编号）。改行为时先加场景（标 `@计划`），再写一个带 `// @spec <编号>` 标记、会失败的测试，实现到测试通过，最后把场景改成 `@已实现`、跑 `pnpm spec` 更新追溯表（在跑的测试与状态要在同一次提交里改）。`pnpm check` 里的追溯闸（`scripts/check-spec.mjs`）查每个已实现的场景都有测试指着、测试指着的场景都存在；它不查测试是否真的验了场景，那要评审对照着读。只重构、不改行为的改动不动场景。
 - 每个功能都有**生产端与消费端**，登记在 `src/features.ts`，并在 `docs/architecture.md` 的功能表里加一行（测试核对两端都在、表没漏）。
@@ -69,7 +69,7 @@ CI 也能跑这道闸：把词表存成仓库 secret `PRIVATE_TERMS`（每行一
 
 ## 七、发版
 
-1. 改 `package.json` 的 `version`（契约改了的话 `EVIDENCE_CONTRACT_VERSION` 一起改），跑 `pnpm manifest` 重新生成插件清单（清单里带版本号），把 CHANGELOG 顶上「未发布」一节改名为 `## x.y.z（日期）`，README 两份里的安装链接换成新版本（测试会核对）；
+1. 改 `package.json` 的 `version`（契约改了的话 `EVIDENCE_CONTRACT_VERSION` 一起改），跑 `pnpm manifest` 重新生成插件清单（清单里带版本号），把 CHANGELOG 顶上「未发布」一节改名为 `## x.y.z（日期）`，README 两份里的安装链接换成新版本，`docs/wiki/Project-status.md` 里写的包版本一起改（这三处测试都会核对），再跑 `pnpm wiki` 重建路由索引并检查（索引记着所指文件的校验码，版本号改过的文件校验码跟着变，不重建的话 CI 的 Wiki 检查会失败）；
 2. `pnpm check`，推到 `main`；
 3. CI 跑绿后，`release` 工作流在这个提交上打 tag `vx.y.z`、建 GitHub release（说明取 CHANGELOG 这一节），附上编译好的安装包 `scholar-meta-x.y.z.tgz`；
    仓库设了 `NPM_TOKEN` 这个 secret 时同时发到 npm。已经发过的版本不会重发，只补缺的 release 或安装包（`scripts/release.sh`）。
@@ -82,4 +82,4 @@ This repository is an open-source, **host-agnostic** engine. Never commit names,
 The public interface is whatever the five entry points export (locked by `test/__snapshots__/api-surface.test.ts.snap`); behaviour is locked too (`test/__snapshots__/regression.test.ts.snap`), and any change to either snapshot needs a CHANGELOG entry. `pnpm check:package` installs the packed tarball into an empty project and uses it through CommonJS, ESM, TypeScript (bundler and node16 resolution) and an end-to-end client → handler → service run. The contract in `src/types.ts` is additive-only; breaking changes happen only with a minor version bump (0.x) and a CHANGELOG migration note, and `EVIDENCE_CONTRACT_VERSION` must be updated whenever the contract changes.
 Behaviour is specified first: promised behaviour lives in `spec/*.feature` (Gherkin in Chinese, one ID per scenario); add the scenario, then a failing test marked `// @spec <ID>`, then the implementation — `scripts/check-spec.mjs` (part of `pnpm check`) keeps scenarios and tests in step.
 Every feature needs a producer and a consumer registered in `src/features.ts`. Run `pnpm check` before committing, with a local, git-ignored `.private-terms` file listing your own platform's private terms.
-To release, bump `version` in `package.json`, run `pnpm manifest`, rename the CHANGELOG's unreleased section to that version, update the install link in both READMEs, and push to `main`: once CI is green, the `release` workflow tags the commit, creates the GitHub release with the prebuilt package attached, and publishes to npm when an `NPM_TOKEN` secret is set.
+To release, bump `version` in `package.json`, run `pnpm manifest`, rename the CHANGELOG's unreleased section to that version, update the install link in both READMEs and the package version written in `docs/wiki/Project-status.md`, run `pnpm wiki` to rebuild the route index, and push to `main`: once CI is green, the `release` workflow tags the commit, creates the GitHub release with the prebuilt package attached, and publishes to npm when an `NPM_TOKEN` secret is set.

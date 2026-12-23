@@ -113,13 +113,6 @@
       ]
     },
     {
-      "id": "q16",
-      "query": "结果式客户端方案怎么验收",
-      "expected_routes": [
-        "interface-plan"
-      ]
-    },
-    {
       "id": "q17",
       "query": "贡献包的模型贡献如何进入账本",
       "expected_routes": [
@@ -156,13 +149,6 @@
       "id": "q22",
       "query": "GPU 推理集群扩容",
       "expected_routes": []
-    },
-    {
-      "id": "trial-seam-1",
-      "query": "跨接口改进要拆哪些工作包",
-      "expected_routes": [
-        "interface-plan"
-      ]
     },
     {
       "id": "trial-seam-2",
@@ -211,13 +197,6 @@
       "query": "createEvidenceResultClient 返回什么",
       "expected_routes": [
         "client-diagnostics"
-      ]
-    },
-    {
-      "id": "research-20261017-4",
-      "query": "工程研究计划和开发方向",
-      "expected_routes": [
-        "interface-plan"
       ]
     },
     {

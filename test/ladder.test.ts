@@ -12,14 +12,9 @@ import { readFileSync } from 'node:fs'
 import { pickEvidenceView, assessPooling, poolEvidence, viewLadderMatchesContract, EVIDENCE_VIEWS, MIN_STUDIES_FOR_POOLING } from '../src/ladder'
 import { EVIDENCE_VIEW_LADDER, NEVER_AS_EFFECT_AXIS } from '../src/types'
 import type { EvidenceRecord } from '../src/types'
+import { record } from './fixtures'
 
-const base = (over: Partial<EvidenceRecord> = {}): EvidenceRecord => ({
-  id: 'openalex:W1', source: 'openalex', external_id: 'W1', title: 't', year: 2024, authors: [], doi: null, url: null,
-  topic_ids: [], study_type: null, self_reported_claim: null, direction: null, effect: null,
-  cited_by_count: 120, is_retracted: false, is_open_access: null,
-  provenance: { source_label: 'OpenAlex', license: 'CC0', retrieved_at: '2026-09-22T00:00:00Z' },
-  ...over,
-})
+const base = (over: Partial<EvidenceRecord> = {}): EvidenceRecord => record({ year: 2024, cited_by_count: 120, ...over })
 const eff = (over: Partial<NonNullable<EvidenceRecord['effect']>> = {}) => ({
   metric: 'smd' as const, value: -0.42, ci_low: -0.61, ci_high: -0.23, n: 120, higher_is_better: false, ...over,
 })

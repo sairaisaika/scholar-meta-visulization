@@ -163,6 +163,7 @@ export const HEAD = GET
 
 状态码：400 参数不合法 · 404 节点不存在 · 501 端口没配 · 503 这次没取到（带 `Retry-After`，读者看到「暂时取不到」，**不是**「没有研究」）。
 成功响应与读者无关，缺省 `Cache-Control: public, max-age=300, stale-while-revalidate=86400`，可以走 CDN。
+这个缺省只在读口不读读者身份时成立：接入方若让响应按读者或按权限有所不同（个性化的内容、只给部分人看的数据），就不能再用公共缓存，要在 `createEvidenceHandler(service, { cacheControl })` 里换成自己的头（例如 `private, no-store`）。
 
 ## 4. 页面：拿数据、交给视图模型、画
 
@@ -641,3 +642,80 @@ const view = presentFrameNeighborhood(nb, { locale: 'zh' })      // 四组芯片
 2. 平台没有自己的裁决逻辑时，可以把原始断言交给 `resolveAnnotations`，由引擎按它的层级与比例规则代算。
 3. 导出前跑两道检查：`readCommunityExport`（形状、契约版本、状态取值、不许带摘要……逐条报 `issues`，不抛）与
    `checkConceptHierarchy`（词表能不能拿来对齐）。两道都没有问题，引擎读到的就是平台想表达的。
+
+## 11. 排错：常见现象先查什么
+
+| 现象 | 先查 |
+|---|---|
+| 标签没有外部层 | 是不是被编辑否决了、`binding.machinePolicy` 是不是 `off`、这个标签有没有计入的站内文章、外部端口配了没有、这次取数成功没有 |
+| 账本新加的标签在图上看不见 | `listArticles` 按标签查时，有没有把「只在账本里有这个标签」的作品也返回；`ledger.apply` 是不是 `off` |
+| 同级意见分歧后计数变少 | 有争议（`disputed`）的标签按规则不计入，不是少数服从多数 |
+| 开了审阅门槛后文章不计入 | `reviewed_at` 是不是有效时间；接入方有没有重算资格；待审数量有没有展示 |
+| 有方向却不出信天翁图 | 至少要两条同时有方向、精确 p（0 到 1 之间）与正的样本量 |
+| 有森林图却没有汇总菱形 | 看 `pooling.reason`：至少 5 条，度量、结局方向、研究设计都一致，每条都有区间；再看 `estimate` 是不是 `null` |
+| 饼图灰着 | 这一维是不是互斥、有值的桶是不是超过 8 个、站内分母够不够 30 |
+| 读口回 503，或客户端拿到 `null` | 外部请求、预算、端口、返回形状、账本或文章源里有一处没成；这是「这次没取到」，不能说成「没有研究」 |
+| 改了设置却没变化 | 四层缓存分别查：现读设置的短缓存（缺省 10 秒，可调 `refresh()`）、服务层的派生缓存、HTTP 缓存、CDN |
+
+读口的状态码除第 3 节列的以外还有两个：405（只收 GET / HEAD，正文 `{ error: 'method_not_allowed' }`）与 500（没被服务包成结果的异常，正文 `{ error: 'internal' }`）。
+失败的正文都是 `{ error: 码 }`，不回显输入，一律 `Cache-Control: no-store`；被设置关掉的路由回 404。
+`tags/graph` 的 `min_support` 收 1–50、`max_nodes` 收 1–200；`tag` 参数最长 200 个字符。
+读口的 `id` 传裸的外部编号（如 `T10537`），编辑绑定里的 `topic_id` 带前缀（`openalex:T10537`），两处不要混用。
+
+## 12. 不连外网的最小例子
+
+想先核对自己的渲染链时，用内存里的文章源就够了。下面这段不发任何网络请求（`Request` 直接交给处理函数）：
+
+```ts
+import { presentEvidenceMap } from 'scholar-meta'
+import { createEvidenceService, createMemoryOnsiteSource } from 'scholar-meta/service'
+import { createEvidenceHandler } from 'scholar-meta/http'
+
+const evidence = createEvidenceService({
+  onsite: createMemoryOnsiteSource([
+    { id: 'demo-1', title: 'Example study', tags: ['sleep'], study_design: 'rct', direction: 'favours' },
+  ]),
+})
+
+const result = await evidence.getTagMap('sleep')
+if (result.ok) console.log(presentEvidenceMap(result.data, { locale: 'zh' }))
+else console.log(result.error)
+
+const handler = createEvidenceHandler(evidence)
+const response = await handler(new Request('https://example.invalid/api/evidence/map?tag=sleep'))
+console.log(response.status, await response.json())
+```
+
+例子只申报了方向，没有编造效应量或区间，所以出的是方向一级的视图。内存实现只用于演示与测试，进程一结束内容就没了。
+
+## 13. 设置键与缺省值
+
+后台插件页（第 6 节）存的就是下面这些键。优先级：后台给了且合法的值 > 代码里的选项 > 缺省值；认不出的键忽略，不合法的值退回缺省并记进 `issues`。
+类型、范围与生效方式以 `src/settings.ts` 的注册表为准，同一份内容也在仓根的 `scholar-meta.manifest.json` 里。
+
+| 设置键 | 缺省值 |
+|---|---|
+| `binding.machinePolicy` | `first_hit`（另有 `exact_only`、`off`） |
+| `external.gate` | `onsite_tags_only`（另有 `any`） |
+| `external.dailyCreditBudget` | 5000 |
+| `external.sampleSize` | 25（1–50） |
+| `external.maxReferenceDois` | 200 |
+| `cache.resolveDays` / `cache.bundleDays` | 30 / 30（天） |
+| `cache.sampleDays` / `cache.countsDays` | 7 / 7（天） |
+| `onsite.label` / `onsite.license` | `On-site articles` / `unspecified` |
+| `onsite.reviewGate` | `off`（另有 `reviewed_only`） |
+| `graph.minSupport` / `graph.maxNodes` | 2 / 60 |
+| `http.cacheMaxAge` | 300（秒） |
+| `http.route.map` / `.counts` / `.tagCounts` / `.tagGraph` | 都是 `true` |
+| `ledger.modelMinConfidence` | 50（百分数） |
+| `ledger.reviewTier` / `ledger.apply` | `editor` / `merge` |
+| `community.apply` | `off`（另有 `tags_only`、`tags_and_records`） |
+| `community.minVerification` | `double`（另有 `single`、`editor`） |
+| `community.tagStates` | `present_only`（另有 `with_negative`） |
+
+几处容易弄错的地方：
+
+- 「比例至少 30 篇」「汇总至少 5 条」是方法上的判据，不是设置项，后台改不了。
+- 设置里的 `cache.*Days` 单位是天；代码选项 `ttl` 的单位是秒（缺省：解析、分类包、参考文献 30 天，示例与计数 7 天，候选 1 天，站内 300 秒）。不要把天数直接当秒传。
+- 每日预算记在单个进程里，按 UTC 日清零。直接建外部源而不给 `dailyCreditBudget`、也不接设置时**不限额**。多实例、重启都会让实际花费超过设的数，要全站一个数得按第 7 节接共享计数。
+- 现读的设置读库失败时沿用上一次的值并记日志；保存后想立刻生效就调 `refresh()`。

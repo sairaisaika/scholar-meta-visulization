@@ -3,6 +3,41 @@
 版本号遵循 semver 的 0.x 约定：0.x 期间，**次版本号**变化可能带破坏性改动，这里逐条写明。
 契约（`src/types.ts`）默认只做加法；破坏性改动只在这里登记过的地方发生。
 
+## 未发布
+
+契约、五个入口的导出、行为都没变（接口快照与行为快照零差异）。改的是仓内的东西，其中 `src/` 有七个文件做了不改行为的内部整理，见下面第一条——把 `src/` 原样拷走编译的接入方会看到这些文件有差异。
+
+### 仓内
+- `src/` 内部整理，不改导出、不改行为：
+  - `src/community.ts`：刷新里取文件、解析 JSON 与逐行 JSON、取附带文件这几段，抽成模块内的 `makeLoader`、`parseJson`、`parseJsonLines`、`fetchExtras`；
+  - `src/frames.ts`：整池对齐与逐个种子对齐各写了一遍的「算不算常见」判断，合成模块内的 `shareTests`；
+  - `src/present.ts`：取图种短名的写法原先有三处，合成模块内的 `viewShortName`；
+  - `src/tagging.ts`：两处一样的空计数，合成模块内的 `emptyDropped`；
+  - `src/doi.ts`：`hash32` 不再从这个文件导出。它从来不在五个入口的导出里，仓内也只有这个文件自己用；直接从 `src/doi.ts` 引它的拷贝要改（本来就不该依赖没从入口导出的东西）；
+  - `src/openalex.ts`、`src/openalex-counts.ts`：内部的参数类型写成 `OpenAlexNodeLevel`。`OpenAlexLevel` 仍然导出，是它的别名。
+- `package.json` 多了一个 `jest` 键（测试配置，原先在仓根的 `jest.config.js`）与两个脚本 `wiki`、`check:wiki`（见下）。这些不影响装包的人，但 `package.json` 随包发出，所以写明。
+- 演示页：第二页（一个研究量了好几样东西时怎么摆）原先的 HTML 壳与样式是写在打包脚本里的一行字符串，现在有自己的壳 `demo/synthesis.html`，与主页共用 `demo/style.css` 和同一套建元素的函数；内容安全策略也与主页对齐（多禁了表单提交，放行了内联数据图）。页面上的字与表没有换数据，样子跟着主页的样式走。`scripts/build-demo.mjs` 两页走同一个函数，哪一页的壳缺占位都会报错。
+- 产物闸与安装包闸换了分工：`scripts/check-dist.mjs` 不再逐个核对导出名，只查五个入口的四种产物文件都在、CommonJS 与 ESM 都加载得起来、浏览器入口的产物里没有服务端代码；导出名改由 `scripts/check-package.mjs` 在装好的包上核对，CommonJS 与 ESM 两份消费者各核一遍同一张名单（原来核对的名字都在这张名单里）。
+- `docs/charts.md` 加了一张表：证据阶梯每一层要什么条件，以及汇总菱形的条件与它查不了的事（内容来自被删的旧使用页）。
+- 安装包里不再带 `docs/wiki/agent-index.json` 与 `docs/wiki/agent-index.md`：它们是旧一代路由工具 `tools/wiki_route.py` 的生成物，工具与生成物一起删了（约 21 万字节）。路由快照只剩 `tools/wiki.py` 写的 `docs/wiki/route-index.*`；旧工具守的五件事（声明挪行、缺失或重复、错锚点被拒、未知问题不猜、快照漂移与换行可移植）改在 `tools/test_wiki_route.py` 里对 `wiki.py` 断言。原来的 `python tools/wiki_route.py "…"` 改用 `python tools/wiki.py query "…"`。
+- 删了 2026-10 一次 Wiki 验收留下的四个 `docs/wiki/quality-*.json` 与验收页：结构与导航分数由 CI 每次现算，不再另存一份去比。去掉的是两道比对——保存分数的逐字比对、七张图的渲染回执哈希；图改了以后不再有测试提醒重新渲染，测试只钉两页的图数（6 与 1）。`wiki.py` 的上游出处与升级办法挪到了 Wiki 的工程入口页。
+- 新增 `pnpm wiki`（重建路由快照，再跑 Wiki 的检查）与 `pnpm check:wiki`（只检查、不重建，CI 跑这一条）；`pnpm check` 仍不带 Wiki 检查。
+- 删了两张没人引用的截图（`.github/images/explore-*.png`）与两页一次性的 Wiki 演练记录。
+- Wiki 删了一批页，使用说明只留一套：
+  - 七篇旧使用页（`Quick-start`、`Architecture`、`Evidence-and-charts`、`Integration-and-API`、`Settings-and-external-data`、`Tags-and-ledger`、`Troubleshooting-and-maintenance`）。怎么用只看 README 加 `docs/` 下五篇专题；专题里原先没有的内容并进了 `docs/integration.md` 与 `docs/charts.md`，现有的节号没有动。
+  - `Handoff`：本地怎么搭等内容并进了 `Project-status`；`TODO` 只留没做完的条目。
+  - `OpenAlex-contract-2026-10`：并进了 `Provider-contract-matrix`。
+  - 文件名带年月的三页记录（`Development-verification-2026-10`、`Development-verification-2026-11`、`Engineering-research-2026-10`）、`Interface-improvement-plan`，以及 `docs/wiki/openalex-live-receipt.json`。`docs/wiki/` 的文件名从此不带年月。
+  链到这些页的地方（Wiki 首页、侧栏、路由清单、两份 README）都已改指留下的页。接入方若在自己的文档里链过上面任何一页，要改链接；安装包里 `docs/wiki/` 下的文件相应少了。
+- 工具链：jest 的配置从仓根的 `jest.config.js` 挪进了 `package.json`；`SECURITY.md` 从仓根挪到 `.github/`。仓根的文件从 18 个减到 16 个。测试里重复的夹具收进了 `test/fixtures.ts`。
+- 新增仓库卫生检查（`spec/hygiene.feature` 的 `SMV-HYGIENE-001` – `SMV-HYGIENE-011`，测试在 `test/repo-hygiene.test.ts`，随 `pnpm test` 跑）：
+  仓根的文件不超过 16 个；仓根的每个文件与目录都登记在新页 `docs/wiki/Repository-map.md` 的表里（是什么、谁读），没登记的新文件让测试失败，表里登记了却已经不在的也失败；
+  仓里的每张图片都有文档引用；`docs/` 下每一页都能从 Wiki 首页或 README 一步点到（首页为此新链了 14 页，其中 11 页原先从首页和 README 都点不到）；全仓 Markdown 的相对链接没有断的（行内链接、HTML 的 `src` / `href`、引用式链接都查）；`docs/wiki/` 的文件名不带年月或年加季度；状态页写的包版本等于 `package.json` 的版本；
+  路由清单每条路由指向的文档、源码与测试文件都存在，`docs/wiki/` 下每一页都被某条路由或首页收录；`scripts/` 顶层每个文件都被 `package.json` 的脚本、工作流或另一个有人调用的脚本当作命令调用（解释器后面跟着它的路径；只在注释里提到、或只列在工作流的触发路径里的不算）——两个实测脚本（`bench-frame-pool.mjs`、`bench-community-shards.mjs`）是特意手动跑的，登记在仓库地图的手动表里。
+  「存在」按 git 的文件清单判（已跟踪的，加上没被忽略的新文件），不看本机磁盘：链到只在本机有的文件（`local/`、`dist/`、`node_modules/`）算断链。因为没被忽略的新文件都算数，`.gitignore` 补了常见的本机杂物（`.DS_Store`、`Thumbs.db`、`.vscode/`、`.idea/`、编辑器的交换文件与备份文件），免得它们让本机的检查失败。
+  这些检查只看文件在不在、链没链上、登没登记，不看内容对不对，也不查锚点与外部链接。发版时改了 `package.json` 的版本，状态页里的包版本要一起改，再跑 `pnpm wiki` 重建路由索引，否则检查会失败（CONTRIBUTING 第七节的发版步骤已补上这一步）。
+- 路由清单加了一条 `repo-hygiene`（指向仓库地图与上面的测试）。
+
 ## 0.6.15（2026-12-23）
 
 契约（`src/types.ts`）没变，`EVIDENCE_CONTRACT_VERSION` 仍是 0.6.11。公开接口加了两个函数与两个类型，见下面「新增」（接口快照多两行，行为快照没动）；行为变了两处，见「行为变化」；其余只有仓内的东西。

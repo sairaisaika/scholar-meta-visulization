@@ -335,6 +335,17 @@ export function alignStudyFrames(
 }
 
 /**
+ * 「算不算常见」的两个判断，整池对齐与逐个种子对齐共用同一份：`n` 与 `df` 按整个池（含种子）数。
+ * `informative(键)`：池不到 `minPool` 篇，或这个键出现的比例不超过 `maxShare`。
+ */
+function shareTests(n: number, df: ReadonlyMap<string, number>, p: AlignParams) {
+  const informative = (k: string) => n < p.minPool || (df.get(k) ?? 0) / n <= p.maxShare
+  // 0.6.11：出现在太多作品上的概念（这个语料里的 ADHD）对齐时从两边拿掉——人人都有的东西不说明两篇在做同一件事
+  const ubiquitous = (v: EvidenceFrameValue) => !informative(`k\u0000${v.key}`)
+  return { informative, ubiquitous }
+}
+
+/**
  * 整池对齐一次：池里每个作品键各当一次种子，返回各自的邻居。结果与对每一篇调 `alignStudyFrames(那一篇, pool, concepts, opts)` 逐字相同，只是快：
  *   · 「人人都有」的统计整池只做一次（逐篇调用时每个种子都重数一遍）；
  *   · 按概念及其上位、标签键、主题建倒排索引，每个种子只与「可能进圈」的作品逐组对齐，其余的一定不是邻居，直接跳过。
@@ -351,8 +362,7 @@ export function alignStudyFramePool(
   const frames = uniqueFrames(pool, null)
   const n = frames.length
   const df = documentFrequency(frames)
-  const informative = (k: string) => n < p.minPool || (df.get(k) ?? 0) / n <= p.maxShare
-  const ubiquitous = (v: EvidenceFrameValue) => !informative(`k\u0000${v.key}`)
+  const { informative, ubiquitous } = shareTests(n, df, p)
   // 进任何一圈的必要条件（圈的定义见 alignSeed）只有两种，候选＝满足其中之一的作品，比真正的邻居只多不少：
   //   (a) 某个内容组对到「一样」或「同一个上位」——核心、相近必有，相关的第二个条件也是它；
   //   (b) 共享至少 1 个不算常见的主题，并共享至少 minShared 个不算常见的标签键——相关的第一个条件，这里按原样数。
@@ -417,10 +427,8 @@ function alignSeed(
   seed: EvidenceStudyFrame, others: readonly EvidenceStudyFrame[], n: number, df: ReadonlyMap<string, number>,
   idx: ConceptIndex, concepts: readonly EvidenceConcept[], p: AlignParams,
 ): EvidenceFrameNeighborhood {
-  const { limit, minShared, maxShare, minPool } = p
-  const informative = (k: string) => n < minPool || (df.get(k) ?? 0) / n <= maxShare
-  // 0.6.11：出现在太多作品上的概念（这个语料里的 ADHD）对齐时从两边拿掉——人人都有的东西不说明两篇在做同一件事
-  const ubiquitous = (v: EvidenceFrameValue) => !informative(`k\u0000${v.key}`)
+  const { limit, minShared } = p
+  const { informative, ubiquitous } = shareTests(n, df, p)
   const alignInformative = (slot: EvidenceFrameConceptSlot, f: EvidenceStudyFrame): { match: EvidenceFrameMatch; via: string[] } => {
     const a = seed.slots[slot], b = f.slots[slot]
     if (slot === 'subject') {

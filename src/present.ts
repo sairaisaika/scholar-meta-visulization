@@ -1365,12 +1365,14 @@ export interface LadderGapView {
   pooling_text: string | null
 }
 
+/** 图种的短名：词典里图种名字冒号前的半段。 */
+const viewShortName = (c: Ctx, kind: keyof Ctx['m']['view']) => c.m.view[kind].split(/[：:]/)[0]!
+
 /** 「到下一级还差什么」的人话（给标注页的预览）。 */
 export function presentLadderGap(gap: EvidenceLadderGap, current: { usable: number; total: number } | null, opts: PresentOptions = {}): LadderGapView {
   const c = context(opts)
-  const view = (k: EvidenceLadderGap['current']) => c.m.view[k].split(/[：:]/)[0]!
   const next = gap.next
-    ? `${formatMessage(c.m.text.ladder_next, { view: view(gap.next) })}${gap.missing.map((m) => formatMessage(c.m.text.ladder_missing, { count: c.int(m.count), field: c.m.ladderField[m.field] })).join(c.m.text.list_sep) || '—'}`
+    ? `${formatMessage(c.m.text.ladder_next, { view: viewShortName(c, gap.next) })}${gap.missing.map((m) => formatMessage(c.m.text.ladder_missing, { count: c.int(m.count), field: c.m.ladderField[m.field] })).join(c.m.text.list_sep) || '—'}`
     : c.m.text.ladder_top
   const pooling = gap.pooling
     ? gap.pooling.allowed ? formatMessage(c.m.text.ladder_pooling_ok, { studies: c.int(gap.pooling.studies) })
@@ -1378,8 +1380,8 @@ export function presentLadderGap(gap: EvidenceLadderGap, current: { usable: numb
       : formatMessage(c.m.text.ladder_pooling_blocked, { reason: c.m.pooling[gap.pooling.reason] })
     : null
   return {
-    current_text: formatMessage(c.m.text.ladder_current, { view: view(gap.current), usable: current ? c.int(current.usable) : '—', total: current ? c.int(current.total) : '—' }),
-    with_draft_text: gap.with_draft ? formatMessage(c.m.text.ladder_with_draft, { view: view(gap.with_draft) }) : null,
+    current_text: formatMessage(c.m.text.ladder_current, { view: viewShortName(c, gap.current), usable: current ? c.int(current.usable) : '—', total: current ? c.int(current.total) : '—' }),
+    with_draft_text: gap.with_draft ? formatMessage(c.m.text.ladder_with_draft, { view: viewShortName(c, gap.with_draft) }) : null,
     next_text: next,
     pooling_text: pooling,
   }
@@ -1401,7 +1403,7 @@ export function presentFrames(frames: readonly EvidenceFrame[], opts: PresentOpt
     key: f.key,
     title: frameTitle(f, c),
     count_text: formatMessage(c.m.text.frame_count, { works: c.int(f.works), studies: c.int(f.studies), records: c.int(f.record_ids.length) }),
-    view_text: c.m.view[f.view.kind].split(/[：:]/)[0]!,
+    view_text: viewShortName(c, f.view.kind),
     blockers_text: f.blockers.length > 0 ? formatMessage(c.m.text.frame_blockers, { list: joinList(f.blockers, c) }) : null,
     can_pool: !!f.pooling?.allowed,
   }))
@@ -1416,13 +1418,12 @@ const frameTitle = (f: EvidenceFrame, c: Ctx) => formatMessage(c.m.text.frame_ti
 /** 「加上这篇之后」：每个 frame 一句——新 frame、级别变了、不变。 */
 export function presentFrameChange(changes: readonly EvidenceFrameChange[], opts: PresentOptions = {}): Array<{ key: string; text: string; changed: EvidenceFrameChange['changed'] }> {
   const c = context(opts)
-  const view = (f: EvidenceFrame) => c.m.view[f.view.kind].split(/[：:]/)[0]!
   return changes.map((ch) => {
     const title = frameTitle(ch.after, c)
-    if (!ch.before) return { key: ch.key, text: formatMessage(c.m.text.frame_new, { title, view: view(ch.after) }), changed: ch.changed }
-    if (ch.changed.length === 0) return { key: ch.key, text: formatMessage(c.m.text.frame_unchanged, { title, view: view(ch.after) }), changed: ch.changed }
-    const what = joinList(ch.changed.map((w) => (w === 'view' ? view(ch.after) : w === 'pooling' ? (ch.after.pooling?.allowed ? c.m.pooling.ok : c.m.pooling[ch.after.pooling?.reason ?? 'not_applicable']) : w === 'count' ? formatMessage(c.m.text.frame_count, { works: c.int(ch.after.works), studies: c.int(ch.after.studies), records: c.int(ch.after.record_ids.length) }) : (ch.after.blockers.length > 0 ? formatMessage(c.m.text.frame_blockers, { list: joinList(ch.after.blockers, c) }) : '—'))), c)
-    return { key: ch.key, text: formatMessage(c.m.text.frame_changed, { title, before: view(ch.before), after: view(ch.after), what }), changed: ch.changed }
+    if (!ch.before) return { key: ch.key, text: formatMessage(c.m.text.frame_new, { title, view: viewShortName(c, ch.after.view.kind) }), changed: ch.changed }
+    if (ch.changed.length === 0) return { key: ch.key, text: formatMessage(c.m.text.frame_unchanged, { title, view: viewShortName(c, ch.after.view.kind) }), changed: ch.changed }
+    const what = joinList(ch.changed.map((w) => (w === 'view' ? viewShortName(c, ch.after.view.kind) : w === 'pooling' ? (ch.after.pooling?.allowed ? c.m.pooling.ok : c.m.pooling[ch.after.pooling?.reason ?? 'not_applicable']) : w === 'count' ? formatMessage(c.m.text.frame_count, { works: c.int(ch.after.works), studies: c.int(ch.after.studies), records: c.int(ch.after.record_ids.length) }) : (ch.after.blockers.length > 0 ? formatMessage(c.m.text.frame_blockers, { list: joinList(ch.after.blockers, c) }) : '—'))), c)
+    return { key: ch.key, text: formatMessage(c.m.text.frame_changed, { title, before: viewShortName(c, ch.before.view.kind), after: viewShortName(c, ch.after.view.kind), what }), changed: ch.changed }
   })
 }
 

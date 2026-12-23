@@ -2,7 +2,7 @@
 // 安装包闸：把这次的产物按发版的同一种方式（pnpm pack，套用 publishConfig）打成 .tgz，在一个空目录里当依赖装上
 // （本仓零运行时依赖：解开放进 node_modules 就是安装，不出网），再以接入方的身份用它——
 //   ① 包的内容：有产物、许可、说明、清单、CHANGELOG；没有测试、演示、脚本与本机文件；exports 指向编译好的产物；
-//   ② 五个入口按包的 exports 解析：CommonJS 的 require 与 ESM 的 import 都能用；
+//   ② 五个入口按包的 exports 解析：CommonJS 的 require 与 ESM 的 import 都能用，两边各核一遍同一张关键导出名单；
 //   ③ 类型按 exports 解析：TypeScript 用 bundler 与 node16 两种解析各编译一遍接入方代码（连同包里的 .d.ts 一起查）；
 //   ④ 端到端：浏览器客户端 → 读口 → 服务 → 内存端口，走一遍标签研究图谱（带偏倚风险与证据确定性），结果与契约一致。
 // 发出去的是这个 .tgz（release 工作流附在 GitHub release 上），所以这里验的就是接入方拿到的东西。
@@ -50,16 +50,19 @@ try {
   if (Object.keys(installed.dependencies ?? {}).length > 0) fail(`运行时依赖应为空，实际有 ${Object.keys(installed.dependencies).join(', ')}`)
   writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'consumer', private: true, type: 'module' }))
 
+  // 五个入口的关键导出：CommonJS 与 ESM 两份消费者核对同一张名单
+  const WANT = JSON.stringify({
+    'scholar-meta': ['pickEvidenceView', 'poolEvidence', 'presentEvidenceMap', 'checkRiskOfBias', 'checkCertainty', 'pointEstimate', 'EVIDENCE_CONTRACT_VERSION', 'intakeOutcomeRows', 'buildSynthesisTable', 'normalizeTag'],
+    'scholar-meta/service': ['createEvidenceService', 'createMemoryOnsiteSource', 'createMemoryCertaintySource', 'createMemoryCache'],
+    'scholar-meta/http': ['createEvidenceHandler', 'EVIDENCE_ROUTES'],
+    'scholar-meta/client': ['createEvidenceClient', 'createEvidenceResultClient'],
+    'scholar-meta/openalex': ['createOpenAlexClient', 'createOpenAlexSource', 'fetchEvidenceCounts'],
+  })
+
   // ② CommonJS：五个入口都能 require，关键导出都在
   writeFileSync(join(app, 'consumer.cjs'), `
 const assert = require('node:assert/strict')
-const want = {
-  'scholar-meta': ['pickEvidenceView', 'poolEvidence', 'presentEvidenceMap', 'checkRiskOfBias', 'checkCertainty', 'pointEstimate', 'EVIDENCE_CONTRACT_VERSION', 'intakeOutcomeRows', 'buildSynthesisTable'],
-  'scholar-meta/service': ['createEvidenceService', 'createMemoryOnsiteSource', 'createMemoryCertaintySource'],
-  'scholar-meta/http': ['createEvidenceHandler', 'EVIDENCE_ROUTES'],
-  'scholar-meta/client': ['createEvidenceClient', 'createEvidenceResultClient'],
-  'scholar-meta/openalex': ['createOpenAlexClient', 'createOpenAlexSource'],
-}
+const want = ${WANT}
 for (const [entry, names] of Object.entries(want)) {
   const m = require(entry)
   for (const n of names) assert.ok(n in m, entry + ' 缺导出 ' + n)
@@ -69,7 +72,7 @@ console.log('cjs ok')
 `)
   run(process.execPath, ['consumer.cjs'], app)
 
-  // ④ ESM 端到端：客户端 → 读口 → 服务 → 内存端口
+  // ④ ESM：关键导出都在；再走端到端：客户端 → 读口 → 服务 → 内存端口
   writeFileSync(join(app, 'consumer.mjs'), `
 import assert from 'node:assert/strict'
 import { presentEvidenceMap, intakeOutcomeRows, buildSynthesisTable } from 'scholar-meta'
@@ -77,6 +80,13 @@ import { createEvidenceService, createMemoryCertaintySource, createMemoryOnsiteS
 import { createEvidenceHandler } from 'scholar-meta/http'
 import { createEvidenceClient, createEvidenceResultClient } from 'scholar-meta/client'
 import { createOpenAlexClient } from 'scholar-meta/openalex'
+
+// 关键导出在 ESM 产物里也都在（与 CommonJS 那边同一张名单）
+const want = ${WANT}
+for (const [entry, names] of Object.entries(want)) {
+  const m = await import(entry)
+  for (const n of names) assert.ok(n in m, entry + ' 的 ESM 产物缺导出 ' + n)
+}
 
 const outcomeInput = intakeOutcomeRows({ id: 'multi', title: 'Two outcomes' }, [{ id: 'a' }, { id: 'b' }])
 const outcomeTable = buildSynthesisTable(outcomeInput.records, outcomeInput.contexts)
