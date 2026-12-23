@@ -17,3 +17,12 @@ CHANGELOG, snapshots and documentation updates described there. Run `pnpm check`
 before committing; report platform limitations accurately.
 
 跨接口任务先运行 `python tools/wiki.py task interface-change`，一次列全四类工作面和十二条路由。此命令只读取清单/文档；选定 route 后再 query 定点解析源码。地图是声明范围，不能当作自动推断的全项目影响图。
+
+## Cross-checking feasibility research
+
+If you are asked to independently cross-check the feasibility research, start from
+[docs/wiki/Feasibility-brief.md](docs/wiki/Feasibility-brief.md) and follow the rules at
+its top. It contains only the questions, the method and empty result columns. Until you
+have written down your own results, do not open `docs/wiki/Feasibility-research.md`,
+`docs/wiki/Delivery-plan.md`, or the correction note at the top of
+`docs/wiki/Architecture-feasibility.md`: they contain the other side's conclusions.
