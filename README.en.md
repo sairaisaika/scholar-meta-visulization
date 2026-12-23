@@ -50,7 +50,7 @@ A site can use its own articles, the platform's public data, or both.
 
 ```bash
 # The prebuilt package is attached to every GitHub release (npm and yarn take the same link)
-pnpm add https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.14/scholar-meta-0.6.14.tgz
+pnpm add https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.15/scholar-meta-0.6.15.tgz
 ```
 
 ```ts
