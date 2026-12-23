@@ -72,6 +72,7 @@ export const EVIDENCE_FEATURES: readonly EvidenceFeature[] = [
   {
     id: 'study_frames', audience: 'author', route: null, payload: 'EvidenceFrameNeighborhood',
     answers: '这篇论文研究的是谁、用了什么、对比什么、量什么（标签经概念词表分组），哪些研究在做同一件事（核心 / 相近 / 相关三圈，逐槽说明对到哪一级），同组原始研究的干预 × 结局分布，以及下一步该去抽哪几篇的数字',
+    // 生产端还有一个整池的入口 `alignStudyFramePool`：池里每篇各当一次种子，每一项与这里登记的逐篇函数逐字相同（同一个功能，不另登记一行）
     producer: main('frames', 'alignStudyFrames'), consumer: main('present', 'presentFrameNeighborhood'),
   },
   {

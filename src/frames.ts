@@ -288,33 +288,136 @@ function alignDesign(a: EvidenceStudyFrame, b: EvidenceStudyFrame): EvidenceFram
 
 const names = (vs: readonly EvidenceFrameValue[]) => vs.map((v) => v.label)
 
-/** 种子 × 候选 → 三圈邻居、证据地图、缺数字的队列。纯函数；池里与种子同键的作品跳过 */
-export function alignStudyFrames(
-  seed: EvidenceStudyFrame, pool: readonly EvidenceStudyFrame[], concepts: readonly EvidenceConcept[],
-  opts: { limit?: number; minSharedTags?: number; maxShare?: number; minPoolForShare?: number } = {},
-): EvidenceFrameNeighborhood {
-  const idx = indexConcepts(concepts)
+/** 对齐的可调参数（`alignStudyFrames` 与 `alignStudyFramePool` 相同），缺省见 `FRAME_DEFAULTS` */
+type AlignOptions = { limit?: number; minSharedTags?: number; maxShare?: number; minPoolForShare?: number }
+interface AlignParams { limit: number; minShared: number; maxShare: number; minPool: number }
+
+function alignParams(opts: AlignOptions): AlignParams {
   const finite = (x: number | undefined, d: number) => (typeof x === 'number' && Number.isFinite(x) ? x : d)
-  const limit = Math.max(0, Math.floor(finite(opts.limit, FRAME_DEFAULTS.limit)))
-  const minShared = Math.max(1, Math.floor(finite(opts.minSharedTags, FRAME_DEFAULTS.minSharedTags)))
-  const maxShare = finite(opts.maxShare, FRAME_DEFAULTS.maxShare)
-  const minPool = Math.max(1, Math.floor(finite(opts.minPoolForShare, FRAME_DEFAULTS.minPoolForShare)))
-  // 同一个作品键只留一份：结果行多的、其次值多的、再按内容排序，保证与池的顺序无关
+  return {
+    limit: Math.max(0, Math.floor(finite(opts.limit, FRAME_DEFAULTS.limit))),
+    minShared: Math.max(1, Math.floor(finite(opts.minSharedTags, FRAME_DEFAULTS.minSharedTags))),
+    maxShare: finite(opts.maxShare, FRAME_DEFAULTS.maxShare),
+    minPool: Math.max(1, Math.floor(finite(opts.minPoolForShare, FRAME_DEFAULTS.minPoolForShare))),
+  }
+}
+
+/** 同一个作品键只留一份：结果行多的、其次值多的、再按内容排序，保证与池的顺序无关。`skip` 是种子的键（逐篇对齐时池里与种子同键的不要） */
+function uniqueFrames(pool: readonly EvidenceStudyFrame[], skip: string | null): EvidenceStudyFrame[] {
   const unique = new Map<string, EvidenceStudyFrame>()
   const rank = (f: EvidenceStudyFrame) => [f.rows, allValues(f).length, f.design?.source === 'community' ? 1 : 0] as const
   for (const f of pool) {
-    if (!f || f.work_id === seed.work_id) continue
+    if (!f || (skip !== null && f.work_id === skip)) continue
     const prev = unique.get(f.work_id)
     if (!prev) { unique.set(f.work_id, f); continue }
     const a = rank(f), b = rank(prev)
     const better = a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] !== b[2] ? a[2] > b[2] : JSON.stringify(f) < JSON.stringify(prev)
     if (better) unique.set(f.work_id, f)
   }
-  const others = [...unique.values()]
-  // 太常见的主题与标签不算共享：按整个池（含种子）数
-  const n = others.length + 1
+  return [...unique.values()]
+}
+
+/** 每个主题、每个标签键出现在几篇作品上（一篇里重复的只数一次）。主题与标签键分开数 */
+function documentFrequency(frames: readonly EvidenceStudyFrame[]): Map<string, number> {
   const df = new Map<string, number>()
-  for (const f of [seed, ...others]) for (const k of new Set([...f.topic_ids.map((t) => `t\u0000${t}`), ...allValues(f).map((v) => `k\u0000${v.key}`)])) df.set(k, (df.get(k) ?? 0) + 1)
+  for (const f of frames) for (const k of new Set([...f.topic_ids.map((t) => `t\u0000${t}`), ...allValues(f).map((v) => `k\u0000${v.key}`)])) df.set(k, (df.get(k) ?? 0) + 1)
+  return df
+}
+
+/** 种子 × 候选 → 三圈邻居、证据地图、缺数字的队列。纯函数；池里与种子同键的作品跳过 */
+export function alignStudyFrames(
+  seed: EvidenceStudyFrame, pool: readonly EvidenceStudyFrame[], concepts: readonly EvidenceConcept[],
+  opts: AlignOptions = {},
+): EvidenceFrameNeighborhood {
+  const others = uniqueFrames(pool, seed.work_id)
+  // 太常见的主题与标签不算共享：按整个池（含种子）数
+  return alignSeed(seed, others, others.length + 1, documentFrequency([seed, ...others]), indexConcepts(concepts), concepts, alignParams(opts))
+}
+
+/**
+ * 整池对齐一次：池里每个作品键各当一次种子，返回各自的邻居。结果与对每一篇调 `alignStudyFrames(那一篇, pool, concepts, opts)` 逐字相同，只是快：
+ *   · 「人人都有」的统计整池只做一次（逐篇调用时每个种子都重数一遍）；
+ *   · 按概念及其上位、标签键、主题建倒排索引，每个种子只与「可能进圈」的作品逐组对齐，其余的一定不是邻居，直接跳过。
+ * 池里同一个作品键出现多次时先只留一份（留哪一份的规则与 `alignStudyFrames` 相同），留下的那一份当种子；
+ * 返回的先后＝各作品键在池里第一次出现的先后，每一项的 `seed` 就是当种子的那一份。空池回空数组。
+ * 导出一整批作品的邻居时用它；只看一篇时用 `alignStudyFrames`。
+ */
+export function alignStudyFramePool(
+  pool: readonly EvidenceStudyFrame[], concepts: readonly EvidenceConcept[],
+  opts: AlignOptions = {},
+): EvidenceFrameNeighborhood[] {
+  const idx = indexConcepts(concepts)
+  const p = alignParams(opts)
+  const frames = uniqueFrames(pool, null)
+  const n = frames.length
+  const df = documentFrequency(frames)
+  const informative = (k: string) => n < p.minPool || (df.get(k) ?? 0) / n <= p.maxShare
+  const ubiquitous = (v: EvidenceFrameValue) => !informative(`k\u0000${v.key}`)
+  // 进任何一圈的必要条件（圈的定义见 alignSeed）只有两种，候选＝满足其中之一的作品，比真正的邻居只多不少：
+  //   (a) 某个内容组对到「一样」或「同一个上位」——核心、相近必有，相关的第二个条件也是它；
+  //   (b) 共享至少 1 个不算常见的主题，并共享至少 minShared 个不算常见的标签键——相关的第一个条件，这里按原样数。
+  // (a) 的索引键：干预、对照、结局＝去掉人人都有的值以后，每个值的概念及其上位（没解析到概念的用标签键）——两边有一个键相同 ⇔ 这一组对到一样或上位；
+  //   研究对象＝完整的值的概念及其上位（没解析到概念的用标签键），去掉这一篇里人人都有的值带出来的那些——只靠它们对上的会降为 common，不算对上。
+  const post = (m: Map<string, number[]>, k: string, i: number) => { const a = m.get(k); if (a) a.push(i); else m.set(k, [i]) }
+  const slotPost = new Map<string, number[]>(), topicPost = new Map<string, number[]>(), keyPost = new Map<string, number[]>()
+  const slotTok: string[][] = [], topicTok: string[][] = [], keyTok: string[][] = []
+  for (let i = 0; i < n; i++) {
+    const f = frames[i]!
+    const st = new Set<string>()
+    for (const slot of CONCEPT_SLOTS) {
+      const vs = f.slots[slot]
+      if (slot === 'subject') {
+        const common = new Set(vs.filter(ubiquitous).flatMap((v) => (v.concept_id ? [v.concept_id, ...lineage(v.concept_id, idx)] : [v.key])))
+        for (const v of vs) {
+          if (v.concept_id) { for (const c of lineage(v.concept_id, idx)) if (!common.has(c)) st.add(`${slot}\u0000c\u0000${c}`) }
+          else if (!common.has(v.key)) st.add(`${slot}\u0000k\u0000${v.key}`)
+        }
+      } else {
+        for (const v of vs) {
+          if (ubiquitous(v)) continue
+          if (v.concept_id) for (const c of lineage(v.concept_id, idx)) st.add(`${slot}\u0000c\u0000${c}`)
+          else st.add(`${slot}\u0000k\u0000${v.key}`)
+        }
+      }
+    }
+    const tt = [...new Set(f.topic_ids)].filter((t) => informative(`t\u0000${t}`))
+    const kt = [...new Set(allValues(f).map((v) => v.key))].filter((k) => informative(`k\u0000${k}`))
+    slotTok.push([...st]); topicTok.push(tt); keyTok.push(kt)
+    for (const k of st) post(slotPost, k, i)
+    for (const k of tt) post(topicPost, k, i)
+    for (const k of kt) post(keyPost, k, i)
+  }
+  // 记号数组：mark[j] === i 表示 j 已是种子 i 的候选；每换一个种子不用清零
+  const mark = new Int32Array(n).fill(-1), topicMark = new Int32Array(n).fill(-1), countMark = new Int32Array(n).fill(-1), count = new Int32Array(n)
+  const out: EvidenceFrameNeighborhood[] = []
+  for (let i = 0; i < n; i++) {
+    const candidates: number[] = []
+    for (const k of slotTok[i]!) for (const j of slotPost.get(k)!) if (j !== i && mark[j] !== i) { mark[j] = i; candidates.push(j) }
+    if (topicTok[i]!.length > 0 && keyTok[i]!.length >= p.minShared) {
+      for (const k of topicTok[i]!) for (const j of topicPost.get(k)!) topicMark[j] = i
+      for (const k of keyTok[i]!) for (const j of keyPost.get(k)!) {
+        if (j === i || topicMark[j] !== i || mark[j] === i) continue
+        const c = countMark[j] === i ? (count[j] ?? 0) + 1 : 1
+        countMark[j] = i; count[j] = c
+        if (c >= p.minShared) { mark[j] = i; candidates.push(j) }
+      }
+    }
+    // 候选按池里的先后交下去，与逐篇对齐时看到的先后一致
+    candidates.sort((a, b) => a - b)
+    out.push(alignSeed(frames[i]!, candidates.map((j) => frames[j]!), n, df, idx, concepts, p))
+  }
+  return out
+}
+
+/**
+ * 一个种子对一批作品。`others` 是要与种子逐组比的作品（不含种子、作品键不重复）：逐篇对齐时是整个池，整池对齐时只是候选；
+ * `n` 与 `df` 总是按整个池（含种子）数的，所以「人人都有」的判断不随 `others` 变。
+ */
+function alignSeed(
+  seed: EvidenceStudyFrame, others: readonly EvidenceStudyFrame[], n: number, df: ReadonlyMap<string, number>,
+  idx: ConceptIndex, concepts: readonly EvidenceConcept[], p: AlignParams,
+): EvidenceFrameNeighborhood {
+  const { limit, minShared, maxShare, minPool } = p
   const informative = (k: string) => n < minPool || (df.get(k) ?? 0) / n <= maxShare
   // 0.6.11：出现在太多作品上的概念（这个语料里的 ADHD）对齐时从两边拿掉——人人都有的东西不说明两篇在做同一件事
   const ubiquitous = (v: EvidenceFrameValue) => !informative(`k\u0000${v.key}`)
@@ -330,7 +433,10 @@ export function alignStudyFrames(
     }
     const a2 = a.filter((v) => !ubiquitous(v)), b2 = b.filter((v) => !ubiquitous(v))
     if ((a2.length === 0 || b2.length === 0) && a.length > 0 && b.length > 0) {
-      const shared = a.filter((v) => ubiquitous(v) && b.some((w) => (w.concept_id ?? w.key) === (v.concept_id ?? v.key)))
+      // 两边都找：同一概念两种写法、只有一种写法人人都有时，从哪一边当种子都得算出同一个结果（邻居关系对称靠这一处）
+      const id = (v: EvidenceFrameValue) => v.concept_id ?? v.key
+      const sharedFrom = (x: readonly EvidenceFrameValue[], y: readonly EvidenceFrameValue[]) => x.filter((v) => ubiquitous(v) && y.some((w) => id(w) === id(v)))
+      const shared = [...sharedFrom(a, b), ...sharedFrom(b, a)]
       if (shared.length > 0) return { match: 'common', via: [...new Set(shared.map((v) => v.concept_id ?? v.key))].sort() }
     }
     return alignSlot(a2, b2, idx, false)

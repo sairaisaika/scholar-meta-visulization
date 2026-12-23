@@ -48,7 +48,7 @@ const tierRank = (t: EvidenceTrustTier) => { const i = EVIDENCE_TRUST_TIERS.inde
 const isPerson = (a: EvidenceAnnotation) => a.by.kind === 'person'
 const text = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
-/** 两次抄录是不是同一行：度量与方向相等；点估计与区间在容差内（相对或绝对，取大者）；n 精确；p 比到 3 位有效数字。 */
+/** 两次抄录是不是同一行：度量与方向相等；点估计与区间在容差内（相对或绝对，取大者；相对容差按 `a` 的数算，所以差在边上时换个先后结果可以不同）；n 精确；p 比到 3 位有效数字。 */
 export function matchReExtraction(
   a: { effect: EvidenceRowEffectInput | null; direction: EvidenceDirection | null } | null,
   b: { effect: EvidenceRowEffectInput | null; direction: EvidenceDirection | null } | null,
@@ -283,7 +283,8 @@ function decideSubject(group: readonly EvidenceAnnotation[], policy: EvidenceCom
 
 /**
  * 竞争值检查（导出时做，手上有原始行）：同一作品里语境相同、度量相同的 ≥ 2 条 accepted 行，
- * 数值在容差内 ⇒ 互为一次独立复录（single 升 double）；不在 ⇒ 全部降 disputed 并标 `competing_value`。
+ * 两两都在容差内 ⇒ 互为一次独立复录（single 升 double）；只要有一对不在 ⇒ 这一组全部降 disputed 并标 `competing_value`。
+ * 一对「在容差内」＝拿哪一条当基准都在容差内（相对容差等于按两个数里绝对值较小的算）。结论不随行的先后变。
  */
 export function reconcileRows(
   rows: ReadonlyArray<{ decision: EvidenceCommunityDecision; input: Extract<EvidenceAnnotationPayload, { kind: 'row' }> }>,
@@ -301,7 +302,12 @@ export function reconcileRows(
   }
   for (const g of groups.values()) {
     if (g.length < 2) continue
-    const allMatch = g.every((r) => matchReExtraction({ effect: r.input.effect, direction: r.input.direction }, { effect: g[0]!.input.effect, direction: g[0]!.input.direction }, policy.row.tolerance).match)
+    // 两两比：容差不传递（甲乙一致、甲丙一致，乙丙可以不一致），只与第一行比的话结论会随顺序变
+    // 一对要正着比、反着比都一致才算一致：`matchReExtraction` 的相对容差按第一个数算，只比一个方向时，差落在容差边上的一对谁排前面结论不同
+    const side = (r: (typeof rows)[number]) => ({ effect: r.input.effect, direction: r.input.direction })
+    const agree = (r: (typeof rows)[number], o: (typeof rows)[number]) =>
+      matchReExtraction(side(r), side(o), policy.row.tolerance).match && matchReExtraction(side(o), side(r), policy.row.tolerance).match
+    const allMatch = g.every((r, i) => g.slice(i + 1).every((o) => agree(r, o)))
     for (const r of g) {
       const d = r.decision
       if (allMatch) {
@@ -943,6 +949,7 @@ export function mergeCommunityRecords(
 //   · 生效的分片清单在索引里，**最后才换**：读的人看到的总是完整的一版，任何一步不成索引都不动；
 //   · 写到一半被杀：动手写分片之前先把要写的键记进索引的 `pending`；下次刷新开头把其中没生效的删掉（端口不需要「列出所有键」）；
 //   · 有人正在读旧版：换索引时旧键不马上删，记进 `retired`，下一次刷新开头才删——正在读的请求有一个刷新周期的时间读完。
+//   · 存储自己丢了分片：刷新看不到（没变的分片它不读）；宿主定期调体检入口 `checkCommunityShards`，它按索引逐片读一遍、报缺哪片，只读不写。
 // 整份快照的两个函数（`refreshCommunityExport` / `mergeCommunityRecords`）照旧保留，小站照旧能用。
 
 /** 索引里的一片：存储键、哈希、作品数、这一片里出现过的标签键 */
@@ -1279,6 +1286,80 @@ async function readShardsByKeys(store: CommunityShardStore, keys: readonly strin
     }
   }
   return { ok: true, index, works, shards_read: shardsRead, duplicates }
+}
+
+/** 体检时一片对不上的地方：`works` 篇数、`tags` 这一片里出现过的标签键、`shape` 不是作品数组、`key` 索引里这一片的存储键与它记的校验码（或清单里的校验码）对不上 */
+export type CommunityShardMismatch = 'works' | 'tags' | 'shape' | 'key'
+
+export interface CommunityShardCheckResult {
+  /** 索引里的每一片都读到了，而且与索引记的对得上 */
+  ok: boolean
+  /**
+   * `damaged` 有缺的或对不上的片（见 `missing` / `mismatched`）；`store_error` 端口抛了（读索引时，或读某几片时——后者列在 `unreadable`），没读成不等于缺；
+   * `no_index` 没有可用的索引（还没刷新成功过、索引被删了、或读回形状不可用）；完好为 null
+   */
+  reason: 'damaged' | 'store_error' | 'no_index' | null
+  /** 索引里生效的片数 */
+  shards: number
+  /** 读到了而且对得上的片数 */
+  checked: number
+  /** 存储里没有的片（清单里的路径，按清单的次序） */
+  missing: string[]
+  /** 读到了但与索引记的对不上的片，各带一处对不上的地方 */
+  mismatched: Array<{ path: string; why: CommunityShardMismatch }>
+  /** 读的时候端口抛了的片：不知道在不在，不算缺 */
+  unreadable: string[]
+}
+
+/**
+ * 分片存储体检：读一次索引，再把索引里生效的每一片各读一次（不看标签、不碰待清理的键），报缺哪些片、哪些片与索引记的对不上。
+ * **只读不写**——发现了问题也不修；恢复由宿主做（删掉自己存的索引再刷新一次，见接入指南）。刷新不替它发现丢片：没变的分片刷新不去读。
+ * 核的是索引记着的东西：这一片在不在、篇数、出现过的标签键、作品的形状，以及索引里的键是不是「路径@校验码」且与清单里的校验码一致。
+ * **核不了内容的校验码**：校验码是对导出原文算的，存储里放的是解析后的作品——篇数与标签都没变的改动（例如只改了题名）这里看不出来。
+ * 读某一片时端口抛了 ⇒ 记进 `unreadable`（没读成不等于缺），其余照常查完。从不抛。
+ */
+export async function checkCommunityShards(store: CommunityShardStore): Promise<CommunityShardCheckResult> {
+  const result: CommunityShardCheckResult = { ok: false, reason: null, shards: 0, checked: 0, missing: [], mismatched: [], unreadable: [] }
+  const got = await port<unknown>(() => store.readIndex())
+  if (!got.ok) return { ...result, reason: 'store_error' }
+  const index = got.value
+  if (!usableShardIndex(index)) return { ...result, reason: 'no_index' }
+  const done = new Set<string>()
+  for (const sh of index.manifest.shards) {
+    const entry = own(index.shards, sh.path)
+    if (!entry || done.has(sh.path)) continue
+    done.add(sh.path)
+    result.shards++
+    if (entry.key !== shardKey(sh.path, entry.sha256) || String(sh.sha256).toLowerCase() !== entry.sha256) {
+      result.mismatched.push({ path: sh.path, why: 'key' })
+      continue
+    }
+    const r = await port<unknown>(() => store.readShard(entry.key))
+    if (!r.ok) { result.unreadable.push(sh.path); continue }
+    if (r.value === null || r.value === undefined) { result.missing.push(sh.path); continue }
+    const why = shardMismatch(r.value, entry)
+    if (why) result.mismatched.push({ path: sh.path, why })
+    else result.checked++
+  }
+  result.reason = result.missing.length + result.mismatched.length > 0 ? 'damaged' : result.unreadable.length > 0 ? 'store_error' : null
+  result.ok = result.reason === null
+  return result
+}
+
+/** 存储读回的一片与索引记的哪里对不上；都对得上回 null */
+function shardMismatch(list: unknown, entry: CommunityShardEntry): CommunityShardMismatch | null {
+  if (!Array.isArray(list)) return 'shape'
+  if (list.length !== entry.works) return 'works'
+  const tags = new Set<string>()
+  for (const w of list) {
+    if (!isRecord(w) || typeof w.work_id !== 'string' || !Array.isArray(w.tags)) return 'shape'
+    for (const t of w.tags) {
+      if (!isRecord(t) || typeof t.tag_key !== 'string') return 'shape'
+      tags.add(t.tag_key)
+    }
+  }
+  const have = [...tags].sort()
+  return have.length === entry.tags.length && have.every((k, i) => k === entry.tags[i]) ? null : 'tags'
 }
 
 /**

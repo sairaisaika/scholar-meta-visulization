@@ -142,6 +142,14 @@ describe('③ 裁决', () => {
     expect(resolveWorkTags(base)[0]).toMatchObject({ state: 'disputed', decided_by: 'editor' })
     expect(resolveWorkTags([...base, as(maintainer, 'remove', 'Sleep', '2026-01-05')])[0]).toMatchObject({ state: 'absent', decided_by: 'maintainer' })
   })
+  // @spec SMV-LEDGER-002
+  it('同一级里二对一仍然是争议（不取多数）：两个说有一个说没有、一个说有两个说没有都一样', () => {
+    const editor3: EvidenceTagActor = { ...editor2, id: 'editor-3' }
+    expect(resolveWorkTags([as(editor, 'add', 'Sleep', '2026-01-01'), as(editor2, 'add', 'Sleep', '2026-01-02'), as(editor3, 'remove', 'Sleep', '2026-01-03')])[0])
+      .toMatchObject({ state: 'disputed', decided_by: 'editor', support: { editor: { add: 2, remove: 1 } } })
+    expect(resolveWorkTags([as(editor, 'add', 'Sleep', '2026-01-01'), as(editor2, 'remove', 'Sleep', '2026-01-02'), as(editor3, 'remove', 'Sleep', '2026-01-03')])[0])
+      .toMatchObject({ state: 'disputed', decided_by: 'editor', support: { editor: { add: 1, remove: 2 } } })
+  })
   // @spec SMV-LEDGER-003
   it('模型的最新立场没把握 ⇒ 没有立场（不回退到它更早的高置信结论）', () => {
     expect(resolveWorkTags([as(modelA, 'add', 'Diet', '2026-01-01', 0.9), as(modelA, 'add', 'Diet', '2026-02-01', 0.2)])).toEqual([])
@@ -435,6 +443,15 @@ describe('0.6.6：词表匹配不认被否定的命中', () => {
     expect(await tags({ title: 'Stimulant-naive children with ADHD' })).toEqual(['ADHD'])
     expect(await tags({ title: 'Stimulant-naïve adults' })).toEqual([])
     expect(await tags({ title: 'Outcomes without medication' })).toEqual([])
+  })
+  // @spec SMV-TAGGER-002
+  it('前一个词紧挨着 not / no：不算（大小写、连字符一样）；隔了一个词就照常算', async () => {
+    expect(await tags({ title: 'Children not medication treated' })).toEqual([])
+    expect(await tags({ title: 'No medication was given to controls' })).toEqual([])
+    expect(await tags({ title: 'Outcomes in no-stimulant arms' })).toEqual([])
+    expect(await tags({ title: 'NOT ADHD but anxiety' })).toEqual([])
+    expect(await tags({ title: 'Not only stimulant but also exercise' })).toEqual(['Stimulants'])
+    expect(await tags({ title: 'No medication versus medication' })).toEqual(['Pharmacotherapy'])
   })
   it('「with and / or without X」不算否定；free 不当否定（gluten-free diet 讲的正是饮食）', async () => {
     expect(await tags({ title: 'Children with and without ADHD' })).toEqual(['ADHD'])

@@ -9,7 +9,7 @@
  */
 import { assessQuorum, DEFAULT_QUORUM_RULE, resolveWorkTags, resolveWorkTagsWithPending, DEFAULT_LEDGER_POLICY } from '../src/ledger'
 import {
-  resolveAnnotations, matchReExtraction, resolveConcepts, publicWorkCard, readCommunityExport, createCommunityPorts, mergeWorkTagSources, reconcileRows,
+  resolveAnnotations, matchReExtraction, resolveConcepts, publicWorkCard, readCommunityExport, createCommunityPorts, mergeCommunityRecords, mergeWorkTagSources, reconcileRows,
   communityStateToWorkTagState, DEFAULT_COMMUNITY_POLICY,
 } from '../src/community'
 import { describeLadderGap } from '../src/ladder'
@@ -168,6 +168,31 @@ describe('③ resolveAnnotations', () => {
     expect(d[0]).toMatchObject({ state: 'accepted', quorum: { n: 2, add: 2, remove: 0, challengers: 1, challenged: true }, reasons: ['still wrong'] })
     expect(resolveAnnotations([ann(c1, 'tag', 'add', 'tag:adhd', { kind: 'tag', tag: 'ADHD' })], DEFAULT_COMMUNITY_POLICY, { blocklist: ['gh:1'] })).toEqual([])
   })
+  // @spec SMV-QUORUM-007
+  it('黑名单留档不计：被拉黑的是挑战者 ⇒ 结论与他没来过一样；交进来的断言原样留着', () => {
+    const input = [
+      ann(c1, 'tag', 'add', 'tag:adhd', { kind: 'tag', tag: 'ADHD' }),
+      ann(c2, 'review', 'endorse', 'tag:adhd', { kind: 'review', reason: null }),
+      ann(c3, 'review', 'dispute', 'tag:adhd', { kind: 'review', reason: 'spam spam spam' }),
+    ]
+    const frozen = JSON.stringify(input)
+    // 对照：不拉黑时他的不认可看得见，否则下面「与没来过一样」是空话
+    expect(resolveAnnotations(input)[0]).toMatchObject({ quorum: { challengers: 1, challenged: true }, reasons: ['spam spam spam'] })
+    const blocked = resolveAnnotations(input, DEFAULT_COMMUNITY_POLICY, { blocklist: ['gh:3'] })
+    expect(blocked).toEqual(resolveAnnotations(input.slice(0, 2)))
+    expect(blocked[0]).toMatchObject({ state: 'accepted', quorum: { n: 2, add: 2, challengers: 0, challenged: false }, reasons: [] })
+    // 留档：引擎不存记录，能承诺的是不删改交进来的数组
+    expect(input).toHaveLength(3)
+    expect(JSON.stringify(input)).toBe(frozen)
+  })
+  // @spec SMV-LEDGER-002, SMV-QUORUM-006
+  it('编辑层二对一仍然是争议（不取多数）：两认可一不认可、一认可两不认可都一样', () => {
+    const ed2 = person('gh:10', 'editor'); const ed3 = person('gh:12', 'editor')
+    const twoOne = resolveAnnotations([ann(ed, 'tag', 'add', 'tag:adhd', { kind: 'tag', tag: 'ADHD' }), ann(ed2, 'review', 'endorse', 'tag:adhd', { kind: 'review', reason: null }), ann(ed3, 'review', 'dispute', 'tag:adhd', { kind: 'review', reason: 'not about it' })])
+    expect(twoOne[0]).toMatchObject({ state: 'disputed', decided_by: 'editor', support: { editor: { add: 2, remove: 1 } } })
+    const oneTwo = resolveAnnotations([ann(ed, 'tag', 'add', 'tag:adhd', { kind: 'tag', tag: 'ADHD' }), ann(ed2, 'review', 'dispute', 'tag:adhd', { kind: 'review', reason: 'not about it' }), ann(ed3, 'review', 'dispute', 'tag:adhd', { kind: 'review', reason: 'agree, not about it' })])
+    expect(oneTwo[0]).toMatchObject({ state: 'disputed', decided_by: 'editor', support: { editor: { add: 1, remove: 2 } } })
+  })
   // @spec SMV-ROW-006
   it('分面单选：胜出值、其余值算反对、alternatives；design 缺出处封顶 pending', () => {
     const d = resolveAnnotations([
@@ -226,6 +251,27 @@ describe('④ 复录比对、概念解析、竞争值', () => {
     expect(matchReExtraction({ effect: a.effect, direction: null }, { effect: null, direction: null }).diffs).toEqual(['effect'])
     expect(matchReExtraction(null, { effect: null, direction: null }).match).toBe(false)
   })
+  // @spec SMV-ROW-004
+  it('度量不同 ⇒ 不一致，只报度量；区间上下限与点估计同一个容差：以内算一致，超出分别报下限 / 上限', () => {
+    const a = rowInput(-0.42)
+    const cmp = (effect: Record<string, unknown>) => matchReExtraction({ effect: a.effect, direction: null }, { effect: effect as never, direction: null })
+    expect(cmp({ ...a.effect, metric: 'md' })).toEqual({ match: false, diffs: ['metric'] })
+    expect(cmp({ ...a.effect, ci_low: a.effect.ci_low + 0.004, ci_high: a.effect.ci_high - 0.004 })).toEqual({ match: true, diffs: [] })
+    expect(cmp({ ...a.effect, ci_low: a.effect.ci_low + 0.02 })).toEqual({ match: false, diffs: ['ci_low'] })
+    expect(cmp({ ...a.effect, ci_high: a.effect.ci_high + 0.02 })).toEqual({ match: false, diffs: ['ci_high'] })
+  })
+  // @spec SMV-ROW-004
+  it('走整条裁决：复录只在度量上不同、或只在区间上限超出容差 ⇒ 抄录冲突', () => {
+    const base = rowInput(-0.42)
+    const re = (effect: Record<string, unknown>) => ({ kind: 'review' as const, reason: null, re_extraction: { effect: effect as never, direction: null }, peeked: false })
+    for (const effect of [{ ...base.effect, metric: 'md' }, { ...base.effect, ci_high: base.effect.ci_high + 0.02 }]) {
+      const d = resolveAnnotations([ann(c1, 'row', 'add', 'row:o1', base), ann(c2, 'review', 'endorse', 'row:o1', re(effect))])
+      expect(d[0]).toMatchObject({ state: 'disputed', issues: ['extraction_conflict'] })
+    }
+    // 对照：区间差在容差以内的复录照常成立
+    const ok = resolveAnnotations([ann(c1, 'row', 'add', 'row:o1', base), ann(c2, 'review', 'endorse', 'row:o1', re({ ...base.effect, ci_low: base.effect.ci_low + 0.004 }))])
+    expect(ok[0]).toMatchObject({ state: 'accepted', verification: 'double', issues: [] })
+  })
   it('概念解析按别名归一；只认 active；解析不到的分面不出现', () => {
     const concepts: EvidenceConcept[] = [
       { id: 'c:outcome/adhd-symptoms', facet: 'outcome', label: { zh: 'ADHD 症状', en: 'ADHD symptoms' }, aliases: ['ADHD-RS total score', 'SNAP-IV total'], broader: [], status: 'active' },
@@ -250,6 +296,66 @@ describe('④ 复录比对、概念解析、竞争值', () => {
     const c = mk(-0.42, 'pending', 'single'); const d = mk(-0.421, 'pending', 'single')
     reconcileRows([c, d])
     expect([c.decision.state, c.decision.verification, c.decision.issues]).toEqual(['accepted', 'double', []])
+  })
+  // @spec SMV-ROW-008
+  it('竞争值不随顺序变：三条里只要有一对超出容差，六种顺序下三条都 disputed；两两都在容差内，六种顺序下都成立', () => {
+    const mk = (value: number) => ({
+      input: rowInput(value), decision: {
+        work_id: W, subject: `row:${value}`, kind: 'row' as const, state: 'accepted' as const, decided_by: 'contributor' as const, support: {}, verification: 'single' as 'single' | 'double', re_extractions: 0, effective_id: null, value: null,
+        issues: [] as Array<'competing_value'>, last_changed: '', reasons: [],
+        quorum: { n: 2, add: 2, remove: 0, unsure: 0, challengers: 0, challenged: false, share: 1, ci_low: 0.549, ci_high: 1, z: 1.28, threshold: 0.5, confidence: 0.8, min_independent: 2 },
+      },
+    })
+    const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
+    // 按数值读结论，与传入顺序无关
+    const verdict = (values: number[], order: number[]) => {
+      const rows = order.map((i) => mk(values[i]!))
+      reconcileRows(rows)
+      return [...rows].sort((p, q) => p.input.effect.value - q.input.effect.value).map((r) => [r.input.effect.value, r.decision.state, r.decision.verification, r.decision.issues])
+    }
+    // 容差是相对 0.5% 与绝对 0.005 取大：-0.420 与另两条各差 0.004（一致），-0.424 与 -0.416 差 0.008（不一致）
+    const clash = [-0.42, -0.424, -0.416]
+    expect(matchReExtraction({ effect: rowInput(clash[0]!).effect, direction: null }, { effect: rowInput(clash[1]!).effect, direction: null }).match).toBe(true)
+    expect(matchReExtraction({ effect: rowInput(clash[0]!).effect, direction: null }, { effect: rowInput(clash[2]!).effect, direction: null }).match).toBe(true)
+    expect(matchReExtraction({ effect: rowInput(clash[1]!).effect, direction: null }, { effect: rowInput(clash[2]!).effect, direction: null }).match).toBe(false)
+    const disputed = clash.slice().sort((p, q) => p - q).map((v) => [v, 'disputed', 'single', ['competing_value']])
+    for (const order of orders) expect({ order, verdict: verdict(clash, order) }).toEqual({ order, verdict: disputed })
+    // 对照：三条两两都在容差内 ⇒ 不论先后都互为复录
+    const agree = [-0.42, -0.422, -0.418]
+    const accepted = agree.slice().sort((p, q) => p - q).map((v) => [v, 'accepted', 'double', []])
+    for (const order of orders) expect({ order, verdict: verdict(agree, order) }).toEqual({ order, verdict: accepted })
+  })
+  // @spec SMV-ROW-009
+  it('竞争值不随顺序变（相对容差边上）：差按较大的数算在容差内、按较小的数算超出 ⇒ 两种、六种顺序都 disputed', () => {
+    const mk = (value: number) => ({
+      input: rowInput(value, { ci_low: -1000, ci_high: 1000 }), decision: {
+        work_id: W, subject: `row:${value}`, kind: 'row' as const, state: 'accepted' as const, decided_by: 'contributor' as const, support: {}, verification: 'single' as 'single' | 'double', re_extractions: 0, effective_id: null, value: null,
+        issues: [] as Array<'competing_value'>, last_changed: '', reasons: [],
+        quorum: { n: 2, add: 2, remove: 0, unsure: 0, challengers: 0, challenged: false, share: 1, ci_low: 0.549, ci_high: 1, z: 1.28, threshold: 0.5, confidence: 0.8, min_independent: 2 },
+      },
+    })
+    const verdict = (values: number[]) => {
+      const rows = values.map(mk)
+      reconcileRows(rows)
+      return [...rows].sort((p, q) => p.input.effect.value - q.input.effect.value).map((r) => [r.input.effect.value, r.decision.state, r.decision.verification, r.decision.issues])
+    }
+    const eff = (v: number) => ({ effect: mk(v).input.effect, direction: null })
+    // 相对容差 0.5%：20 与 20.1 差 0.1，20.1 的 0.5% 是 0.1005（够），20 的 0.5% 是 0.1（浮点下差一点不够）—— 单看一个方向，谁当基准结论不同
+    for (const [lo, hi] of [[20, 20.1], [100, 100.502], [2, 2.01004], [-12.5, -12.5627]] as const) {
+      const small = Math.abs(lo) < Math.abs(hi) ? lo : hi, big = small === lo ? hi : lo
+      expect([matchReExtraction(eff(big), eff(small)).diffs, matchReExtraction(eff(small), eff(big)).diffs]).toEqual([[], ['value']])
+      const disputed = [lo, hi].sort((p, q) => p - q).map((v) => [v, 'disputed', 'single', ['competing_value']])
+      expect({ pair: [lo, hi], verdict: verdict([lo, hi]) }).toEqual({ pair: [lo, hi], verdict: disputed })
+      expect({ pair: [hi, lo], verdict: verdict([hi, lo]) }).toEqual({ pair: [hi, lo], verdict: disputed })
+    }
+    // 三条：100 与 100.3、100.3 与 100.502 两个方向都一致，100 与 100.502 只有一个方向一致
+    const three = [100, 100.3, 100.502]
+    const disputed3 = three.map((v) => [v, 'disputed', 'single', ['competing_value']])
+    for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) expect({ order, verdict: verdict(order.map((i) => three[i]!)) }).toEqual({ order, verdict: disputed3 })
+    // 对照：差再小一点，两个方向都一致 ⇒ 两种顺序都互为复录
+    const accepted = [[100, 'accepted', 'double', []], [100.4, 'accepted', 'double', []]]
+    expect(verdict([100, 100.4])).toEqual(accepted)
+    expect(verdict([100.4, 100])).toEqual(accepted)
   })
   it('裁决 → 账本立场', () => {
     expect(['accepted', 'confirmed', 'rejected', 'removed', 'disputed', 'pending'].map((s) => communityStateToWorkTagState(s as never))).toEqual(['present', 'present', 'absent', 'absent', 'disputed', null])
@@ -341,6 +447,44 @@ describe('⑤ 导出读取与宿主端口', () => {
     expect(records[0]!.data_provenance).toMatchObject({ locator: 'Table 2', verification: 'double', decided_by: 'contributor' })
     expect(contexts[0]).toMatchObject({ record_id: records[0]!.id, outcome: 'ADHD-RS total score' })
     expect(ports.work('pmid:31900000')?.work_id).toBe(W)
+  })
+  // @spec SMV-ROW-007
+  it('同一位置两条各自成立、数值冲突的行都不进图：文章没有效应量、结果行为空、合并进图的那条没有效应量；容差以内的对照照常进', async () => {
+    const at = (value: number, rowId: string) => ({ ...rowInput(value), context: { ...rowInput(value).context, row_id: rowId } })
+    const through = (v1: number, v2: number) => {
+      // 两条行各由一人提出、另一人盲复录一致 ⇒ 各自成立（两人复录）；再过竞争值、导出读回
+      const ds = resolveAnnotations([
+        ann(c1, 'row', 'add', 'row:o1', at(v1, 'o1')), ann(c2, 'review', 'endorse', 'row:o1', reExtract(v1)),
+        ann(c3, 'row', 'add', 'row:o2', at(v2, 'o2')), ann(c1, 'review', 'endorse', 'row:o2', reExtract(v2)),
+      ])
+      const rows = [{ row_id: 'o1', input: at(v1, 'o1'), decision: ds.find((d) => d.subject === 'row:o1')! }, { row_id: 'o2', input: at(v2, 'o2'), decision: ds.find((d) => d.subject === 'row:o2')! }]
+      const before = rows.map((r) => r.decision.state)
+      reconcileRows(rows)
+      const read = readCommunityExport(manifest, [[JSON.parse(JSON.stringify(work({ rows })))]])
+      if (!read.ok) throw new Error(JSON.stringify(read.issues))
+      expect(read.issues).toEqual([])
+      return { before, rows, exp: read.value }
+    }
+    const merge = (exp: EvidenceCommunityExport, min: 'single' | 'double') => mergeCommunityRecords({ export: exp, fetched_at: '2026-11-03T00:00:00Z' }, { tags: ['ADHD'], external: [], settings: { 'community.apply': 'tags_and_records', 'community.minVerification': min } })
+
+    const clash = through(-0.42, -0.2)
+    expect(clash.before).toEqual(['accepted', 'accepted'])
+    expect(clash.rows.map((r) => [r.decision.state, r.decision.issues])).toEqual([['disputed', ['competing_value']], ['disputed', ['competing_value']]])
+    for (const min of ['single', 'double'] as const) {
+      const ports = createCommunityPorts(clash.exp, { minVerification: min })
+      expect(ports.outcomes(W, { minVerification: min })).toEqual([])
+      expect(ports.records().records.map((r) => r.effect)).toEqual([null]) // 作品还在（名片与设计），数字不在
+      expect((await ports.articles.listArticles({}) as Array<Record<string, unknown>>)[0]).toMatchObject({ id: W, effect: null, direction: null })
+      const merged = merge(clash.exp, min)
+      expect(merged.community).toHaveLength(1)
+      expect(merged.community[0]!.effect).toBeNull()
+    }
+    // 对照：同一条路上、容差以内的两条照常进图，而且只取一条——上面的「没有」不是夹具造成的
+    const agree = through(-0.42, -0.421)
+    expect(agree.rows.map((r) => r.decision.state)).toEqual(['accepted', 'accepted'])
+    expect(createCommunityPorts(agree.exp).outcomes(W)).toHaveLength(2)
+    expect((await createCommunityPorts(agree.exp).articles.listArticles({}) as Array<Record<string, unknown>>)[0]).toMatchObject({ effect: { metric: 'smd', value: -0.42 } })
+    expect(merge(agree.exp, 'double').community.map((r) => r.effect?.value)).toEqual([-0.42])
   })
   it('合并账本端口：先到先得（宿主账本优先）；一个来源抛错整体抛错', async () => {
     const host = { async forWorks(ids: readonly string[]) { return new Map(ids.filter((i) => i === W).map((i) => [i, [{ tag_key: 'host', label: 'Host', state: 'present' as const, decided_by: 'editor' as const, support: {}, last_changed: '' }]])) } }

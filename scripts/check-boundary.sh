@@ -6,9 +6,13 @@
 # 另：主入口 index.ts 不许导出 openalex（出网代码只走单独入口）；
 #     浏览器能用的入口（index / client）运行时的依赖图里不许有服务端模块（scripts/check-entry-graph.mjs）；
 #     只有 openalex.ts（出网到外部源）与 client.ts（打宿主自己的 API）可以调 fetch。
+# 用法：bash scripts/check-boundary.sh [仓根]
+#   不带参数查本仓；带参数查那个目录下的 src/（闸自己的测试拿它查一份带违规样本的副本）。
 # @spec SMV-API-007
 set -euo pipefail
-cd "$(dirname "$0")/.."
+scripts="$(cd "$(dirname "$0")" && pwd)"
+cd "${1:-$scripts/..}"
+if [ ! -d src ]; then echo "❌ $(pwd) 下没有 src/：查不了，不当成干净"; exit 2; fi
 bad=$(grep -rnE "server-only|from ['\"]next/|from ['\"]react|process\.env|from ['\"]@/" src/ || true)
 if [ -n "$bad" ]; then echo "❌ src/ 里有宿主耦合："; echo "$bad"; exit 1; fi
 if grep -nE "openalex" src/index.ts | grep -vE "^\s*[0-9]+:\s*(//|\*|/\*)" | grep -E "export|import" >/dev/null; then
@@ -18,5 +22,5 @@ fi
 fetchers=$(grep -nE "(^|[^.A-Za-z_'\"\`])fetch([^A-Za-z_]|$)" src/*.ts | grep -vE "^[^:]+:[0-9]+:[[:space:]]*(//|\*|/\*)" \
   | grep -vE "fetch\?:|typeof fetch|'\[evidence\.[a-z]+\] fetch failed'" | cut -d: -f1 | sort -u | grep -vE "^src/(openalex|client)\.ts$" || true)
 if [ -n "$fetchers" ]; then echo "❌ 只有 openalex.ts 与 client.ts 可以调 fetch："; echo "$fetchers"; exit 1; fi
-node scripts/check-entry-graph.mjs
+node "$scripts/check-entry-graph.mjs" "$(pwd)"
 echo "✅ 引擎边界干净"

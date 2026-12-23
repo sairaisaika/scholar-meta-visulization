@@ -4,7 +4,8 @@ import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+// 用法：node scripts/check-entry-graph.mjs [仓根]。不带参数查本仓。
+const root = resolve(process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), '..'))
 const BROWSER_SAFE = ['src/index.ts', 'src/client.ts']
 const SERVER_ONLY = ['src/openalex.ts', 'src/openalex-counts.ts', 'src/openalex-meta.ts', 'src/service.ts', 'src/http.ts']
 const IMPORT_RE = [

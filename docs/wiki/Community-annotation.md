@@ -98,7 +98,7 @@ GitHub 硬约束（设计输入）：单文件 > 50 MB 警告、> 100 MB 拒绝�
 2. 从最高层往下找第一个有人表态的层级（SMV `resolveWorkTags` 的既有五规则）：维护者 / 编辑层有立场 ⇒ 这一级说了算；层内一致 ⇒ `confirmed` / `removed`，不一致 ⇒ `disputed`（不投票），由另一位审核定案。**维护者的「覆盖」就是它在最高层**，没有第二套规则。
 3. 只有贡献者层有立场时启用比例规则：`z = normalQuantile(0.5 + 0.8/2) ≈ 1.2816`，`[lo, hi] = wilsonInterval(k, n, z)`：`n ≥ 2 ∧ lo > 0.5` ⇒ **accepted**；`n ≥ 2 ∧ hi < 0.5` ⇒ **rejected**；跨门槛且两边都有人 ⇒ **disputed**；其余 ⇒ **pending**。两侧 80% 区间的下界 > 0.5 等价于单侧 90%。
 4. **挑战规则**：反对人数 < `min_disputers` 时这些 remove 不入 n，只标 `challenged: true` 进维护者队列——单个 7 天龄账号不能把 2:0 的 accepted 打成 disputed。
-5. **行的附加规则**：要 accepted 还需 `verification ∈ { double, editor }`（≥ 1 次独立盲复录在容差内一致，或编辑层提出 / 认可），否则停在 pending（`needs_re_extraction`）；同一 frame 槽位 ≥ 2 条 accepted 行 ⇒ 全部降 disputed 并标 `competing_value`；缺 `locator` 的抬级字段封顶 pending（`missing_locator`）。
+5. **行的附加规则**：要 accepted 还需 `verification ∈ { double, editor }`（≥ 1 次独立盲复录在容差内一致，或编辑层提出 / 认可），否则停在 pending（`needs_re_extraction`）；同一 frame 槽位 ≥ 2 条 accepted 行、两两比对只要有一对超出容差 ⇒ 全部降 disputed 并标 `competing_value`（结论不随行的先后变）；缺 `locator` 的抬级字段封顶 pending（`missing_locator`）。
 6. **导出到账本立场的映射**：accepted / confirmed → `present`；rejected / removed → `absent`；disputed → `disputed`；**pending 不转成 `EvidenceWorkTag`**（账本没说），单独放在导出的 `pending` 列表里给页面与任务板。
 
 算例（z = 1.2816）：1:0 → [0.378, 1] pending；2:0 → [0.549, 1] accepted；3:1 → [0.433, 0.922] disputed；4:1 → [0.514, 0.938] accepted；1:1 → [0.164, 0.836] disputed；1:4 → [0.062, 0.486] rejected；7:3 → [0.497, 0.846] disputed；8:2 → [0.602, 0.914] accepted。置信度旋钮（一致同意首次 accepted 所需人数 / 有 1 人反对时所需总人数）：0.80 → 2 / 5；0.90 → 3 / 7；0.95 → 4 / 8。

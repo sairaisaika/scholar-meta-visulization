@@ -1,4 +1,4 @@
-import { alignStudyFrames, checkConceptHierarchy, getMessages, presentFrameNeighborhood, studyFrameFromCommunity, studyFrameOf } from '../src'
+import { alignStudyFramePool, alignStudyFrames, checkConceptHierarchy, getMessages, presentFrameNeighborhood, studyFrameFromCommunity, studyFrameOf } from '../src'
 import type { EvidenceCommunityWork, EvidenceConcept, EvidenceStudyFrame } from '../src'
 
 const concept = (id: string, facet: EvidenceConcept['facet'], en: string, broader: string[] = [], aliases: string[] = []): EvidenceConcept => ({
@@ -241,8 +241,258 @@ describe('研究框架：评审挑出的边界', () => {
     expect(alignStudyFrames(SEED, [dupB, dupA], CONCEPTS)).toEqual(one)
   })
 
-  // @spec SMV-FRAME-012
-  it.todo('整池一次对齐：每一篇的邻居与逐篇对齐逐字相同')
+  describe('整池一次对齐（alignStudyFramePool）', () => {
+    // 固定种子的伪随机池：词表有三级上位、只用来归类的概念、别名；作品里有同概念、同上位、兄弟、只写了类、多种干预、当对照的药、
+    // 词表外的标签（两篇之间可能只共享它们）、缺组、综述与试验、人人都有的概念与年龄段、共享主题、什么都不带的作品
+    const poolOf = (count: number, seed: number): { frames: EvidenceStudyFrame[]; concepts: EvidenceConcept[] } => {
+      let state = seed
+      const rnd = () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 4294967296 }
+      const one = <T,>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)]!
+      const some = (xs: readonly string[], p: number) => xs.filter(() => rnd() < p)
+      const classes = ['A', 'B', 'C', 'D', 'E'], families = ['X', 'Y', 'Z']
+      const drugs = classes.flatMap((c) => [1, 2, 3, 4].map((i) => `Drug ${c}${i}`))
+      const outcomes = families.flatMap((f) => [1, 2, 3, 4, 5].map((i) => `Outcome ${f}${i}`))
+      const concepts: EvidenceConcept[] = [
+        { ...concept('c:intervention/any-drug', 'intervention', 'Any drug'), grouping: true },
+        ...classes.map((c) => concept(`c:intervention/class-${c}`, 'intervention', `Class ${c}`, c < 'D' ? ['c:intervention/any-drug'] : [])),
+        ...classes.flatMap((c) => [1, 2, 3, 4].map((i) => concept(`c:intervention/drug-${c}${i}`, 'intervention', `Drug ${c}${i}`, [`c:intervention/class-${c}`], [`Brand ${c}${i}`]))),
+        concept('c:intervention/drug-a1-slow', 'intervention', 'Drug A1 slow release', ['c:intervention/drug-A1']),
+        ...families.map((f) => concept(`c:outcome/family-${f}`, 'outcome', `Family ${f}`)),
+        ...families.flatMap((f) => [1, 2, 3, 4, 5].map((i) => concept(`c:outcome/outcome-${f}${i}`, 'outcome', `Outcome ${f}${i}`, [`c:outcome/family-${f}`]))),
+        concept('c:comparison/placebo', 'comparison', 'Placebo'),
+        concept('c:comparison/waitlist', 'comparison', 'Waitlist'),
+        concept('c:population/adhd', 'population', 'ADHD'),
+        concept('c:population/children', 'population', 'Children'),
+        concept('c:population/adults', 'population', 'Adults'),
+        concept('c:population/preschool', 'population', 'Preschool children', ['c:population/children']),
+        concept('c:population/adult-adhd', 'population', 'Adult ADHD', ['c:population/adhd', 'c:population/adults']),
+        concept('c:population/autism', 'population', 'Autism'),
+      ]
+      expect(checkConceptHierarchy(concepts)).toEqual([])
+      const loose = Array.from({ length: 30 }, (_, i) => `Loose tag ${i}`)
+      const topics = Array.from({ length: 25 }, (_, i) => `T${i}`)
+      const frames = Array.from({ length: count }, (_, i) => {
+        const drug = one(drugs)
+        // 每十篇里有一篇几乎什么都不带：它和别人没有共享的东西
+        const bare = rnd() < 0.1
+        const tags = bare ? some(loose, 0.03) : [
+          ...(rnd() < 0.85 ? ['ADHD'] : []), ...(rnd() < 0.05 ? ['Autism'] : []),
+          ...(rnd() < 0.6 ? [one(['Children', 'Children', 'Adults', 'Adults', 'Preschool children', 'Adult ADHD'])] : []),
+          ...(rnd() < 0.8 ? [rnd() < 0.12 ? drug.replace('Drug', 'Class').slice(0, -1) : rnd() < 0.2 ? drug.replace('Drug', 'Brand') : drug] : []),
+          ...(rnd() < 0.15 ? [one(drugs)] : []), ...(rnd() < 0.05 ? ['Any drug'] : []), ...(rnd() < 0.05 ? ['Drug A1 slow release'] : []),
+          ...(rnd() < 0.1 ? [`vs ${one(drugs)}`] : []), ...(rnd() < 0.35 ? ['Placebo'] : []), ...(rnd() < 0.08 ? ['Waitlist'] : []), ...(rnd() < 0.25 ? ['Drug C3'] : []),
+          ...(rnd() < 0.8 ? [rnd() < 0.1 ? `Family ${one(families)}` : one(outcomes)] : []), ...(rnd() < 0.1 ? [one(outcomes)] : []),
+          ...some(loose, 0.06), ...(rnd() < 0.3 ? ['Everywhere tag'] : []),
+          ...(rnd() < 0.7 ? [one(['Randomized controlled trial', 'Randomized controlled trial', 'Systematic review', 'Cohort study'])] : []),
+        ]
+        const frame = studyFrameOf({
+          work_id: `doi:p${String(i).padStart(4, '0')}`, tags: tags.map((label) => ({ label, source: rnd() < 0.5 ? 'model' as const : 'community' as const })),
+          year: rnd() < 0.1 ? null : 2000 + Math.floor(rnd() * 25), rows: rnd() < 0.3 ? 2 : 0,
+          topic_ids: [...some(topics, bare ? 0.02 : 0.08), ...(rnd() < 0.4 ? ['T-everywhere'] : [])],
+          publication_type: one([null, null, 'review', 'article']),
+        }, concepts)
+        // 契约允许组里的值没有解析到概念（调用方自己拼的框架）：这样的值只能按标签键对上。什么都不带的作品里也放一些，让它成为两篇之间唯一的联系
+        for (const slot of ['subject', 'intervention', 'comparison', 'outcome'] as const) {
+          if (rnd() < (bare ? 0.25 : 0.04)) { const key = `unresolved ${slot} ${Math.floor(rnd() * 3)}`; frame.slots[slot].push({ key, label: key, concept_id: null, source: 'model' }) }
+        }
+        return frame
+      })
+      return { frames, concepts }
+    }
+    /** 逐篇：池里每个不重复的作品键拿「逐篇函数会留下的那一份」当种子，各调一次现有函数 */
+    const perSeed = (frames: readonly EvidenceStudyFrame[], concepts: readonly EvidenceConcept[], opts?: Parameters<typeof alignStudyFrames>[3]) =>
+      alignStudyFramePool(frames, concepts, opts).map((nb) => alignStudyFrames(nb.seed, frames, concepts, opts))
+
+    // @spec SMV-FRAME-012
+    it('四百篇的池：每一篇的邻居与逐篇对齐逐字相同（默认参数）', () => {
+      const { frames, concepts } = poolOf(400, 20240907)
+      expect(new Set(frames.map((f) => f.work_id)).size).toBe(400)
+      const batch = alignStudyFramePool(frames, concepts)
+      expect(batch.map((nb) => nb.seed)).toEqual(frames)
+      const seen = { core: 0, near: 0, related: 0, truncated: 0, empty: 0, queue: 0 }
+      frames.forEach((seed, i) => {
+        const single = alignStudyFrames(seed, frames, concepts)
+        // 逐字：连键的先后也一样
+        if (JSON.stringify(batch[i]) !== JSON.stringify(single)) expect(batch[i]).toEqual(single)
+        seen.core += single.counts.core; seen.near += single.counts.near; seen.related += single.counts.related
+        if (single.truncated > 0) seen.truncated++
+        if (single.counts.core + single.counts.near + single.counts.related === 0) seen.empty++
+        if (single.queue.length > 0) seen.queue++
+      })
+      // 池不是白造的：三圈、被截断的、一个邻居都没有的、有缺数字队列的种子都出现过；也确实有很多对不是邻居
+      expect(Object.values(seen).every((n) => n >= 10)).toBe(true)
+      expect(seen.core + seen.near + seen.related).toBeLessThan(400 * 399 * 0.6)
+    })
+
+    // @spec SMV-FRAME-012
+    it('换参数也逐字相同：不截断、截到 3 篇、共享 1 个标签就算、比例放宽与收紧、池小到不按比例过滤', () => {
+      const { frames, concepts } = poolOf(150, 77)
+      const variants: Array<Parameters<typeof alignStudyFrames>[3]> = [
+        { limit: 150 }, { limit: 3 }, { limit: 0 }, { minSharedTags: 1 }, { minSharedTags: 4 }, { maxShare: 0.9 }, { maxShare: 0.02 }, { maxShare: 0 },
+        { minPoolForShare: 1000 }, { limit: Number.NaN, minSharedTags: -3, maxShare: Number.POSITIVE_INFINITY, minPoolForShare: 0 },
+      ]
+      for (const opts of variants) {
+        const batch = alignStudyFramePool(frames, concepts, opts)
+        const single = frames.map((seed) => alignStudyFrames(seed, frames, concepts, opts))
+        expect(JSON.stringify(batch) === JSON.stringify(single) ? [] : batch.flatMap((nb, i) => (JSON.stringify(nb) === JSON.stringify(single[i]) ? [] : [`${JSON.stringify(opts)} ${nb.seed.work_id}`]))).toEqual([])
+      }
+      // 不到二十篇：人人都有的也算共享
+      const small = frames.slice(0, 15)
+      expect(alignStudyFramePool(small, concepts, { limit: 15 })).toEqual(small.map((seed) => alignStudyFrames(seed, small, concepts, { limit: 15 })))
+      // 没有词表：只剩标签键与主题
+      const bare = frames.map((f) => studyFrameOf({ work_id: f.work_id, tags: [...Object.values(f.slots).flat(), ...f.other].map((v) => ({ label: v.label, source: v.source })), topic_ids: f.topic_ids, year: f.year }, []))
+      expect(alignStudyFramePool(bare, [])).toEqual(bare.map((seed) => alignStudyFrames(seed, bare, [])))
+    })
+
+    // @spec SMV-FRAME-012, SMV-FRAME-010
+    it('作品键重复：先各留一份（与逐篇函数留的是同一份），再对齐；池的顺序只影响返回的先后', () => {
+      const { frames, concepts } = poolOf(120, 5)
+      // 同一个键的另外几份：结果行更多的、值更少的、只差题名的、一模一样的
+      const more = frames.slice(0, 10).map((f) => ({ ...f, rows: f.rows + 3 }))
+      const fewer = frames.slice(10, 20).map((f) => ({ ...f, other: [], slots: { ...f.slots, outcome: [] } }))
+      const titled = frames.slice(20, 30).map((f, i) => ({ ...f, title: i % 2 ? 'A' : 'z' }))
+      const same = frames.slice(30, 35).map((f) => ({ ...f }))
+      const pool = [...fewer, ...frames, ...more, ...titled, ...same]
+      const batch = alignStudyFramePool(pool, concepts)
+      expect(batch).toHaveLength(120)
+      // 返回的先后＝各作品键在池里第一次出现的先后
+      expect(batch.map((nb) => nb.seed.work_id)).toEqual([...new Set(pool.map((f) => f.work_id))])
+      // 留下的那一份：结果行多的赢
+      expect(batch.find((nb) => nb.seed.work_id === more[0]!.work_id)!.seed).toBe(more[0])
+      expect(batch.find((nb) => nb.seed.work_id === fewer[0]!.work_id)!.seed).toBe(frames[10])
+      expect(JSON.stringify(batch)).toBe(JSON.stringify(perSeed(pool, concepts)))
+      // 池倒过来：每个作品键的结果不变
+      const reversed = alignStudyFramePool([...pool].reverse(), concepts)
+      const byId = new Map(batch.map((nb) => [nb.seed.work_id, nb]))
+      expect(reversed).toHaveLength(120)
+      for (const nb of reversed) expect(nb).toEqual(byId.get(nb.seed.work_id))
+    })
+
+    // @spec SMV-FRAME-012
+    it('边界：空池回空；只有一篇时它没有邻居，其余与逐篇相同', () => {
+      const { frames, concepts } = poolOf(40, 11)
+      expect(alignStudyFramePool([], concepts)).toEqual([])
+      expect(alignStudyFramePool([], [])).toEqual([])
+      const only = frames.find((f) => f.primary === true && f.rows === 0)!
+      const got = alignStudyFramePool([only], concepts)
+      expect(got).toEqual([alignStudyFrames(only, [only], concepts)])
+      expect([got[0]!.neighbors, got[0]!.counts, got[0]!.queue]).toEqual([[], { core: 0, near: 0, related: 0 }, [only.work_id]])
+      // 同一篇重复三次也只是一篇
+      expect(alignStudyFramePool([only, only, only], concepts)).toEqual(got)
+    })
+  })
+
+  // @spec SMV-FRAME-013
+  it('邻居关系对称：甲的邻居里有乙 ⇔ 乙的邻居里有甲，而且在同一圈（九十多篇的池逐对核对）', () => {
+    // 固定种子的伪随机池，配一份够宽的词表（3 类干预各 3 种、2 族结局各 4 种），让多数具体概念低于「人人都有」的比例，另有一种药、安慰剂对照高于这个比例；
+    // 覆盖：同概念、同上位、兄弟、别名、只写了类、两种干预、当对照的药、词表外标签、缺组、综述与试验、
+    // 每篇都带的概念（池 ≥ 20 篇，按比例过滤生效）、常见的年龄段及其上下位、共享主题
+    let state = 20240601
+    const rnd = () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 4294967296 }
+    const one = <T,>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)]!
+    const some = (xs: readonly string[], p: number) => xs.filter(() => rnd() < p)
+    const classes = ['A', 'B', 'C'], families = ['X', 'Y']
+    const drugs = classes.flatMap((c) => [1, 2, 3].map((i) => `Drug ${c}${i}`))
+    const outcomes = families.flatMap((f) => [1, 2, 3, 4].map((i) => `Outcome ${f}${i}`))
+    const wide: EvidenceConcept[] = [
+      ...classes.map((c) => concept(`c:intervention/class-${c}`, 'intervention', `Class ${c}`)),
+      ...classes.flatMap((c) => [1, 2, 3].map((i) => concept(`c:intervention/drug-${c}${i}`, 'intervention', `Drug ${c}${i}`, [`c:intervention/class-${c}`], [`Brand ${c}${i}`]))),
+      ...families.map((f) => concept(`c:outcome/family-${f}`, 'outcome', `Family ${f}`)),
+      ...families.flatMap((f) => [1, 2, 3, 4].map((i) => concept(`c:outcome/outcome-${f}${i}`, 'outcome', `Outcome ${f}${i}`, [`c:outcome/family-${f}`]))),
+      concept('c:comparison/placebo', 'comparison', 'Placebo'),
+      concept('c:population/adhd', 'population', 'ADHD'),
+      concept('c:population/children', 'population', 'Children'),
+      concept('c:population/adults', 'population', 'Adults'),
+      concept('c:population/preschool', 'population', 'Preschool children', ['c:population/children']),
+      concept('c:population/adult-adhd', 'population', 'Adult ADHD', ['c:population/adhd', 'c:population/adults']),
+    ]
+    expect(checkConceptHierarchy(wide)).toEqual([])
+    const random: EvidenceStudyFrame[] = Array.from({ length: 90 }, (_, i) => {
+      const drug = one(drugs)
+      const tags = [
+        ...(rnd() < 0.9 ? ['ADHD'] : []), ...(rnd() < 0.6 ? [one(['Children', 'Children', 'Adults', 'Adults', 'Preschool children', 'Adult ADHD'])] : []),
+        // 干预：多数写一种药（有时用别名），少数只写类、再添一种、或把药当对照；有的不写
+        ...(rnd() < 0.85 ? [rnd() < 0.15 ? drug.replace('Drug', 'Class').slice(0, -1) : rnd() < 0.2 ? drug.replace('Drug', 'Brand') : drug] : []),
+        ...(rnd() < 0.15 ? [one(drugs)] : []), ...(rnd() < 0.1 ? [`vs ${one(drugs)}`] : []), ...(rnd() < 0.35 ? ['Placebo'] : []), ...(rnd() < 0.25 ? ['Drug C3'] : []),
+        ...(rnd() < 0.8 ? [rnd() < 0.1 ? `Family ${one(families)}` : one(outcomes)] : []),
+        ...some(['Rating scales', 'Prevalence', 'Genetics', 'Sleep', 'Diet', 'Screen time', 'School', 'Driving'], 0.12),
+        ...(rnd() < 0.7 ? [one(['Randomized controlled trial', 'Randomized controlled trial', 'Systematic review', 'Cohort study'])] : []),
+      ]
+      return studyFrameOf({
+        work_id: `doi:p${String(i).padStart(2, '0')}`, tags: tags.map((label) => ({ label, source: 'model' as const })),
+        year: 2000 + Math.floor(rnd() * 25), rows: rnd() < 0.3 ? 2 : 0, topic_ids: some(['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8'], 0.12),
+        publication_type: one([null, null, 'review', 'article']),
+      }, wide)
+    })
+    // 随机池不一定碰得上的两种不对等的搭配，手工补上：列了一串干预的综述对只讲一种药的综述；试验对综述
+    const fixed = (id: string, tags: string[]) => studyFrameOf({ work_id: id, tags: tags.map((label) => ({ label, source: 'model' as const })), year: 2020 }, wide)
+    const pool: EvidenceStudyFrame[] = [
+      ...random,
+      fixed('doi:q-broad-review', ['ADHD', 'Drug A1', 'Drug B1', 'Drug C1', 'Outcome X1', 'Systematic review']),
+      fixed('doi:q-narrow-review', ['ADHD', 'Drug A1', 'Outcome X1', 'Systematic review']),
+      fixed('doi:q-trial', ['ADHD', 'Drug A1', 'Outcome X1', 'Randomized controlled trial']),
+      fixed('doi:q-no-design', ['ADHD', 'Brand A1', 'Outcome X1']),
+    ]
+    expect(new Set(pool.map((f) => f.work_id)).size).toBe(pool.length)
+    // 每一篇当一次种子，池不变（与种子同键的那一篇自动跳过），不截断
+    const rings = new Map(pool.map((seed) => {
+      const nb = alignStudyFrames(seed, pool, wide, { limit: pool.length })
+      expect(nb.truncated).toBe(0)
+      return [seed.work_id, new Map(nb.neighbors.map((x) => [x.work_id, x.ring]))] as const
+    }))
+    const seen = { core: 0, near: 0, related: 0, none: 0 }
+    const broken: string[] = []
+    for (const a of pool) for (const b of pool) {
+      if (a.work_id >= b.work_id) continue
+      const ab = rings.get(a.work_id)!.get(b.work_id) ?? 'none'
+      const ba = rings.get(b.work_id)!.get(a.work_id) ?? 'none'
+      seen[ab]++
+      if (ab !== ba) broken.push(`${a.work_id} → ${b.work_id}：${ab}；反过来：${ba}`)
+    }
+    expect(broken).toEqual([])
+    // 池不是白造的：三圈与「不是邻居」都出现过，性质才算被考到
+    expect([seen.core, seen.near, seen.related, seen.none].every((n) => n >= 10)).toBe(true)
+    expect(seen.core + seen.near + seen.related + seen.none).toBe((pool.length * (pool.length - 1)) / 2)
+  })
+
+  // @spec SMV-FRAME-014, SMV-FRAME-013
+  it('同一概念两种写法、其中一种写法人人都有：两边都算「只共享人人都有的」，在同一圈', () => {
+    const voc: EvidenceConcept[] = [
+      concept('c:intervention/mph', 'intervention', 'Methylphenidate', [], ['MPH']),
+      concept('c:intervention/atx', 'intervention', 'Atomoxetine'),
+      concept('c:comparison/placebo', 'comparison', 'Placebo'),
+      concept('c:population/children', 'population', 'Children'),
+      concept('c:population/adults', 'population', 'Adults'),
+      concept('c:outcome/sleep', 'outcome', 'Sleep'),
+    ]
+    const f = (id: string, tags: string[]) => studyFrameOf({ work_id: id, tags: tags.map((label) => ({ label, source: 'community' as const })), year: 2020 }, voc)
+    // 30 篇：「Methylphenidate」这个写法在 10 篇上（超过比例），别名「MPH」只有乙在用
+    const pool = [
+      ...Array.from({ length: 9 }, (_, i) => f(`doi:fill-m${i}`, ['Methylphenidate', 'Adults', 'Sleep', `filler ${i}`])),
+      ...Array.from({ length: 19 }, (_, i) => f(`doi:fill-x${i}`, ['Atomoxetine', 'Adults', `filler x${i}`])),
+      f('doi:jia', ['Methylphenidate', 'Children', 'Placebo']),
+      f('doi:yi', ['MPH', 'Children', 'Placebo']),
+    ]
+    const see = (a: string, b: string) => {
+      const nb = alignStudyFrames(pool.find((x) => x.work_id === a)!, pool, voc, { limit: pool.length })
+      expect(nb.truncated).toBe(0)
+      const x = nb.neighbors.find((n) => n.work_id === b)
+      return x ? { ring: x.ring, intervention: x.slots.find((s) => s.slot === 'intervention')!.match, via: x.slots.find((s) => s.slot === 'intervention')!.via.map((t) => t.key) } : null
+    }
+    const ab = see('doi:jia', 'doi:yi'), ba = see('doi:yi', 'doi:jia')
+    expect(ab).toMatchObject({ intervention: 'common', via: ['c:intervention/mph'] })
+    expect(ba).toEqual(ab)
+    // 整池入口与逐篇一致
+    expect(JSON.stringify(alignStudyFramePool(pool, voc, { limit: pool.length }))).toBe(JSON.stringify(pool.map((seed) => alignStudyFrames(seed, pool, voc, { limit: pool.length }))))
+    // 整个池逐对：同一圈
+    const rings = new Map(pool.map((seed) => [seed.work_id, new Map(alignStudyFrames(seed, pool, voc, { limit: pool.length }).neighbors.map((x) => [x.work_id, x.ring]))] as const))
+    const broken: string[] = []
+    for (const a of pool) for (const b of pool) {
+      const p = rings.get(a.work_id)!.get(b.work_id) ?? 'none', q = rings.get(b.work_id)!.get(a.work_id) ?? 'none'
+      if (a.work_id < b.work_id && p !== q) broken.push(`${a.work_id} → ${b.work_id}：${p}；反过来：${q}`)
+    }
+    expect(broken).toEqual([])
+  })
 
   it('调用方改了词表数组：索引重建，新概念能解析', () => {
     const list = [...CONCEPTS]

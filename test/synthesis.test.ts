@@ -79,6 +79,17 @@ describe('multi-outcome synthesis table', () => {
     expect(r.rows[0].issues).toEqual(expect.arrayContaining(['duplicate_record', 'duplicate_context']))
     expect(r.facets[0].pooling).toBeNull()
   })
+  // @spec SMV-SYNTH-005
+  it('五项本来能汇总；其中一项重复出现一次 ⇒ 这一格不汇总，阻止原因里写明有重复', () => {
+    const contexts = ids.map(id => context(id))
+    // 对照：不重复时这一格真的汇总了五项，否则下面的「不汇总」分辨不出是不是重复造成的
+    expect(buildSynthesisTable(ids.map(record), contexts).facets[0].pooling?.estimate?.k).toBe(5)
+    const r = buildSynthesisTable([...ids, 'a'].map(record), contexts)
+    expect(r.facets).toHaveLength(1)
+    expect(r.rows.filter(row => row.issues.includes('duplicate_record'))).toHaveLength(2)
+    expect(r.facets[0].blockers).toContain('duplicate_record')
+    expect(r.facets[0].pooling).toBeNull()
+  })
   it('a metadata-only row is not silently dropped from an apparently eligible group', () => {
     const rs = ids.map(record)
     rs[4].effect = null

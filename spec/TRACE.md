@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 110 个：已实现 108，计划 2。
+场景 118 个：已实现 117，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -14,7 +14,7 @@
 | SMV-API-004 | 缺配置、服务不可用各有各的状态码 | 已实现 | `test/http.test.ts` |
 | SMV-API-005 | 服务内部出错不向外泄露细节 | 已实现 | `test/http.test.ts` |
 | SMV-API-006 | 旧客户端失败一律回「没有」；结果式客户端说得清是哪种失败 | 已实现 | `test/client-result.test.ts`、`test/http.test.ts` |
-| SMV-API-007 | 浏览器入口够不到服务端代码，只有两个文件可以发网络请求 | 已实现 | `scripts/check-boundary.sh` |
+| SMV-API-007 | 浏览器入口够不到服务端代码，只有两个文件可以发网络请求 | 已实现 | `scripts/check-boundary.sh`、`test/boundary-gate.test.ts` |
 | SMV-API-008 | 打出来的安装包，在空目录里装上就能用 | 已实现 | `scripts/check-package.mjs` |
 | SMV-API-009 | 发布说明取自变更记录里这一版的一节 | 已实现 | `test/release.test.ts` ×2 |
 
@@ -31,9 +31,11 @@
 | SMV-FRAME-007 | 试验对综述进相近圈；做同一件事的试验照样进缺数字的队列 | 已实现 | `test/frames.test.ts` ×2 |
 | SMV-FRAME-008 | 社区说没有的标签，模型再建议也不进框架 | 已实现 | `test/frames.test.ts` |
 | SMV-FRAME-009 | 每个邻居写明哪一组对到了哪一级，不给相似度分数 | 已实现 | `test/frames.test.ts` |
-| SMV-FRAME-010 | 池里作品的顺序不影响结果 | 已实现 | `test/frames.test.ts` |
+| SMV-FRAME-010 | 池里作品的顺序不影响结果 | 已实现 | `test/frames.test.ts` ×2 |
 | SMV-FRAME-011 | 概念词表有环、过深或一个写法指向两个概念，都报出来 | 已实现 | `test/frames.test.ts` |
-| SMV-FRAME-012 | 整池一次对齐的结果，与逐篇对齐逐字相同 | 计划 | `test/frames.test.ts`（待办） |
+| SMV-FRAME-012 | 整池一次对齐的结果，与逐篇对齐逐字相同 | 已实现 | `test/frames.test.ts` ×4 |
+| SMV-FRAME-013 | 邻居关系是对称的：甲的邻居里有乙，乙的邻居里就有甲，而且在同一圈 | 已实现 | `test/frames.test.ts` ×2 |
+| SMV-FRAME-014 | 同一个概念两种写法、其中一种写法人人都有时，两边看到的仍是同一圈 | 已实现 | `test/frames.test.ts` |
 
 ## 宿主读社区导出（`spec/host.feature`）
 
@@ -49,6 +51,10 @@
 | SMV-HOST-008 | 读不到社区数据时，外部示例原样返回，函数从不抛异常 | 已实现 | `test/community-shards.test.ts` ×2 |
 | SMV-HOST-009 | 社区功能缺省是关的 | 已实现 | `test/community-plugin.test.ts`、`test/community-service.test.ts` |
 | SMV-HOST-010 | 社区端口抛错是「不可用」，不是「没有」 | 已实现 | `test/community-service.test.ts` |
+| SMV-HOST-012 | 存储里缺一片时，体检写明缺的是哪一片 | 已实现 | `test/community-shards.test.ts` ×2 |
+| SMV-HOST-013 | 存储里的一片与索引记的对不上时，体检写明是哪一片、哪里对不上 | 已实现 | `test/community-shards.test.ts` |
+| SMV-HOST-014 | 体检只读不写 | 已实现 | `test/community-shards.test.ts` |
+| SMV-HOST-015 | 体检时一片没读成，不算缺 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-011 | 合成表说不能汇总的社区数字，标签图也不画菱形 | 计划 | `test/community-service.test.ts`（待办） |
 
 ## 站内文章入库验形（`spec/intake.feature`）
@@ -77,7 +83,7 @@
 | 编号 | 场景 | 状态 | 测试 |
 |---|---|---|---|
 | SMV-LEDGER-001 | 人压过模型，每个人只算最新一次表态 | 已实现 | `test/tagging.test.ts` |
-| SMV-LEDGER-002 | 最高一级内部意见不一就是争议 | 已实现 | `test/tagging.test.ts` |
+| SMV-LEDGER-002 | 最高一级内部意见不一就是争议，不靠人数取胜 | 已实现 | `test/community.test.ts`、`test/tagging.test.ts` ×2 |
 | SMV-LEDGER-003 | 模型对自己最新的判断没把握，就等于没有立场 | 已实现 | `test/tagging.test.ts` |
 | SMV-LEDGER-004 | 层级顺序由接入方排 | 已实现 | `test/tagging.test.ts` |
 | SMV-LEDGER-005 | 低一级不能直接推翻高一级的结论 | 已实现 | `test/tagging.test.ts` |
@@ -102,8 +108,8 @@
 | SMV-QUORUM-003 | 要求的把握越大，需要的人越多 | 已实现 | `test/community.test.ts` ×2 |
 | SMV-QUORUM-004 | 模型的建议只记不算 | 已实现 | `test/community.test.ts` |
 | SMV-QUORUM-005 | 反对的人不到门槛，只标「有人质疑」 | 已实现 | `test/community.test.ts` |
-| SMV-QUORUM-006 | 编辑一票定，并压过贡献者的比例结论 | 已实现 | `test/community.test.ts` ×2 |
-| SMV-QUORUM-007 | 被拉黑的账号不计 | 已实现 | `test/community.test.ts` |
+| SMV-QUORUM-006 | 编辑一票定，并压过贡献者的比例结论 | 已实现 | `test/community.test.ts` ×3 |
+| SMV-QUORUM-007 | 被拉黑的账号留档不计 | 已实现 | `test/community.test.ts` ×2 |
 | SMV-QUORUM-008 | 参数不合法按缺省算，不抛错 | 已实现 | `test/community.test.ts` |
 | SMV-QUORUM-009 | 不开比例规则时，结果与以前的版本逐字相同 | 已实现 | `test/community.test.ts` |
 
@@ -122,10 +128,12 @@
 | SMV-ROW-001 | 一个人抄的数字只是待定 | 已实现 | `test/community.test.ts` |
 | SMV-ROW-002 | 两个人盲抄一致才成立 | 已实现 | `test/community.test.ts` |
 | SMV-ROW-003 | 两个人抄的不一致，自动变成不认可 | 已实现 | `test/community.test.ts` |
-| SMV-ROW-004 | 一致的标准写死：点估计有容差，样本量与 p 值要精确 | 已实现 | `test/community.test.ts` |
+| SMV-ROW-004 | 一致的标准写死：点估计与区间有容差，样本量与 p 值要精确 | 已实现 | `test/community.test.ts` ×3 |
 | SMV-ROW-005 | 一个人抄的数字，缺省不交给宿主 | 已实现 | `test/community-plugin.test.ts` |
 | SMV-ROW-006 | 研究设计没有贴出处，最多待定 | 已实现 | `test/community.test.ts` |
-| SMV-ROW-007 | 同一个位置上两条成立的行数字不同，两条都是争议 | 已实现 | `test/community.test.ts` |
+| SMV-ROW-007 | 同一个位置上两条成立的行数字不同，两条都是争议 | 已实现 | `test/community.test.ts` ×2 |
+| SMV-ROW-008 | 同一个位置上三条数字，不论先后，冲突的结论相同 | 已实现 | `test/community.test.ts` |
+| SMV-ROW-009 | 两条数字的差落在容差边上时，谁先谁后结论都一样 | 已实现 | `test/community.test.ts` |
 
 ## 外部文献源（`spec/source.feature`）
 
@@ -137,7 +145,7 @@
 | SMV-SOURCE-004 | 文章源抛错是「不可用」，不是一张空图 | 已实现 | `test/service.test.ts` |
 | SMV-SOURCE-005 | 被限流时按对方给的等待时间重试，超过次数就交回没问成 | 已实现 | `test/openalex.test.ts` ×2 |
 | SMV-SOURCE-006 | 读者随手输入的标签不出网 | 已实现 | `test/service.test.ts` |
-| SMV-SOURCE-007 | 密钥只进请求头 | 已实现 | `test/integration.test.ts`、`test/openalex.test.ts` |
+| SMV-SOURCE-007 | 密钥只进请求头 | 已实现 | `test/integration.test.ts` ×2、`test/openalex.test.ts` |
 
 ## 规格追溯闸（`spec/spec.feature`）
 
@@ -164,7 +172,7 @@
 | SMV-SYNTH-002 | 结局、人群、对照、时间点、单位、分析方式任何一项不同，就分开放，永不合成一个菱形 | 已实现 | `test/synthesis.test.ts` |
 | SMV-SYNTH-003 | 共用样本的研究不能当成互相独立的研究来合并 | 已实现 | `test/synthesis.test.ts` |
 | SMV-SYNTH-004 | 综述与设计不明的研究不能凑数 | 已实现 | `test/synthesis.test.ts` |
-| SMV-SYNTH-005 | 重复的行看得见，不拿来凑数 | 已实现 | `test/synthesis.test.ts` |
+| SMV-SYNTH-005 | 重复的行看得见，不会悄悄加权 | 已实现 | `test/synthesis.test.ts` ×2 |
 | SMV-SYNTH-006 | 结局「越高越好还是越低越好」没申报齐，不汇总 | 已实现 | `test/ladder.test.ts` |
 | SMV-SYNTH-007 | 比值在对数尺度上汇总，结果与独立参考实现一致 | 已实现 | `test/ladder.test.ts`、`test/stats.test.ts` |
 | SMV-SYNTH-008 | 文献计量永不进效应量轴 | 已实现 | `test/ladder.test.ts` |
@@ -182,7 +190,7 @@
 | 编号 | 场景 | 状态 | 测试 |
 |---|---|---|---|
 | SMV-TAGGER-001 | 按整词匹配，不按子串 | 已实现 | `test/tagging.test.ts` |
-| SMV-TAGGER-002 | 被否定的命中不算 | 已实现 | `test/tagging.test.ts` ×2 |
+| SMV-TAGGER-002 | 被否定的命中不算 | 已实现 | `test/tagging.test.ts` ×3 |
 | SMV-TAGGER-003 | 很长的标题照样参与匹配 | 已实现 | `test/tagging.test.ts` |
 | SMV-TAGGER-004 | 模型调用失败回「没有结果」，不回空标签 | 已实现 | `test/tagging.test.ts` |
 | SMV-TAGGER-005 | 打包再收包：收包方词表里有的原样收到 | 已实现 | `test/tagging.test.ts` |

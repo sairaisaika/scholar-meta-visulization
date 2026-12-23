@@ -6,11 +6,13 @@
  *     ⑦ 写分片中途端口抛错 ⇒ store_error，读到的仍是上一版，下次刷新清掉 pending 并成功；⑧ 内容改回旧哈希（A→B→A）不丢数据；
  *     ⑨ 清理不删生效键，删不掉不致命；⑩ 同次下载的跨片重复 ⇒ incomplete；⑪ 宿主函数抛错 ⇒ host_error；⑫ 残缺索引当没有。
  *   readCommunityShards —— ⑬ 按标签只读相关分片；读不到如实报；与没变的分片重复时去重并记数。
+ *   checkCommunityShards —— ⑲ 缺一片 ⇒ 写明是哪一片（刷新照旧报没变 / 已更新，不替它发现）；⑳ 与索引对不上（篇数 / 标签 / 形状 / 键）⇒ 写明哪一片、哪里对不上；
+ *     ㉑ 只读不写，每片恰好读一次；㉒ 一片没读成不算缺；没有索引、读索引抛错如实报；从不抛。
  *   mergeCommunityRecordsFromShards —— ⑭ 与整份快照路径逐字段相同；⑮ community.apply 关着或没有标签 ⇒ 不读存储；读不成 ⇒ ok: false。
  */
 import { createHash } from 'node:crypto'
 import {
-  DEFAULT_COMMUNITY_POLICY, createMemoryShardStore, mergeCommunityRecords, mergeCommunityRecordsFromShards, readCommunityShards,
+  DEFAULT_COMMUNITY_POLICY, checkCommunityShards, createMemoryShardStore, mergeCommunityRecords, mergeCommunityRecordsFromShards, readCommunityShards,
   refreshCommunityExport, refreshCommunityShards,
 } from '../src/community'
 import type { CommunityShardIndex, CommunityShardStore } from '../src/community'
@@ -668,5 +670,127 @@ describe('refreshCommunityShards：索引坏了', () => {
     expect(r).toMatchObject({ status: 'updated', shards: { downloaded: 3, reused: 0 } })
     expect(await ids(w.store)).toEqual([1, 2, 3, 4, 5].map(id))
     expect(w.inner.keys()).toEqual([s.key(A), s.key(B), s.key(C)]) // 旧键 works/zz.jsonl@old 已清掉；同名的三片重新写过
+  })
+})
+
+describe('checkCommunityShards', () => {
+  const HEALTHY = { ok: true, reason: null, shards: 3, checked: 3, missing: [], mismatched: [], unreadable: [] }
+
+  // @spec SMV-HOST-012
+  it('⑲ 缺一片：体检写明缺的是哪一片，其余照常查完；刷新照旧报没变 / 已更新，不替它发现', async () => {
+    const s = site(v1())
+    const w = watched()
+    await refresh(s, w.store)
+    expect(await checkCommunityShards(w.store)).toEqual(HEALTHY)
+    await w.inner.deleteShard(s.key(B))
+    expect(await checkCommunityShards(w.store)).toEqual({ ok: false, reason: 'damaged', shards: 3, checked: 2, missing: [B], mismatched: [], unreadable: [] })
+    // 刷新的行为没变：没变的分片它不读，所以看不到缺片，照旧一个字不写
+    w.calls.length = 0
+    expect(await refresh(s, w.store, LATER)).toMatchObject({ status: 'unchanged', shards: { downloaded: 0, reused: 3, removed: 0 } })
+    expect(w.calls).toEqual(['readIndex'])
+    // 远端改了别的片：刷新报已更新，缺的那片照旧缺，体检照旧报得出来
+    s.publish({ ...v1(), [C]: [mk(4, ['Anxiety'], 'Renamed'), mk(5, ['Anxiety', 'ADHD'])] })
+    expect(await refresh(s, w.store, LATER)).toMatchObject({ status: 'updated', shards: { downloaded: 1, reused: 2, removed: 0 } })
+    expect(await checkCommunityShards(w.store)).toMatchObject({ ok: false, reason: 'damaged', checked: 2, missing: [B] })
+    // 缺两片：按清单的次序都报出来
+    await w.inner.deleteShard(s.key(A))
+    expect(await checkCommunityShards(w.store)).toMatchObject({ ok: false, reason: 'damaged', checked: 1, missing: [A, B] })
+  })
+
+  // @spec SMV-HOST-012
+  it('⑲b 按文档的办法恢复：删掉索引再刷新一次 ⇒ 全量重建，体检完好；重建之前读到的是「还没有」', async () => {
+    const s = site(v1())
+    const inner = createMemoryShardStore()
+    let dropped = false
+    // 宿主「删掉自己存的索引」：端口没有这个动作，是宿主在自己的存储上做的——这里用一个开关模拟
+    const store: CommunityShardStore = { ...inner, readIndex: async () => (dropped ? null : inner.readIndex()), writeIndex: async (i) => { dropped = false; await inner.writeIndex(i) } }
+    await refresh(s, store)
+    await inner.deleteShard(s.key(B))
+    expect(await checkCommunityShards(store)).toMatchObject({ ok: false, missing: [B] })
+    dropped = true
+    expect(await checkCommunityShards(store)).toEqual({ ok: false, reason: 'no_index', shards: 0, checked: 0, missing: [], mismatched: [], unreadable: [] })
+    expect(await readCommunityShards(store, { tags: ALL })).toEqual({ ok: false, reason: 'no_index', path: null })
+    expect(await refresh(s, store, LATER)).toMatchObject({ status: 'updated', shards: { downloaded: 3, reused: 0, removed: 0 } })
+    expect(await checkCommunityShards(store)).toEqual(HEALTHY)
+    expect(await ids(store)).toEqual([1, 2, 3, 4, 5].map(id))
+  })
+
+  // @spec SMV-HOST-013
+  it('⑳ 与索引对不上：少了一篇、标签变了、不成形、索引里的键与它记的校验码对不上 ⇒ 写明哪一片、哪里对不上', async () => {
+    const s = site(v1())
+    const w = watched()
+    await refresh(s, w.store)
+    const damaged = (mismatched: unknown[], checked = 3 - mismatched.length) => ({ ok: false, reason: 'damaged', shards: 3, checked, missing: [], mismatched, unreadable: [] })
+    // 少了一篇
+    await w.inner.writeShard(s.key(C), [mk(4, ['Anxiety'])])
+    expect(await checkCommunityShards(w.store)).toEqual(damaged([{ path: C, why: 'works' }]))
+    // 篇数对，标签不是索引记的那些（读取靠索引里的标签清单挑分片，所以这也算对不上）
+    await w.inner.writeShard(s.key(C), [mk(4, ['Anxiety']), mk(5, ['Diet'])])
+    expect(await checkCommunityShards(w.store)).toEqual(damaged([{ path: C, why: 'tags' }]))
+    // 不是数组、里面的东西不成作品的形状
+    await w.inner.writeShard(s.key(C), { works: [] } as unknown as EvidenceCommunityWork[])
+    expect(await checkCommunityShards(w.store)).toEqual(damaged([{ path: C, why: 'shape' }]))
+    await w.inner.writeShard(s.key(C), [mk(4, ['Anxiety']), null as unknown as EvidenceCommunityWork])
+    expect(await checkCommunityShards(w.store)).toEqual(damaged([{ path: C, why: 'shape' }]))
+    await w.inner.writeShard(s.key(C), [mk(4, ['Anxiety']), { ...mk(5, ['Anxiety']), tags: [{ label: 'x' }] } as unknown as EvidenceCommunityWork])
+    expect(await checkCommunityShards(w.store)).toEqual(damaged([{ path: C, why: 'shape' }]))
+    // 放回原样 ⇒ 完好
+    await w.inner.writeShard(s.key(C), v1()[C]!)
+    expect(await checkCommunityShards(w.store)).toEqual(HEALTHY)
+    // 标签一样、只改了题名：体检看不出来（存的是解析后的作品，不是原文，校验码算不回去）——这是如实记下的边界
+    await w.inner.writeShard(s.key(C), [mk(4, ['Anxiety'], 'Tampered'), mk(5, ['Anxiety', 'ADHD'])])
+    expect(await checkCommunityShards(w.store)).toEqual(HEALTHY)
+    // 索引被改过：这一片的校验码与清单里记的不同，或键不是「路径@校验码」⇒ key；两处同时坏按清单次序都报
+    const index = (await w.inner.readIndex())!
+    await w.inner.writeIndex({ ...index, shards: { ...index.shards, [A]: { ...index.shards[A]!, sha256: 'f'.repeat(64) }, [B]: { ...index.shards[B]!, key: `${B}@${'0'.repeat(64)}` } } })
+    await w.inner.writeShard(`${B}@${'0'.repeat(64)}`, v1()[B]!)
+    expect(await checkCommunityShards(w.store)).toEqual(damaged([{ path: A, why: 'key' }, { path: B, why: 'key' }]))
+  })
+
+  // @spec SMV-HOST-014
+  it('㉑ 只读不写：读一次索引，索引里的每一片恰好读一次（不看标签、不读待清理的键），完好与缺片时都一样', async () => {
+    const s = site(v1())
+    const w = watched()
+    await refresh(s, w.store)
+    s.publish({ ...v1(), [C]: [mk(4, ['Anxiety'], 'Renamed'), mk(5, ['Anxiety', 'ADHD'])] })
+    const old = s.key(C)
+    const before = { index: JSON.stringify(await w.inner.readIndex()), keys: w.inner.keys() }
+    await refresh(s, w.store, LATER) // 旧的 C 退下来，还在存储里
+    const after = { index: JSON.stringify(await w.inner.readIndex()), keys: w.inner.keys() }
+    expect(after.keys).toContain(old)
+    expect(before.index).not.toBe(after.index)
+    for (const drop of [false, true]) {
+      if (drop) await w.inner.deleteShard(s.key(B))
+      const keys = w.inner.keys()
+      w.calls.length = 0
+      const r = await checkCommunityShards(w.store)
+      expect(r.ok).toBe(!drop)
+      expect(w.calls).toEqual(['readIndex', `readShard ${s.key(A)}`, `readShard ${s.key(B)}`, `readShard ${s.key(C)}`])
+      expect(w.writes()).toEqual([])
+      expect(JSON.stringify(await w.inner.readIndex())).toBe(after.index)
+      expect(w.inner.keys()).toEqual(keys)
+    }
+  })
+
+  // @spec SMV-HOST-015
+  it('㉒ 一片没读成不算缺：记进 unreadable，其余照常查完；没有索引、读索引抛错如实报；从不抛', async () => {
+    const s = site(v1())
+    const w = watched()
+    expect(await checkCommunityShards(w.store)).toEqual({ ok: false, reason: 'no_index', shards: 0, checked: 0, missing: [], mismatched: [], unreadable: [] })
+    await refresh(s, w.store)
+    w.failWhen = (op, key) => op === 'readShard' && key === s.key(B)
+    expect(await checkCommunityShards(w.store)).toEqual({ ok: false, reason: 'store_error', shards: 3, checked: 2, missing: [], mismatched: [], unreadable: [B] })
+    // 既有缺的又有没读成的：算有损坏，两样分开列
+    await w.inner.deleteShard(s.key(C))
+    expect(await checkCommunityShards(w.store)).toEqual({ ok: false, reason: 'damaged', shards: 3, checked: 1, missing: [C], mismatched: [], unreadable: [B] })
+    w.failWhen = (op) => op === 'readIndex'
+    expect(await checkCommunityShards(w.store)).toEqual({ ok: false, reason: 'store_error', shards: 0, checked: 0, missing: [], mismatched: [], unreadable: [] })
+    // 索引读回形状不可用（例如首次刷新写到一半留下的占位）⇒ 没有可用的索引
+    w.failWhen = null
+    await w.inner.writeIndex({ base: BASE } as unknown as CommunityShardIndex)
+    expect(await checkCommunityShards(w.store)).toMatchObject({ ok: false, reason: 'no_index' })
+    // 端口同步抛、参数不是存储：也不抛
+    expect(await checkCommunityShards({ readIndex: () => { throw new Error('x') } } as unknown as CommunityShardStore)).toMatchObject({ ok: false, reason: 'store_error' })
+    expect(await checkCommunityShards(null as unknown as CommunityShardStore)).toMatchObject({ ok: false, reason: 'store_error' })
   })
 })

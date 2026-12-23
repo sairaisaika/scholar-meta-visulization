@@ -104,4 +104,15 @@ describe('按接入指南接起来', () => {
   it('API key 只进请求头：缓存与数据里都没有它', () => {
     expect(JSON.stringify([...kvStore.entries()])).not.toContain('test-key')
   })
+  // @spec SMV-SOURCE-007
+  it('API key 不出现在返回的数据里：服务直调、读口、客户端都看', async () => {
+    const direct = await evidence.getTagMap('ADHD')
+    const graph = await client.getTagGraph({ focus: 'ADHD', minSupport: 1 })
+    const layer = await client.getTagCounts('adhd')
+    const http = await (await GET(new Request('https://example.org/api/evidence/tag-map?tag=ADHD'))).text()
+    const all = JSON.stringify([direct, graph, layer]) + http
+    expect(direct.ok).toBe(true)
+    expect(all).toContain('A cited review') // 外部示例确实在返回的数据里，否则下面那条是空话
+    expect(all).not.toContain('test-key')
+  })
 })
