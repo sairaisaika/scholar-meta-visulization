@@ -7,7 +7,7 @@
  *   · 每个百分比带 Wilson 95% 区间；分母 < 30 时不给百分比，只给计数（`reliability`）；
  *   · 多标签维标出 `sum_exceeds_denominator`，前端据此禁止 100% 堆叠；
  *   · 图注限定（caveats）、分母口径、缺失数、出处脚注都作为**字段**给出——组件只管排版。
- * 所有文字来自 messages.ts 的词典；宿主可以传自己的词典（`{ messages }`）支持更多语言。
+ * 所有文字来自词典（文案在 messages/ 目录，messages.ts 只是转出口）；宿主可以传自己的词典（`{ messages }`）支持更多语言。
  * 视图模型只含字符串和数字，React / Vue / Svelte / 原生 DOM / Vega-Lite 都能直接吃。
  */
 import type {

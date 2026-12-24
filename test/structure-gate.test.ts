@@ -391,7 +391,8 @@ describe('结构闸：喂违规样本，闸失败', () => {
     it('每一片都是中文在上、英文紧跟在下：通过；一个文件放几片也行，不导出的常量不管', () => {
       expectPasses(check({
         'src/messages/catalog.ts': 'export type Locale = \'zh\' | \'en\'\n',
-        'src/messages/sections/a.ts': `const shared = { x: '1' }\n${pair('one')}${pair('two', 'shared', 'shared')}`,
+        // shared 是本文件里写成对象的常量：两种语言的值仍在这一个文件里；`import type` 不算引别的文件
+        'src/messages/sections/a.ts': `import type { Locale } from '../catalog'\nconst shared = { x: '1' }\n${pair('one')}${pair('two', 'shared', 'shared')}export type L = Locale\n`,
         'src/messages/text/b.ts': pair('bText'),
       }))
     })
@@ -409,6 +410,26 @@ describe('结构闸：喂违规样本，闸失败', () => {
     ])('一片%s：失败并点出文件', (_name, text) => {
       expectFails(check({ 'src/messages/sections/a.ts': text }), '词典分片 src/messages/sections/a.ts')
       expectFails(check({ 'src/messages/text/a.ts': text }), '词典分片 src/messages/text/a.ts')
+    })
+
+    // @spec SMV-READABILITY-011
+    it.each<[string, string, string]>([
+      ['从别的文件引进来的名字', "import { oneZh } from '../zhonly'\nimport { oneEn } from '../enonly'\n", pair('one', 'oneZh', 'oneEn')],
+      ['从别的文件引进来的名字（只有一种语言是引的）', "import { oneEn } from '../enonly'\n", pair('one', "{ a: '甲' }", 'oneEn')],
+      ['从别的文件整个引进来的命名空间上的属性', "import * as zhonly from '../zhonly'\n", pair('one', 'zhonly.one', "{ a: 'A' }")],
+      ['本文件里转了一手的引进来的名字', "import { oneZh } from '../zhonly'\nconst mine = oneZh\n", pair('one', 'mine', "{ a: 'A' }")],
+      ['本文件里没声明的名字', '', pair('one', 'nowhere', "{ a: 'A' }")],
+      ['函数调用的结果', "const load = () => ({ a: '甲' })\n", pair('one', 'load()', "{ a: 'A' }")],
+    ])('一片的值是%s：失败并点出文件', (_name, head, body) => {
+      const others = { 'src/messages/zhonly.ts': "export const oneZh = { a: '甲' }\nexport const one = oneZh\n", 'src/messages/enonly.ts': "export const oneEn = { a: 'A' }\n" }
+      expectFails(check({ ...others, 'src/messages/sections/a.ts': head + body }), '词典分片 src/messages/sections/a.ts')
+      expectFails(check({ ...others, 'src/messages/text/a.ts': head + body }), '词典分片 src/messages/text/a.ts')
+    })
+
+    // @spec SMV-READABILITY-011
+    it('一片里有运行时的 import：失败，哪怕 zh 与 en 都直接写成对象', () => {
+      const r = check({ 'src/messages/other.ts': 'export const x = 1\n', 'src/messages/sections/a.ts': `import { x } from '../other'\n${pair('one')}void x\n` })
+      expectFails(r, '词典分片 src/messages/sections/a.ts：除了 `import type` 不许引别的文件')
     })
 
     // @spec SMV-READABILITY-011

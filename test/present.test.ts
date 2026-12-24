@@ -71,6 +71,17 @@ describe('词典', () => {
       }
     }
   })
+  it('语言标签不分大小写：ZH-CN、Zh 回中文那一本；en、别的语言、不传回英文那一本', () => {
+    for (const tag of ['ZH-CN', 'Zh', 'zh', 'ZH', 'zH-hant']) expect(getMessages(tag)).toBe(EVIDENCE_MESSAGES.zh)
+    for (const tag of ['en', 'EN-us', 'ja', '', 'x-zh']) expect(getMessages(tag)).toBe(EVIDENCE_MESSAGES.en)
+    expect(getMessages()).toBe(EVIDENCE_MESSAGES.en)
+    expect(getMessages(undefined)).toBe(EVIDENCE_MESSAGES.en)
+  })
+  it('列占位符：同名的只列一次，按名字排好；没有占位符回空列表', () => {
+    expect(placeholders('{a} {b} {a}')).toEqual(['a', 'b'])
+    expect(placeholders('{n} of {total}, {n} left, {a}')).toEqual(['a', 'n', 'total'])
+    expect(placeholders('no placeholders')).toEqual([])
+  })
   it('按语言挑词典；宿主可以只改几句；缺变量时占位符原样保留', () => {
     expect(getMessages('zh-Hant-TW')).toBe(EVIDENCE_MESSAGES.zh)
     expect(getMessages('ja')).toBe(EVIDENCE_MESSAGES.en)

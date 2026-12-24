@@ -110,7 +110,7 @@
 3. `scripts/check-structure.mjs`：`src/` 的函数不超过 80 行、文件代码不超过 400 行、行宽不超过 160 列，登记过的规则只定义一处；今天超标的记在 `scripts/structure/budget.json`，预算必须与实测一致，只许变小，也不许比 `origin/main` 上的那一份宽（搬家或改名的项在预算的 `moved` 里登记）；
 4. `scripts/check-private-terms.sh`：宿主私有词（词表放在不进仓的 `.private-terms`）不许出现在会被提交的文件、未推送的提交信息、未推送提交里加进去的行里；分支名只警告；`--history` 审计全部历史与引用名；
 5. `jest`：注册表与契约同源、功能两端都在、数值与 scipy 对过、每条诚实规则一个测试；
-6. `pnpm build`：tsup 打出五个入口的 ESM + CJS + 类型声明，`scripts/check-dist.mjs` 核对产物齐全、浏览器入口的产物里没有服务端代码。
+6. `pnpm build`：tsup 打出五个入口的 ESM + CJS + 类型声明，`scripts/check-dist.mjs` 核对产物齐全、浏览器入口的产物里没有服务端代码、只引一个与词典无关的函数时打出来的包里没有词典的文案（摇得掉）。
 
 CI（`.github/workflows/check.yml`）在每次推送到 `main` 与每个 PR 上跑同一条 `pnpm check`。
 

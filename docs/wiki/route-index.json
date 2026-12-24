@@ -3616,7 +3616,7 @@
           "role": "consumer",
           "reason": "「这篇现在被说成什么」的人话",
           "line": 1340,
-          "sha256": "b59cb6037480e14552bda93931cbdeb512c4c26020b924b42c892514913c8c2f"
+          "sha256": "8124a4e5e99f142b132d20c1ae2385ab878488bc15b196129a132b636e78892a"
         },
         {
           "id": "latest-per-actor",
@@ -3981,7 +3981,7 @@
           "role": "consumer",
           "reason": "质量表的人话；算不出写「—」",
           "line": 1481,
-          "sha256": "b59cb6037480e14552bda93931cbdeb512c4c26020b924b42c892514913c8c2f"
+          "sha256": "8124a4e5e99f142b132d20c1ae2385ab878488bc15b196129a132b636e78892a"
         }
       ]
     },
@@ -4641,7 +4641,7 @@
           "role": "contract",
           "reason": "页面视图：四组芯片、三圈、提示与不合并数字",
           "line": 1553,
-          "sha256": "b59cb6037480e14552bda93931cbdeb512c4c26020b924b42c892514913c8c2f"
+          "sha256": "8124a4e5e99f142b132d20c1ae2385ab878488bc15b196129a132b636e78892a"
         },
         {
           "id": "frame-types",
@@ -4862,7 +4862,7 @@
           "role": "consumer",
           "reason": "页面视图：四组芯片、三圈、提示与不合并数字",
           "line": 1553,
-          "sha256": "b59cb6037480e14552bda93931cbdeb512c4c26020b924b42c892514913c8c2f"
+          "sha256": "8124a4e5e99f142b132d20c1ae2385ab878488bc15b196129a132b636e78892a"
         },
         {
           "id": "frame-types",
@@ -5071,7 +5071,7 @@
           "role": "contract",
           "reason": "页面视图：四组芯片、三圈、提示与不合并数字",
           "line": 1553,
-          "sha256": "b59cb6037480e14552bda93931cbdeb512c4c26020b924b42c892514913c8c2f"
+          "sha256": "8124a4e5e99f142b132d20c1ae2385ab878488bc15b196129a132b636e78892a"
         },
         {
           "id": "frame-types",
@@ -5619,8 +5619,8 @@
           "needle": "export const EVIDENCE_MESSAGES",
           "role": "implementation",
           "reason": "被钉住的那两本词典在这里拼出来；键序由这个文件里的拼装次序与各片自己的次序决定",
-          "line": 103,
-          "sha256": "e33c2b7fb59f90eaadde9719b8830bca9f62f4dfcd9f78deb27d7843660e9ad1"
+          "line": 105,
+          "sha256": "d25909c6b3102f904a74080cbab6edbb646482b97b12f60df78532afdd2736af"
         }
       ]
     },
@@ -5866,8 +5866,8 @@
           "needle": "const MAX_FUNCTION_LINES",
           "role": "declaration",
           "reason": "三个上限（函数行数、文件代码行数、列宽）与不计入的契约文件都在这一段",
-          "line": 47,
-          "sha256": "d37745edfd5cd0f10fdddf78495e00c325823220871e96d4442629865c2274ba"
+          "line": 49,
+          "sha256": "c323c5312840b101d1f462ad83a186ed93c44e7c58c806bbaf51495a40040a27"
         },
         {
           "id": "rules",
@@ -5875,8 +5875,8 @@
           "needle": "const RULES = [",
           "role": "declaration",
           "reason": "只许定义一处的规则按这里登记的写法认；加一条规则就加一行",
-          "line": 62,
-          "sha256": "d37745edfd5cd0f10fdddf78495e00c325823220871e96d4442629865c2274ba"
+          "line": 64,
+          "sha256": "c323c5312840b101d1f462ad83a186ed93c44e7c58c806bbaf51495a40040a27"
         },
         {
           "id": "measure",
@@ -5884,8 +5884,8 @@
           "needle": "function measure(file)",
           "role": "implementation",
           "reason": "一个文件怎么量：函数从哪行算到哪行、哪些行算代码、怎么去掉注释",
-          "line": 122,
-          "sha256": "d37745edfd5cd0f10fdddf78495e00c325823220871e96d4442629865c2274ba"
+          "line": 138,
+          "sha256": "c323c5312840b101d1f462ad83a186ed93c44e7c58c806bbaf51495a40040a27"
         },
         {
           "id": "ratchet",
@@ -5893,8 +5893,8 @@
           "needle": "function compare(",
           "role": "implementation",
           "reason": "预算与实测逐条比：超了失败，比预算小了也失败",
-          "line": 247,
-          "sha256": "d37745edfd5cd0f10fdddf78495e00c325823220871e96d4442629865c2274ba"
+          "line": 263,
+          "sha256": "c323c5312840b101d1f462ad83a186ed93c44e7c58c806bbaf51495a40040a27"
         },
         {
           "id": "baseline",
@@ -5902,8 +5902,8 @@
           "needle": "const BASE_REF",
           "role": "implementation",
           "reason": "预算与基线提交里的那一份逐项比：变大、多出条目、删了重量都失败；搬家的项按 moved 登记找旧条目",
-          "line": 213,
-          "sha256": "d37745edfd5cd0f10fdddf78495e00c325823220871e96d4442629865c2274ba"
+          "line": 229,
+          "sha256": "c323c5312840b101d1f462ad83a186ed93c44e7c58c806bbaf51495a40040a27"
         },
         {
           "id": "budget",
@@ -5921,7 +5921,7 @@
           "role": "consumer",
           "reason": "喂样本目录确认闸会失败；改闸的规则时这里跟着改",
           "line": 75,
-          "sha256": "e4efa8c927e64ca5db360afef3c78159ef415fccb05c4bfdf929d05a21eaf1a0"
+          "sha256": "0e9d52be0c8a326c63ae55b20d09ec9f77b5d61790e2a14dae6049c9a47f004d"
         },
         {
           "id": "rule-small-corpus",
@@ -5956,8 +5956,8 @@
           "needle": "function sliceProblem(sf)",
           "role": "implementation",
           "reason": "词典的一片怎么才算合规矩：导出的每个常量都是中文在上、英文紧跟在下的一对；词典目录每个文件的行数上限在它上面那几个常量里",
-          "line": 103,
-          "sha256": "d37745edfd5cd0f10fdddf78495e00c325823220871e96d4442629865c2274ba"
+          "line": 105,
+          "sha256": "c323c5312840b101d1f462ad83a186ed93c44e7c58c806bbaf51495a40040a27"
         },
         {
           "id": "dictionary-assembly",
@@ -5966,7 +5966,7 @@
           "role": "consumer",
           "reason": "各片在这里按固定的键序拼成整本；加一节或加一片要在这里加一行",
           "line": 32,
-          "sha256": "e33c2b7fb59f90eaadde9719b8830bca9f62f4dfcd9f78deb27d7843660e9ad1"
+          "sha256": "d25909c6b3102f904a74080cbab6edbb646482b97b12f60df78532afdd2736af"
         },
         {
           "id": "dictionary-types",

@@ -97,8 +97,10 @@ function assemble(locale: EvidenceLocale): EvidenceMessageCatalog {
   }
 }
 
-const zh = assemble('zh')
-const en = assemble('en')
+// 两次调用都标成「没有副作用」：产物是单文件，不标的话打包器不敢摇掉，接入方只引一个与词典无关的函数也会带上整本中英词典
+// （`scripts/check-dist.mjs` 钉着这一条）。
+const zh = /* @__PURE__ */ assemble('zh')
+const en = /* @__PURE__ */ assemble('en')
 
 export const EVIDENCE_MESSAGES: Record<EvidenceLocale, EvidenceMessageCatalog> = { zh, en }
 

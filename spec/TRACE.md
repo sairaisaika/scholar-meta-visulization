@@ -154,7 +154,7 @@
 | SMV-READABILITY-007 | 登记过的规则出现第二处定义，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
 | SMV-READABILITY-010 | 契约加了一种效应量却没填它的内部性质，类型检查失败 | 已实现 | `test/effects.test.ts` |
 | SMV-READABILITY-008 | 只做转出的文件里出现别的语句，检查失败 | 已实现 | `test/structure-gate.test.ts` ×4 |
-| SMV-READABILITY-011 | 词典的一片只有一种语言，或长得一眼看不完，检查失败 | 已实现 | `test/structure-gate.test.ts` ×5 |
+| SMV-READABILITY-011 | 词典的一片只有一种语言，或长得一眼看不完，检查失败 | 已实现 | `test/structure-gate.test.ts` ×7 |
 
 ## 公开仓的卫生（`spec/repo.feature`）
 

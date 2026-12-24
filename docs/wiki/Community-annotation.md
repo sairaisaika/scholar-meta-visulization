@@ -178,7 +178,7 @@ flowchart LR
 | M8 | `src/service.ts` | `EvidenceServiceOptions.community?`；设置 `community.apply` 为 `tags_and_records` 时把社区记录并入标签级 / 主题级图谱（同一验形、账本、阶梯；与外部示例按键去重，社区记录优先；图注 `community_annotated`）；计数层不收 |
 | M9 | `src/openalex.ts` | 已有 `fetchWorkCard`（三态）与 `autocompleteWorks`；`workCardOf` 顶层导出；`isFreeOpenAlexPath` 暂不改（单实体计费先实测） |
 | M10 | `src/index.ts` | 导出 `workref` 与 `community` |
-| M11 | `src/present.ts` + `src/messages.ts` | `presentWorkCard`、`presentCommunityWork`、`presentFrames` / `presentFrameChange`、`presentLadderGap`；`presentWorkTags` 识别 `quorum`；词典新增各键中英各一句 |
+| M11 | `src/present.ts` + `src/messages.ts`（现为转出口，文案在 `src/messages/`） | `presentWorkCard`、`presentCommunityWork`、`presentFrames` / `presentFrameChange`、`presentLadderGap`；`presentWorkTags` 识别 `quorum`；词典新增各键中英各一句 |
 | M12 | `src/features.ts` + `docs/architecture.md` | `work_card`、`frame_preview`、`ladder_gap`、`community_export`、`community_records` |
 | M13 | 闸 | CHANGELOG 0.6.0；API 快照人工审差异；`docs/tagging.md` / `integration.md` / README；本 wiki 两页与路由；`python tools/wiki.py build && check` |
 | M14 | 宿主插件层（0.6.1，计划见「宿主插件层」节） | `refreshCommunityExport`（注入 `get` / `sha256`；分片集合与哈希没变就复用上一份作品；失败交回上一份并带原因与文件）、`mergeCommunityRecords`（换引擎键、一篇一条社区记录、与外部示例去重）；快照类型 `CommunityExportSnapshot` 可直接存 JSON；服务层与它共用内部模块 `community-records.ts`（不导出）。测试 10 例（`test/community-plugin.test.ts`；含独立评审补出的四条：宿主函数抛错记 `host_error`、`counts.works` 也要对上、附带文件须是数组、残缺快照不复用、按 tag_key 取不再按显示名二次过滤）；API 快照只增两个函数；回归快照未变 | 注入的取数函数叫 `get` 不叫 `fetch`（边界闸把任何叫 fetch 的标识符都算出网）；契约未改，`EVIDENCE_CONTRACT_VERSION` 仍 0.6.0 |

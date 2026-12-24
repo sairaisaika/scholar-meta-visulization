@@ -5,7 +5,9 @@
 //   4. 门面文件里只有 `export { … } from`，没有声明、没有 `export *`；
 //   5. 登记过的规则在 src/ 里只定义一处；
 //   6. 词典目录 src/messages/ 里每个文件的代码行不超过 250；其中 sections/ 与 text/ 下的每个文件是「词典的一片」：
-//      导出的每个常量都写成 `{ zh: …, en: … }`（中文在上、英文紧跟在下，中间不夹别的键），而且至少导出一个。
+//      导出的每个常量都写成 `{ zh: …, en: … }`（中文在上、英文紧跟在下，中间不夹别的键），而且至少导出一个；
+//      zh 与 en 的值要么直接写成对象，要么是本文件里写成对象的常量，除了 `import type` 不许引别的文件
+//      （不然两种语言可以各放在一个单语言的文件里，这一片只剩两个名字）。
 //      这一条没有预算：改一句文案时，两种语言要在同一个文件里上下挨着、一屏之内看得全。
 // 契约文件 src/types.ts 不计入第 2、3 条（它本来就该是一整份，接入方逐字节比对）。
 //
@@ -102,6 +104,15 @@ function functionName(node) {
 /** 一片词典哪里不合规矩：回一句话；合规矩回 null */
 function sliceProblem(sf) {
   let pairs = 0
+  // 文案只许写在这一片里：除了 `import type` 不许引别的文件，zh / en 的值只认对象字面量或本文件顶层写成对象的常量
+  if (sf.statements.some(s => (ts.isImportDeclaration(s) && !s.importClause?.isTypeOnly) || ts.isImportEqualsDeclaration(s))) {
+    return '除了 `import type` 不许引别的文件：文案要写在这一片里，中文与英文上下挨着'
+  }
+  const local = new Set(sf.statements.filter(ts.isVariableStatement)
+    .filter(s => s.declarationList.flags & ts.NodeFlags.Const)
+    .flatMap(s => s.declarationList.declarations)
+    .filter(d => d.initializer && ts.isObjectLiteralExpression(d.initializer))
+    .map(d => nameText(d.name)))
   for (const s of sf.statements) {
     const exported = ts.canHaveModifiers(s) && ts.getModifiers(s)?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)
     if (ts.isExportAssignment(s) || (ts.isExportDeclaration(s) && !s.isTypeOnly)) return '只许导出成对的中英常量，不许转出或缺省导出'
@@ -112,6 +123,11 @@ function sliceProblem(sf) {
       const init = d.initializer
       const keys = init && ts.isObjectLiteralExpression(init) ? init.properties.map(p => (ts.isPropertyAssignment(p) ? nameText(p.name) : null)) : null
       if (!keys || keys.length !== 2 || keys[0] !== 'zh' || keys[1] !== 'en') return `导出的 ${name} 要写成 { zh: …, en: … }：中文在上、英文紧跟在下，不夹别的键`
+      for (const p of init.properties) {
+        const value = p.initializer
+        if (ts.isObjectLiteralExpression(value) || (ts.isIdentifier(value) && local.has(value.text))) continue
+        return `导出的 ${name} 的 ${nameText(p.name)} 要么直接写成对象，要么是本文件里声明的常量（\`const 名字 = { … }\`），不许从别的文件引进来`
+      }
       pairs++
     }
   }
