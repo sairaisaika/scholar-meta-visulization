@@ -32,12 +32,13 @@ describe('OpenAlex · 429 退避', () => {
     expect(await createOpenAlexClient({ fetch: asFetch(f), log }).groupByWorks('primary_topic.id:T1', 'type')).toBeNull()
     expect(f).toHaveBeenCalledTimes(3)
   })
-  it.each<Record<string, string>>([
-    { 'retry-after': '60' },
-    { 'retry-after': new Date(Date.now() + 60_000).toUTCString() },
-    { 'retry-after': '0', 'x-ratelimit-remaining': '0' },
-  ])('长等待或额度耗尽交还宿主，不提前重试：%j', async headers => {
-    const f = jest.fn().mockResolvedValue(res(429, {}, headers))
+  // 用例名用写死的标签，不把响应头印进去：HTTP 日期那一例的头里有当次运行的时刻，印进名字的话每次跑名字都不同
+  it.each<[string, () => Record<string, string>]>([
+    ['{"retry-after":"60"}', () => ({ 'retry-after': '60' })],
+    ['{"retry-after":"<一分钟后的 HTTP 日期>"}', () => ({ 'retry-after': new Date(Date.now() + 60_000).toUTCString() })],
+    ['{"retry-after":"0","x-ratelimit-remaining":"0"}', () => ({ 'retry-after': '0', 'x-ratelimit-remaining': '0' })],
+  ])('长等待或额度耗尽交还宿主，不提前重试：%s', async (_label, headers) => {
+    const f = jest.fn().mockResolvedValue(res(429, {}, headers()))
     expect(await createOpenAlexClient({ fetch: asFetch(f), log }).groupByWorks('x', 'type')).toBeNull()
     expect(f).toHaveBeenCalledTimes(1)
   })

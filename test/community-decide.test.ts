@@ -275,6 +275,17 @@ describe('特征：结果行——复录、核验档、issues 的先后', () => 
     expect(d).toMatchObject({ state: 'pending', decided_by: 'contributor', quorum: { n: 1 }, last_changed: '2026-10-05T00:00:00Z' })
     expect(resolveAnnotations([ind(1, ed, 'nct:1')])).toEqual([])
   })
+
+  it('独立性：策略没写这一档门槛时，照样只收编辑层的（贡献者的不收）', () => {
+    const ind = (n: number, by: EvidenceTagActor, study: string) =>
+      ann(n, by, 'independence', 'set', ROW, { kind: 'independence', study_id: study, dependence_id: study, independence_verified: true, note: null })
+    // min_tier 的三项都可以不写；这里只留另外两项
+    const { independence: _dropped, ...others } = DEFAULT_COMMUNITY_POLICY.min_tier
+    const policy: EvidenceCommunityPolicy = { ...DEFAULT_COMMUNITY_POLICY, min_tier: others }
+    expect(policy.min_tier.independence).toBeUndefined()
+    expect(one([row(1, c1), ind(2, c2, 'nct:9')], policy).independence).toBeNull()
+    expect(one([row(1, c1), ind(2, ed, 'nct:1'), ind(3, c2, 'nct:9')], policy).independence).toEqual({ study_id: 'nct:1', dependence_id: 'nct:1', independence_verified: true })
+  })
 })
 
 describe('特征：载荷与种类对不上的断言', () => {

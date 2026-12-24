@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 159 个：已实现 158，计划 1。
+场景 160 个：已实现 159，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -78,8 +78,8 @@
 | SMV-HYGIENE-012 | 仓库说明里的最小例子粘贴就能跑 | 已实现 | `scripts/check-package.mjs`、`test/doc-examples.test.ts` ×2 |
 | SMV-HYGIENE-013 | 接入指南的示例配上宿主自己的占位后通得过严格的类型检查 | 已实现 | `test/doc-examples.test.ts` ×2 |
 | SMV-HYGIENE-014 | 源码子目录里的文件发网络请求，边界检查失败 | 已实现 | `scripts/check-boundary.sh`、`test/boundary-gate.test.ts` ×2 |
-| SMV-HYGIENE-015 | 新加的服务端文件按名字前缀认，不用登记 | 已实现 | `test/boundary-gate.test.ts` ×3 |
-| SMV-HYGIENE-016 | 源码里出现运行时循环引用，入口依赖检查失败 | 已实现 | `test/boundary-gate.test.ts` ×3 |
+| SMV-HYGIENE-015 | 新加的服务端文件按名字前缀认，不用登记 | 已实现 | `test/boundary-gate.test.ts` ×5 |
+| SMV-HYGIENE-016 | 源码里出现运行时循环引用，入口依赖检查失败 | 已实现 | `test/boundary-gate.test.ts` ×4 |
 | SMV-HYGIENE-017 | 源码子目录里不放目录入口文件 | 已实现 | `test/boundary-gate.test.ts` |
 
 ## 站内文章入库验形（`spec/intake.feature`）
@@ -146,12 +146,13 @@
 |---|---|---|---|
 | SMV-READABILITY-001 | 入口导出的名字多了或少了一个，检查失败 | 已实现 | `test/type-surface.test.ts` |
 | SMV-READABILITY-002 | 词典的键、键序或文字与整理前不同，检查失败 | 已实现 | `test/messages-order.test.ts` |
-| SMV-READABILITY-003 | 新写的函数超过行数上限，检查失败 | 已实现 | `test/structure-gate.test.ts` ×4 |
+| SMV-READABILITY-003 | 新写的函数超过行数上限，检查失败 | 已实现 | `test/structure-gate.test.ts` ×5 |
 | SMV-READABILITY-004 | 源文件的代码行超过上限，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
 | SMV-READABILITY-005 | 多了一行超宽的行，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
 | SMV-READABILITY-006 | 已经达标的项还留在欠账清单里，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
+| SMV-READABILITY-009 | 欠账清单比上一版放宽，检查失败 | 已实现 | `test/structure-gate.test.ts` ×7 |
 | SMV-READABILITY-007 | 登记过的规则出现第二处定义，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
-| SMV-READABILITY-008 | 只做转出的文件里出现别的语句，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
+| SMV-READABILITY-008 | 只做转出的文件里出现别的语句，检查失败 | 已实现 | `test/structure-gate.test.ts` ×4 |
 
 ## 公开仓的卫生（`spec/repo.feature`）
 

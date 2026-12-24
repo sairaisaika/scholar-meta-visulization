@@ -1,550 +1,550 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`类型面 scholar-meta 导出的名字（值与类型） 1`] = `
-"APPRAISAL_TEXT_MAX: const
-AppliedWorkTags: interface { caveats, records, stats }
-ArticleContextView: interface { advances_text, cited_by, cited_by_title, cites, cites_title, id, kind_hint, kind_label, kind_text, legend, notes, rank_text, title, topics_text }
-BINDING_BADGES: const
-BindingBadge: type
-BindingQueueRowView: interface { articles, articles_text, badge, candidate_text, label, status_text, tag_key }
-BindingResolution: interface { binding, external_match }
-BindingSuggestionView: interface { cited_text, display_name, name_text, rank_text, topic_id, works_count_text }
-BindingView: interface { badge, caveat, status_text, text }
-COMMUNITY_EXPORT_MAX_WORKS: const
-CONCEPT_HIERARCHY_ISSUES: const
-CaveatView: interface { key, text }
-CertaintyView: interface { label, level, meaning, reasons_text, symbol, text, url }
-ChartContext: interface { dimension, egmPair?, hasCross, overlap, records?, series }
-ChartMenuItem: interface { available, blocker, kind, label, reason }
-ChartShape: interface { buckets, hasCross, hasOverlap, isYear, onsite_n?, partition, records?, sampleOk? }
-CitationLegendRowView: interface { count, count_text, function, label, meaning }
-CitationLinkView: interface { declared_by, declared_text, from, from_title, functions, labels, text, to, to_title }
-CitationsView: interface { legend, links, machine_text, undeclared, undeclared_text }
-CommunityDecisionView: interface { alternatives_text, counted, issues_text, kind, kind_text, quorum_text, re_extractions_text, reasons_text, state, state_text, subject, text, value, verification_text }
-CommunityExportSnapshot: interface { base, export, extras, fetched_at, shards }
-CommunityMergeInput: interface { external, settings?, tags }
-CommunityPorts: interface { articles, bindings, outcomes, records, work, workTags }
-CommunityPortsOptions: interface { minVerification?, retrieved_at?, tagStates? }
-CommunityRefreshFailure: type
-CommunityRefreshOptions: interface { base, get, now?, previous?, sha256 }
-CommunityRefreshResult: interface { issues, path, reason, snapshot, status }
-CommunityShardCheckResult: interface { checked, mismatched, missing, ok, reason, shards, unreadable }
-CommunityShardEntry: interface { key, sha256, tags, works }
-CommunityShardIndex: interface { base, extras, fetched_at, manifest, pending, retired, shards }
-CommunityShardMismatch: type
-CommunityShardReadFailure: type
-CommunityShardReadResult: type
-CommunityShardRefreshOptions: interface { base, get, now?, sha256, store }
-CommunityShardRefreshResult: interface { cleaned, cleanup_failed, issues, path, reason, shards, status }
-CommunityShardStore: interface { deleteShard, readIndex, readShard, writeIndex, writeShard }
-CommunityWorkView: interface { card, facets, pending, pending_hint, rows, tags, unsure, work_id }
-ConceptHierarchyIssue: interface { code, concept_id, detail }
-ConceptHierarchyIssueCode: type
-CountsView: interface { charts, onsite, other_scope_text, scope_text, series, title }
-DEFAULT_COMMUNITY_POLICY: const
-DEFAULT_LEDGER_POLICY: const
-DEFAULT_QUORUM_RULE: const
-DENOMINATOR_FILTERS: const
-EFFECT_METRICS: const
-EGM_PAIR: const
-EVIDENCE_ANNOTATION_KINDS: const
-EVIDENCE_ANNOTATION_OPS: const
-EVIDENCE_CAVEATS: const
-EVIDENCE_CERTAINTY_DOWNGRADES: const
-EVIDENCE_CERTAINTY_LEVELS: const
-EVIDENCE_CERTAINTY_UPGRADES: const
-EVIDENCE_CHANGE_REQUEST_STATUSES: const
-EVIDENCE_CHART_BLOCKERS: const
-EVIDENCE_CHART_KINDS: const
-EVIDENCE_CITATION_DECLARERS: const
-EVIDENCE_CITATION_FUNCTIONS: const
-EVIDENCE_COMMUNITY_EXPORT_ISSUES: const
-EVIDENCE_COMMUNITY_ISSUES: const
-EVIDENCE_COMMUNITY_STATES: const
-EVIDENCE_CONTRACT_VERSION: const
-EVIDENCE_CONTRIBUTION_ISSUES: const
-EVIDENCE_COUNT_SCOPES: const
-EVIDENCE_DENOMINATOR_KINDS: const
-EVIDENCE_DIMENSIONS: const
-EVIDENCE_DIMENSION_IDS: const
-EVIDENCE_DIRECTIONS: const
-EVIDENCE_DOWNGRADE_REASONS: const
-EVIDENCE_EFFECT_METRICS: const
-EVIDENCE_EXTERNAL_MATCHES: const
-EVIDENCE_FACET_IDS: const
-EVIDENCE_FACET_SLOT: const
-EVIDENCE_FEATURES: const
-EVIDENCE_FRAME_CAVEATS: const
-EVIDENCE_FRAME_MATCHES: const
-EVIDENCE_FRAME_RINGS: const
-EVIDENCE_FRAME_SLOTS: const
-EVIDENCE_INTAKE_ISSUES: const
-EVIDENCE_LEDGER_REFUSALS: const
-EVIDENCE_MESSAGES: const
-EVIDENCE_PLUGIN_SECRETS: const
-EVIDENCE_PLUGIN_SECRET_KEYS: const
-EVIDENCE_POOLING_REASONS: const
-EVIDENCE_ROB_BANDS: const
-EVIDENCE_ROB_JUDGEMENTS: const
-EVIDENCE_ROB_SCALES: const
-EVIDENCE_ROB_TOOLS: const
-EVIDENCE_SCALE_LADDER: const
-EVIDENCE_SELF_REPORTED_CLAIMS: const
-EVIDENCE_SETTINGS: const
-EVIDENCE_SETTING_GROUPS: const
-EVIDENCE_SETTING_ISSUES: const
-EVIDENCE_STUDY_DESIGNS: const
-EVIDENCE_TAG_BINDING_KINDS: const
-EVIDENCE_TRUST_TIERS: const
-EVIDENCE_VERIFICATIONS: const
-EVIDENCE_VIEWS: const
-EVIDENCE_VIEW_LADDER: const
-EVIDENCE_WORK_REF_KINDS: const
-EVIDENCE_WORK_TAG_STATES: const
-EffectMetricSpec: interface { fromAnalysis, inDomain, metric, nullValue, toAnalysis }
-EvidenceAnnotation: interface { at, by, id, kind, note, op, payload, source, subject, supersedes, work_id }
-EvidenceAnnotationKind: type
-EvidenceAnnotationOp: type
-EvidenceAnnotationPayload: type
-EvidenceBindingQueueItem: interface { articles, binding, candidate, external_match, label, tag_key }
-EvidenceBindingSuggestion: interface { cited, display_name, name_match, rank, topic_id, works_count }
-EvidenceCaveat: type
-EvidenceCell: interface { count, key, label, provisional? }
-EvidenceCertainty: interface { level, outcome, rated_down_for?, rated_up_for?, source, url? }
-EvidenceCertaintyDowngrade: type
-EvidenceCertaintyLevel: type
-EvidenceCertaintyUpgrade: type
-EvidenceChangeRequestStatus: type
-EvidenceChartAvailability: interface { available, blocker, kind }
-EvidenceChartBlocker: type
-EvidenceChartKind: type
-EvidenceCitationDeclarer: type
-EvidenceCitationFunction: type
-EvidenceCitationPurpose: interface { declared_by, functions }
-EvidenceCommunityDecision: interface { alternatives?, decided_by, effective_id, independence?, issues, kind, last_changed, quorum, re_extractions, reasons, state, subject, support, value, verification, work_id }
-EvidenceCommunityExport: interface { bindings, concepts, frames, manifest, works }
-EvidenceCommunityExportIssue: interface { code, path }
-EvidenceCommunityExportIssueCode: type
-EvidenceCommunityExportManifest: interface { concepts_version, contract, counts, export_version, facet_vocab, generated_at, label, license, maintainers, policy, repository, shards, source_commit }
-EvidenceCommunityIssue: type
-EvidenceCommunityPolicy: interface { min_tier, model_min_confidence, quorum, row }
-EvidenceCommunityRow: interface { concept_ids?, decision, input, row_id }
-EvidenceCommunityState: type
-EvidenceCommunityWork: interface { aliases, card, facets, pending, rows, tags, unsure, updated_at, work_id }
-EvidenceConcept: interface { aliases, broader, default_higher_is_better?, default_kind?, facet, grouping?, id, label, mappings?, replaced_by?, status }
-EvidenceContributionIssue: interface { code, index }
-EvidenceContributionIssueCode: type
-EvidenceCountProvenance: interface { credits, license, query, retrieved_at, source_label }
-EvidenceCountScope: type
-EvidenceCountSeries: interface { by?, caveats?, cells, cross?, denominator, dimension, partition, provenance, sample_gate?, unknown }
-EvidenceCountsData: interface { availability, node, onsite?, other_scope_total, overlap, scope, series, total }
-EvidenceDataProvenance: interface { decided_by, license, locator, retrieved_at, source_label, verification }
-EvidenceDenominator: interface { kind, value }
-EvidenceDenominatorKind: type
-EvidenceDimensionId: type
-EvidenceDimensionSpec: interface { binaryTrueOnly?, boolean?, caveats, denominator, groupBy, id, labels, multiDimOk, partition }
-EvidenceDirection: type
-EvidenceDowngradeReason: type
-EvidenceEdge: interface { from, kind, purpose?, to }
-EvidenceEffect: interface { ci_high, ci_low, higher_is_better, metric, n, p_value?, value }
-EvidenceEffectMetric: type
-EvidenceEntry: type
-EvidenceExternalMatch: type
-EvidenceFacetId: type
-EvidenceFeature: interface { answers, audience, consumer, id, payload, producer, route }
-EvidenceFeatureEnd: interface { entry, export, method?, module }
-EvidenceFilters: interface { onlyOa, onlyOnsite }
-EvidenceFrame: interface { blockers, concept_labels?, facets, higher_is_better, key, metric, pooling, record_ids, studies, study_type, tag_keys, topic_ids, view, works }
-EvidenceFrameCaveat: type
-EvidenceFrameChange: interface { after, before, changed, key }
-EvidenceFrameConceptSlot: type
-EvidenceFrameMatch: type
-EvidenceFrameNeighbor: interface { primary, ring, rows, shared_tags, shared_topics, slots, title, work_id, year }
-EvidenceFrameNeighborhood: interface { caveats, counts, map, neighbors, queue, seed, truncated }
-EvidenceFrameRing: type
-EvidenceFrameSlot: type
-EvidenceFrameSlotAlignment: interface { match, other, seed, slot, via }
-EvidenceFrameTerm: interface { key, label, labels? }
-EvidenceFrameValue: interface { concept_id, key, label, source }
-EvidenceIntakeIssue: interface { action, code, field }
-EvidenceIntakeIssueCode: type
-EvidenceLabelAgreement: interface { agreed, agreement, kappa, labels, n }
-EvidenceLadderGap: interface { current, missing, next, pooling, with_draft }
-EvidenceLedgerRefusal: type
-EvidenceLocale: type
-EvidenceManifestDiff: interface { contract_changed, features_added, features_removed, from, settings_added, settings_changed, settings_removed, to }
-EvidenceMapData: interface { binding?, certainty?, children?, children_partial?, edges?, external_match?, focus, level, onsite_only, onsite_pending?, parent, pooling, records, siblings, sources, view }
-EvidenceMapView: interface { binding, caveats, certainty, children, community_count, counts_text, edges, external_count, footnotes, level_text, notices, onsite_count, risk_of_bias, title, view }
-EvidenceMessageCatalog: interface { annotationKind, binding, blocker, bucket, caveat, certainty, chart, citation, claim, communityIssue, communityState, contributionIssue, denominator, dimension, direction, downgrade, exportIssue, external, facet, frameCaveat?, frameDesignMatch?, frameMatch?, frameRing?, frameSlot?, intake, ladderField, ledgerRefusal, metric, pluginSecret, pooling, publicationTypeMeaning, reliability, requestStatus, rob, scale, setting, settingApply, settingGroup, settingIssue, settingUnit, studyDesign, studyDesignMeaning, text, trustTier, venueType, verification, view, workTagState }
-EvidenceMessageTemplates: interface { authors_more, autocomplete_rank, card_cited, card_keywords, card_mesh, card_meta, card_retracted, card_topics, card_type, card_type_hint, certainty, certainty_down, certainty_unavailable, certainty_up, children_no_tags, children_none, children_partial, children_title, children_unavailable, cited_evidence, clause_sep, community_challenged, community_count?, community_decided, community_pending_hint, community_quorum, community_quorum_none, community_re_extractions, community_reasons, community_verification, ctx_advances, ctx_advances_part, ctx_citations_note, ctx_cited_by_title, ctx_cites_title, ctx_design, ctx_none, ctx_overlap, ctx_rank, ctx_scope_note, ctx_topics, ctx_type, external_no_match_community?, external_unavailable_community?, facet_count, facet_more, facet_onsite, facet_sample, facet_value, footnote, frame_blockers, frame_changed, frame_count, frame_counts?, frame_map_empty?, frame_map_title?, frame_new, frame_none, frame_not_pooled?, frame_primary_no?, frame_primary_unknown?, frame_primary_yes?, frame_queue?, frame_queue_none?, frame_slot_line?, frame_source_community?, frame_source_model?, frame_title, frame_truncated?, frame_unchanged, frame_via?, graph_collapsed, graph_threshold, ladder_current, ladder_missing, ladder_next, ladder_pooling_blocked, ladder_pooling_need, ladder_pooling_ok, ladder_top, ladder_with_draft, legend_count, link_declared, link_undeclared, links_machine, links_undeclared, list_sep, multi_label_sum, name_contains, name_exact, name_none, node_works, onsite_count, onsite_only, onsite_only_community?, onsite_pending, parts_sep, pooled, pooled_short, provisional, quality_agreement, quality_coverage, quality_kappa, quality_macro, quality_none, quality_summary, quality_tag, query, queue_articles, queue_candidate, request_changes, rob_missing, rob_not_assessed, rob_record, rob_source, rob_summary, row_no_effect, row_summary, sample, scope_other, scope_primary, scope_topics, sensitivity, suggestion_confidence, undeclared_design, unknown, usable, venue_oa, venue_with_type, work_access_unknown, work_citations, work_cited_by, work_cites, work_free, work_not_free, work_read_onsite, work_tag_decided, work_tag_reviewed }
-EvidenceOnsiteCounts: interface { availability, pending?, scope, series, tag_graph, total }
-EvidenceOverlap: interface { dimension, pairs, provenance, sets }
-EvidencePluginManifest: interface { changelog, contract_version, entries, features, id, manifest_version, repository, routes, secrets, settings, version }
-EvidencePluginSecretDef: interface { entry, env, key, option, required }
-EvidencePluginSecretKey: type
-EvidencePooledEstimate: interface { ci_high, ci_low, df, estimate, i2, k, method, metric, pi_high, pi_low, q, tau2 }
-EvidencePooling: interface { allowed, estimate?, reason, sensitivity?, studies }
-EvidencePoolingReason: type
-EvidencePoolingSensitivity: interface { allowed, estimate, excluded, reason, studies }
-EvidenceProvenance: interface { license, retrieved_at, source_label }
-EvidenceQualityScore: interface { f1, fn, fp, precision, recall, tp }
-EvidenceQuorum: interface { add, challenged, challengers, ci_high, ci_low, confidence, min_independent, n, remove, share, threshold, unsure, z }
-EvidenceQuorumRule: interface { confidence, min_disputers, min_independent, threshold, tier }
-EvidenceRecord: interface { authors, cited_by_count, cites?, data_provenance?, direction, doi, effect, external_id, id, is_open_access, is_retracted, oa_url?, provenance, publication_type?, reviewed_at?, risk_of_bias?, self_reported_claim, source, study_type, tags?, title, topic_ids, topics?, url, venue?, year }
-EvidenceRiskOfBias: interface { overall, source, tool }
-EvidenceRobBand: type
-EvidenceRobJudgement: type
-EvidenceRobSummary: interface { assessed, by_band, tools, total }
-EvidenceRobTool: type
-EvidenceRowContextInput: interface { analysis, comparison, kind, locator, outcome, population, row_id, study_id?, timepoint, timepoint_raw?, unit }
-EvidenceRowEffectInput: interface { ci_high, ci_low, higher_is_better, metric, n, p_value, value }
-EvidenceSampleGate: interface { min, n, ok }
-EvidenceScaleLevel: type
-EvidenceSelfReportedClaim: type
-EvidenceSettingDef: interface { apply, default, group, key, max?, maxLength?, min?, options?, scope, since, type, unit }
-EvidenceSettingGroup: type
-EvidenceSettingIssue: interface { code, key }
-EvidenceSettingIssueCode: type
-EvidenceSettingKey: type
-EvidenceSettings: interface { binding.machinePolicy, cache.bundleDays, cache.countsDays, cache.resolveDays, cache.sampleDays, community.apply, community.minVerification, community.tagStates, external.dailyCreditBudget, external.gate, external.maxReferenceDois, external.sampleSize, graph.maxNodes, graph.minSupport, http.cacheMaxAge, http.route.counts, http.route.map, http.route.tagCounts, http.route.tagGraph, ledger.apply, ledger.modelMinConfidence, ledger.reviewTier, onsite.label, onsite.license, onsite.reviewGate }
-EvidenceSourceId: type
-EvidenceStudyDesign: type
-EvidenceStudyFrame: interface { design, other, primary, publication_type, rows, slots, title, topic_ids, work_id, year }
-EvidenceTagActor: interface { id, kind, model_version?, tier }
-EvidenceTagAssertion: interface { at, by, confidence, id, note, op, request_id, tag_key, tag_label, work_id }
-EvidenceTagBinding: interface { bound_at, bound_by, confidence, kind, note, tag_key, topic_id, topic_name }
-EvidenceTagBindingConfidence: type
-EvidenceTagBindingKind: type
-EvidenceTagChangeRequest: interface { by, changes, created_at, decided_at, decided_by, decision_note, id, reason, status, work_id }
-EvidenceTagContribution: interface { contract, items, tagger }
-EvidenceTagEdge: interface { a, b, count, jaccard, lift }
-EvidenceTagGraph: interface { caveats, collapsed, edges, focus, min_support, nodes, pending?, provenance, records }
-EvidenceTagNode: interface { count, key, label, topic_id }
-EvidenceTagQuality: interface { coverage, macro_f1, micro, per_tag, works }
-EvidenceTagSuggestion: interface { confidence, rationale?, tag }
-EvidenceTagger: interface { id, tag, version, vocabulary }
-EvidenceTaggerInput: interface { abstract?, keywords?, language?, title, topics?, work_id }
-EvidenceTopic: interface { description, display_name, external_id, id, level, parent_id, source, works_count }
-EvidenceTopicRef: interface { display_name, id }
-EvidenceTrustTier: type
-EvidenceVenue: interface { id, is_oa, issn_l, name, publisher, type }
-EvidenceVerification: type
-EvidenceViewDecision: interface { downgrade_reason, kind, total, usable }
-EvidenceViewKind: type
-EvidenceViewSpec: interface { accepts, downgradeReason, kind, minRecords }
-EvidenceWorkCard: interface { abstract, authors, cited_by_count, doi, id, is_open_access, is_retracted, keywords, language, mesh, oa_url, pmid, publication_type, title, topics, venue, year }
-EvidenceWorkRef: interface { kind, value }
-EvidenceWorkRefKind: type
-EvidenceWorkTag: interface { decided_by, label, last_changed, quorum?, request_id?, state, support, tag_key }
-EvidenceWorkTagState: type
-FRAME_DEFAULTS: const
-FRAME_DESIGN_TAGS: const
-FRAME_PRIMARY_HINTS: const
-FacetRowView: interface { count, count_text, id, label }
-FacetView: interface { base_text, more, more_text, rows }
-FrameChipView: interface { label, source, source_text }
-FrameNeighborView: interface { primary_text, shared_text, slot_texts, title, unknown_text, work_id, year }
-FrameNeighborhoodView: interface { caveat_texts, counts_text, design_text, groups, map, note_text, other, queue_text, rings, truncated_text }
-FrameView: interface { blockers_text, can_pool, count_text, key, title, view_text }
-IntakeResult: interface { issues, purposes?, record, references }
-Interval: interface { high, low }
-LadderGapView: interface { current_text, next_text, pooling_text, with_draft_text }
-LedgerPolicy: interface { modelMinConfidence, quorum?, reviewTier, tierOrder }
-LiveSettings: interface { get, peek, refresh }
-MACHINE_BINDING_POLICIES: const
-MACHINE_CANDIDATE_LIMIT: const
-MAX_SHARE_CI_WIDTH: const
-MIN_CLAIMS_FOR_POSITIVE_RATE: const
-MIN_N_FOR_SHARE: const
-MIN_ONSITE_FOR_SHARE_CHARTS: const
-MIN_STUDIES_FOR_POOLING: const
-MachineBindingPolicy: type
-MachineResolution: type
-NEVER_AS_EFFECT_AXIS: const
-NodeChildRowView: interface { count, count_text, external_id, id, label, level, size }
-NodeChildrenView: interface { caveats, level_text, notice, rows, title }
-ONSITE_DEFAULT_LABEL: const
-ONSITE_DEFAULT_LICENSE: const
-ONSITE_DIMENSIONS: const
-ONSITE_DIMENSION_IDS: const
-ONSITE_EGM_PAIR: const
-ONSITE_MAX_TAGS: const
-OVERLAP_DIMENSION: const
-OVERLAP_TOP_SETS: const
-OnsiteArticle: interface { authors?, claim?, direction?, doi?, effect?, id, is_public?, is_retracted?, publication_type?, published_at?, references?, reviewed_at?, risk_of_bias?, study_design?, tags?, title, url?, year? }
-OnsiteArticleEffect: interface { ci_high?, ci_low?, higher_is_better?, metric?, n?, p_value?, value? }
-OnsiteCountOptions: interface { excludeKeys?, license?, retrieved_at?, source_label? }
-OnsiteCountsView: interface { charts, graph, pending_text, series, title, total_text }
-OnsiteDimensionId: type
-OnsiteDimensionSpec: interface { caveats, denominator, id, keys, labels, partition }
-OnsiteIntakeOptions: interface { license?, maxTags?, maxYear?, requireReview?, retrieved_at?, source?, source_label? }
-OnsiteReference: interface { declared_by?, doi?, functions? }
-PLUGIN_REPOSITORY: const
-PendingWorkTag: interface { decided_by, label, last_changed, quorum, request_id?, support, tag_key }
-PoolResult: interface { ci_high, ci_low, df, i2, k, mu, pi_high, pi_low, q, se, se_hksj, tau2 }
-PoolStudy: interface { v, y }
-PresentOptions: interface { locale?, messages? }
-QuorumState: type
-RecordEdgeOptions: interface { focusKeys?, maxSharedTagEdges?, minSharedTags?, purposes? }
-RecordFacetsView: interface { caveats, tags, topics, venues }
-RiskOfBiasSummaryView: interface { assessed, by_band, missing_text, text, total }
-RiskOfBiasView: interface { assessed, band, label, source_text }
-RunTaggerResult: interface { dropped, suggestions, tagger }
-SHARE_RELIABILITIES: const
-SMALL_CORPUS: const
-SeriesRowView: interface { ci, count, count_text, key, label, provisional, reliability, share, share_text }
-SeriesView: interface { by, caveats, cross, cross_unassigned, denominator, dimension, footnote, layer, multi_label_text, partition, query_text, rows, sample_gate, sum_exceeds_denominator, title, unknown_text }
-SettingFieldView: interface { apply_text, changed, default, help, issue_text, key, label, max, max_length, min, options, scope, since, type, unit_text, value }
-SettingsFormView: interface { groups, unknown }
-SettingsInput: type
-ShareReliability: type
-StudyFrameInput: interface { design?, publication_type?, rows?, tags, title?, topic_ids?, work_id, year? }
-StudyFrameOptions: interface { designTags? }
-SynthesisContext: interface { analysis, comparison, components?, concept_ids?, dependence_id, formula?, independence_verified, kind, locator, outcome, population, record_id, report_id, reviewed, study_id, timepoint, timepoint_raw?, unit }
-SynthesisTable: interface { counts, facets, overall, rows }
-TAG_GRAPH_DEFAULTS: const
-TAG_MAX_LENGTH: const
-TagGraphOptions: interface { excludeKeys?, focus?, license?, maxNodes?, maxTagsPerRecord?, minSupport?, retrieved_at?, source_label? }
-TagGraphView: interface { caption, caveats, edges, focus, footnote, nodes }
-TagGroup: interface { count, key, label, variants }
-TagLedger: type
-TagLedgerStore: interface { append, getRequest, listByWork, listByWorks?, listRequests, putRequest }
-TagQualityView: interface { coverage_text, macro_text, none_text, summary_text, tags }
-TagSetInput: interface { tags, work_id }
-TagSuggestionView: interface { confidence, label, rationale, tag_key }
-TagWriteResult: interface { refused, unchanged, written }
-ValidatedSettings: interface { issues, provided, values }
-ValidatedTagContribution: interface { dropped, issues, items, tagger }
-ViewSummary: interface { estimate_text, kind, pooling_allowed, pooling_text, sensitivity_text, title, usable_text, why_not_higher }
-VocabularyEntry: interface { aliases?, tag }
-WorkCardView: interface { abstract, cited_text, keywords_text, mesh_text, meta, oa_url, open_access, retracted_text, title, topics_text, type_hint, type_text, venue }
-WorkRowView: interface { access_text, authors_text, citations_text, cited_by, cites, id, kind_hint, kind_label, kind_text, layer, links_text, open, other_tags, other_topics, read_url, risk_of_bias, title, url, venue_id, venue_text, year_text }
-WorkTagRowView: interface { counted, label, quorum_text, reviewed, state, support_text, tag_key, text }
-Z_95: const
-alignStudyFramePool: function(pool, concepts, opts?)
-alignStudyFrames: function(seed, pool, concepts, opts?)
-applyEvidenceFilters: function(data, f)
-applyReviewGate: function(records)
-applyWorkTags: function(records, decisions, opts?)
-assessPooling: function(records)
-assessQuorum: function(votes, rule?)
-bindingBadge: function(binding)
-bucketKey: function(raw)
-buildPluginManifest: function(input)
-buildRecordEdges: function(records, references, opts?)
-buildSynthesisTable: function(records, contexts?)
-buildTagContribution: function(tagger, results)
-buildTagGraph: function(records, opts?)
-chartAvailability: function(c)
-chartAvailabilityFor: function(shape)
-chartShapeOf: function(c)
-chartsMatchContract: function()
-checkAssertion: function(current, incoming, policy?)
-checkCertainties: function(raw)
-checkCertainty: function(raw)
-checkCommunityShards: function(store)
-checkConceptHierarchy: function(concepts)
-checkRiskOfBias: function(raw, field?)
-cochranQ: function(studies)
-communityStateToWorkTagState: function(state)
-countOnsite: function(records, dimension, opts?)
-countOnsiteLayer: function(records, input)
-createCommunityPorts: function(exp, opts?)
-createCuratedBinding: function(input)
-createLiveSettings: function(provider, opts?)
-createMemoryShardStore: function()
-createMemoryTagLedgerStore: function()
-createTagLedger: function(input)
-createVocabularyTagger: function(input)
-crossOnsite: function(records, opts?)
-decideChangeRequest: function(request, input, policy?)
-defaultSettings: function()
-describeLadderGap: function(records, draft?)
-diffPluginManifests: function(installed, latest)
-dimensionsMatchContract: function()
-directionFromEffect: function(e)
-effectDecimals: function(metric, ciLow, ciHigh)
-effectMetricsMatchContract: function()
-formatMessage: function(template, vars?)
-formatProvenance: function(p, opts?)
-getMessages: function(locale?)
-groupTags: function(records)
-hasTagKey: function(record, key)
-intakeArticle: function(article, opts?)
-intakeArticles: function(articles, opts?)
-intakeOutcomeRows: function(article, outcomes, opts?)
-intervalExcludesNull: function(e)
-isEffectMetric: function(x)
-isEvidenceCountsData: function(x)
-isEvidenceMapData: function(x)
-isEvidenceOnsiteCounts: function(x)
-isEvidenceTagGraph: function(x)
-isHighRiskOfBias: function(rob)
-isLiveSettings: function(x)
-isReviewed: function(record)
-isValidRiskOfBias: function(x)
-ledgerPolicyFromSettings: function(values)
-logGamma: function(x)
-machineConfidence: function(tagKey, topicDisplayName)
-matchReExtraction: function(a, b, tol?)
-mergeCommunityRecords: function(snapshot, input)
-mergeCommunityRecordsFromShards: function(store, input)
-mergeMessages: function(base, override)
-mergeWorkTagSources: function(sources)
-normalQuantile: function(p)
-normalizeDoi: function(raw)
-normalizeTag: function(raw)
-normalizeWorkId: function(raw)
-onsiteDimensionsMatchContract: function()
-onsiteValueCount: function(records, dimension, excludeKeys?)
-openChangeRequest: function(input)
-parseWorkRef: function(raw)
-pickEvidenceView: function(records)
-pickMachineCandidate: function(tagKey, candidates)
-placeholders: function(template)
-pointEstimate: function(e)
-poolEvidence: function(records)
-poolRandomEffects: function(studies)
-presentArticleContext: function(map, recordId, opts?)
-presentBinding: function(binding, externalMatch?, opts?)
-presentBindingQueue: function(items, opts?)
-presentBindingSuggestions: function(suggestions, opts?)
-presentCertainty: function(cert, opts?)
-presentChangeRequests: function(requests, opts?)
-presentChartMenu: function(availability, opts?)
-presentCitations: function(map, opts?)
-presentCommunityDecision: function(d, opts?)
-presentCommunityWork: function(work, opts?)
-presentContributionIssues: function(issues, opts?)
-presentCounts: function(counts, opts?)
-presentEvidenceMap: function(map, opts?)
-presentFrameChange: function(changes, opts?)
-presentFrameNeighborhood: function(nb, opts?)
-presentFrames: function(frames, opts?)
-presentIntakeIssues: function(issues, opts?)
-presentLabelAgreement: function(a, opts?)
-presentLadderGap: function(gap, current, opts?)
-presentNodeChildren: function(map, opts?)
-presentOnsiteCounts: function(layer, opts?)
-presentRecordFacets: function(map, opts?)
-presentRiskOfBias: function(rob, opts?)
-presentRiskOfBiasSummary: function(records, opts?)
-presentSeries: function(series, opts?)
-presentSettingsForm: function(values, issues?, opts?)
-presentTagGraph: function(graph, opts?)
-presentTagQuality: function(q, opts?)
-presentTagSuggestions: function(suggestions, opts?)
-presentView: function(decision, pooling?, opts?)
-presentWorkCard: function(card, opts?)
-presentWorkTags: function(tags, opts?)
-presentWorks: function(map, opts?)
-previewFrameChange: function(before, after)
-publicWorkCard: function(card)
-readCommunityExport: function(manifest, shards, extras?)
-readCommunityShards: function(store, opts)
-reconcileRows: function(rows, policy?)
-recordTagKeys: function(record)
-refreshCommunityExport: function(opts)
-refreshCommunityShards: function(opts)
-regularizedBeta: function(x, a, b)
-resolveAnnotations: function(annotations, policy?, opts?)
-resolveConcepts: function(context, concepts)
-resolveTagBinding: function(input)
-resolveWorkTags: function(assertions, policy?)
-resolveWorkTagsWithPending: function(assertions, policy?)
-robBand: function(rob)
-runTagger: function(tagger, input, opts?)
-safeHttpUrl: function(raw)
-scopeFilter: function(level, externalId, scope)
-scoreLabelAgreement: function(pairs)
-scoreTagSets: function(gold, predicted)
-settingsReader: function(input)
-shareReliability: function(k, n)
-splitTopicId: function(id)
-studentTCdf: function(t, df)
-studentTQuantile: function(p, df)
-studyFrameFromCommunity: function(work, concepts, opts?)
-studyFrameOf: function(input, concepts, opts?)
-summarizeFrames: function(table, meta?)
-summarizeRiskOfBias: function(records)
-synthesisFrameKey: function(context, record)
-tagNameMatch: function(tagKey, displayName)
-tau2DerSimonianLaird: function(studies)
-tau2Reml: function(studies, maxIter?, tol?)
-validateSettings: function(input)
-validateTagContribution: function(raw, opts?)
-viewLadderMatchesContract: function()
-wilsonInterval: function(k, n, z?)
-withdrawChangeRequest: function(request, by, at)
-workKeyOf: function(ref)
-workRefOfKey: function(key)"
+"APPRAISAL_TEXT_MAX: const: 200
+AppliedWorkTags: type<R> = { caveats: ("community_annotated" | "community_pending_excluded" | "cooccurrence_not_citation" | "disputed_tags_excluded" | "focus_diagonal" | "machine_binding" | "model_decided_tags" | "multi_label" | "not_study_design" | "oa_nominal" | "onsite_self_selected" | "positive_rate_not_efficacy" | "primary_location_only" | "producer_not_population" | "recent_years_lag" | "retraction_lower_bound" | "sample_not_population" | "self_reported" | "single_extraction" | "small_corpus" | "unknown_excluded")[]; records: R[]; stats: { added: number; disputed_excluded: number; model_decided: number; removed: number; works_with_decisions: number } }
+ArticleContextView: type = { advances_text: null | string; cited_by: CitationLinkView[]; cited_by_title: string; cites: CitationLinkView[]; cites_title: string; id: string; kind_hint: null | string; kind_label: null | string; kind_text: null | string; legend: CitationLegendRowView[]; notes: string[]; rank_text: null | string; title: string; topics_text: null | string }
+BINDING_BADGES: const: readonly ["curated", "machine_exact", "machine_first_hit", "rejected", "none"]
+BindingBadge: type = "curated" | "machine_exact" | "machine_first_hit" | "none" | "rejected"
+BindingQueueRowView: type = { articles: number; articles_text: string; badge: BindingBadge; candidate_text: null | string; label: string; status_text: string; tag_key: string }
+BindingResolution: type = { binding: EvidenceTagBinding | null; external_match: EvidenceExternalMatch }
+BindingSuggestionView: type = { cited_text: null | string; display_name: string; name_text: string; rank_text: null | string; topic_id: string; works_count_text: null | string }
+BindingView: type = { badge: BindingBadge; caveat: CaveatView | null; status_text: null | string; text: string }
+COMMUNITY_EXPORT_MAX_WORKS: const: 200000
+CONCEPT_HIERARCHY_ISSUES: const: readonly ["duplicate_id", "unknown_broader", "cross_facet_broader", "cycle", "too_deep", "ambiguous_alias"]
+CaveatView: type = { key: "community_annotated" | "community_pending_excluded" | "cooccurrence_not_citation" | "disputed_tags_excluded" | "focus_diagonal" | "machine_binding" | "model_decided_tags" | "multi_label" | "not_study_design" | "oa_nominal" | "onsite_self_selected" | "positive_rate_not_efficacy" | "primary_location_only" | "producer_not_population" | "recent_years_lag" | "retraction_lower_bound" | "sample_not_population" | "self_reported" | "single_extraction" | "small_corpus" | "unknown_excluded"; text: string }
+CertaintyView: type = { label: string; level: "high" | "low" | "moderate" | "very_low"; meaning: string; reasons_text: null | string; symbol: string; text: string; url: null | string }
+ChartContext: type = { dimension: "country" | "global_south" | "institution_type" | "language" | "oa_status" | "publication_type" | "publication_year" | "retracted" | "self_reported_claim" | "study_type" | "subfield" | "tag"; egmPair?: undefined | { cols: string; rows: string }; hasCross: boolean; overlap: EvidenceOverlap<string> | null; records?: readonly EvidenceRecord[] | undefined; series: EvidenceCountSeries<string> | undefined }
+ChartMenuItem: type = { available: boolean; blocker: "needs_cross" | "needs_direction" | "needs_effect_size" | "needs_exact_p" | "needs_more_onsite" | "needs_onsite_significance" | "needs_overlap" | "needs_partition" | "needs_year" | "too_few_buckets" | "too_many_buckets" | null; kind: "albatross" | "bar" | "egm" | "forest" | "harvest" | "list" | "lorenz" | "nodes" | "pie" | "positive_rate" | "timeseries" | "treemap" | "upset" | "waffle"; label: string; reason: null | string }
+ChartShape: type = { buckets: number; hasCross: boolean; hasOverlap: boolean; isYear: boolean; onsite_n?: number | undefined; partition: boolean; records?: readonly EvidenceRecord[] | undefined; sampleOk?: boolean | undefined }
+CitationLegendRowView: type = { count: number; count_text: string; function: "background" | "confirms" | "disputes" | "extends" | "replicates" | "reviews" | "uses_data" | "uses_method"; label: string; meaning: string }
+CitationLinkView: type = { declared_by: "author" | "editor" | "machine" | null; declared_text: null | string; from: string; from_title: string; functions: ("background" | "confirms" | "disputes" | "extends" | "replicates" | "reviews" | "uses_data" | "uses_method")[]; labels: string[]; text: string; to: string; to_title: string }
+CitationsView: type = { legend: CitationLegendRowView[]; links: CitationLinkView[]; machine_text: null | string; undeclared: number; undeclared_text: null | string }
+CommunityDecisionView: type = { alternatives_text: null | string; counted: boolean; issues_text: string[]; kind: string; kind_text: string; quorum_text: null | string; re_extractions_text: null | string; reasons_text: null | string; state: "accepted" | "confirmed" | "disputed" | "pending" | "rejected" | "removed"; state_text: string; subject: string; text: string; value: null | string; verification_text: null | string }
+CommunityExportSnapshot: type = { base: string; export: EvidenceCommunityExport; extras: { bindings: null | string; concepts: null | string; frames: null | string }; fetched_at: string; shards: Record<string, string> }
+CommunityMergeInput: type = { external: readonly EvidenceRecord[]; settings?: Readonly<Record<string, unknown>> | null | undefined; tags: readonly string[] }
+CommunityPorts: type = { articles: OnsiteArticleSource & { label: string; license: string }; bindings: TagBindingStore; outcomes: (workId: string, opts?: undefined | { minVerification?: "double" | "editor" | "single" | undefined }) => { context: Omit<SynthesisContext, "record_id" | "report_id">; direction: "against" | "favours" | "not_applicable" | "unclear" | null; effect: EvidenceRowEffectInput | null; id: string }[]; records: (opts?: undefined | { minVerification?: "double" | "editor" | "single" | undefined }) => { contexts: SynthesisContext[]; issues: { codes: string[]; row: null | number; work_id: string }[]; records: EvidenceRecord[] }; work: (workId: string) => EvidenceCommunityWork | null; workTags: WorkTagSource }
+CommunityPortsOptions: type = { minVerification?: "double" | "editor" | "single" | undefined; retrieved_at?: string | undefined; tagStates?: "present_only" | "with_negative" | undefined }
+CommunityRefreshFailure: type = "bad_export" | "bad_json" | "bad_path" | "hash_mismatch" | "host_error" | "incomplete" | "unreachable"
+CommunityRefreshOptions: type = { base: string; get: (url: string) => Promise<{ status: number; text: () => Promise<string> }>; now?: (() => Date) | undefined; previous?: CommunityExportSnapshot | null | undefined; sha256: (text: string) => Promise<string> | string }
+CommunityRefreshResult: type = { issues: EvidenceCommunityExportIssue[]; path: null | string; reason: "bad_export" | "bad_json" | "bad_path" | "hash_mismatch" | "host_error" | "incomplete" | "unreachable" | null; snapshot: CommunityExportSnapshot | null; status: "failed" | "unchanged" | "updated" }
+CommunityShardCheckResult: type = { checked: number; mismatched: { path: string; why: CommunityShardMismatch }[]; missing: string[]; ok: boolean; reason: "damaged" | "no_index" | "store_error" | null; shards: number; unreadable: string[] }
+CommunityShardEntry: type = { key: string; sha256: string; tags: string[]; works: number }
+CommunityShardIndex: type = { base: string; extras: { bindings: { sha256: null | string; value: EvidenceTagBinding[] }; concepts: { sha256: null | string; value: EvidenceConcept[] }; frames: { sha256: null | string; value: EvidenceFrame[] } }; fetched_at: string; manifest: EvidenceCommunityExportManifest; pending: string[]; retired: string[]; shards: Record<string, CommunityShardEntry> }
+CommunityShardMismatch: type = "key" | "shape" | "tags" | "works"
+CommunityShardReadFailure: type = "missing_shard" | "no_index" | "store_error"
+CommunityShardReadResult: type = { duplicates: number; index: CommunityShardIndex; ok: true; shards_read: number; works: EvidenceCommunityWork[] } | { ok: false; path: null | string; reason: CommunityShardReadFailure }
+CommunityShardRefreshOptions: type = { base: string; get: (url: string) => Promise<{ status: number; text: () => Promise<string> }>; now?: (() => Date) | undefined; sha256: (text: string) => Promise<string> | string; store: CommunityShardStore }
+CommunityShardRefreshResult: type = { cleaned: number; cleanup_failed: number; issues: EvidenceCommunityExportIssue[]; path: null | string; reason: "bad_export" | "bad_json" | "bad_path" | "hash_mismatch" | "host_error" | "incomplete" | "store_error" | "unreachable" | null; shards: { downloaded: number; removed: number; reused: number }; status: "failed" | "unchanged" | "updated" }
+CommunityShardStore: type = { deleteShard: (key: string) => Promise<void>; readIndex: () => Promise<CommunityShardIndex | null>; readShard: (key: string) => Promise<null | readonly EvidenceCommunityWork[]>; writeIndex: (index: CommunityShardIndex) => Promise<void>; writeShard: (key: string, works: readonly EvidenceCommunityWork[]) => Promise<void> }
+CommunityWorkView: type = { card: WorkCardView | null; facets: { decision: CommunityDecisionView; facet: string; locators: string[]; text: string }[]; pending: CommunityDecisionView[]; pending_hint: string; rows: { decision: CommunityDecisionView; row_id: string; text: string }[]; tags: WorkTagRowView[]; unsure: number; work_id: string }
+ConceptHierarchyIssue: type = { code: "ambiguous_alias" | "cross_facet_broader" | "cycle" | "duplicate_id" | "too_deep" | "unknown_broader"; concept_id: string; detail: string }
+ConceptHierarchyIssueCode: type = "ambiguous_alias" | "cross_facet_broader" | "cycle" | "duplicate_id" | "too_deep" | "unknown_broader"
+CountsView: type = { charts: Record<string, ChartMenuItem[]>; onsite: OnsiteCountsView | null; other_scope_text: null | string; scope_text: string; series: SeriesView[]; title: string }
+DEFAULT_COMMUNITY_POLICY: const: { min_tier: Partial<Record<"appraisal" | "binding" | "independence", "contributor" | "editor" | "maintainer" | "model">>; model_min_confidence: number; quorum: EvidenceQuorumRule; row: { require_re_extraction: boolean; tolerance: { absolute: number; relative: number } } }
+DEFAULT_LEDGER_POLICY: const: { modelMinConfidence: number; quorum?: EvidenceQuorumRule | undefined; reviewTier: "contributor" | "editor" | "maintainer" | "model"; tierOrder: readonly ("contributor" | "editor" | "maintainer" | "model")[] }
+DEFAULT_QUORUM_RULE: const: { confidence: number; min_disputers: number; min_independent: number; threshold: number; tier: "contributor" | "editor" | "maintainer" | "model" }
+DENOMINATOR_FILTERS: const: Partial<Record<EvidenceDenominatorKind, string>>
+EFFECT_METRICS: const: Record<EvidenceEffectMetric, EffectMetricSpec>
+EGM_PAIR: const: { readonly cols: "publication_year"; readonly rows: "institution_type" }
+EVIDENCE_ANNOTATION_KINDS: const: readonly ["tag", "facet", "row", "review", "binding", "independence", "appraisal"]
+EVIDENCE_ANNOTATION_OPS: const: readonly ["add", "remove", "endorse", "dispute", "unsure", "set"]
+EVIDENCE_CAVEATS: const: readonly ["recent_years_lag", "producer_not_population", "multi_label", "unknown_excluded", "oa_nominal", "not_study_design", "retraction_lower_bound", "cooccurrence_not_citation", "focus_diagonal", "onsite_self_selected", "self_reported", "small_corpus", "sample_not_population", "machine_binding", "positive_rate_not_efficacy", "model_decided_tags", "disputed_tags_excluded", "primary_location_only", "community_annotated", "single_extraction", "community_pending_excluded"]
+EVIDENCE_CERTAINTY_DOWNGRADES: const: readonly ["risk_of_bias", "inconsistency", "indirectness", "imprecision", "publication_bias"]
+EVIDENCE_CERTAINTY_LEVELS: const: readonly ["high", "moderate", "low", "very_low"]
+EVIDENCE_CERTAINTY_UPGRADES: const: readonly ["large_effect", "dose_response", "plausible_confounding"]
+EVIDENCE_CHANGE_REQUEST_STATUSES: const: readonly ["open", "accepted", "rejected", "withdrawn"]
+EVIDENCE_CHART_BLOCKERS: const: readonly ["needs_partition", "needs_year", "needs_cross", "needs_overlap", "too_few_buckets", "too_many_buckets", "needs_onsite_significance", "needs_direction", "needs_exact_p", "needs_effect_size", "needs_more_onsite"]
+EVIDENCE_CHART_KINDS: const: readonly ["nodes", "list", "bar", "timeseries", "waffle", "treemap", "upset", "lorenz", "egm", "pie", "positive_rate", "harvest", "albatross", "forest"]
+EVIDENCE_CITATION_DECLARERS: const: readonly ["author", "editor", "machine"]
+EVIDENCE_CITATION_FUNCTIONS: const: readonly ["background", "uses_method", "uses_data", "extends", "replicates", "confirms", "disputes", "reviews"]
+EVIDENCE_COMMUNITY_EXPORT_ISSUES: const: readonly ["not_an_object", "contract_mismatch", "bad_manifest", "bad_work", "bad_state", "abstract_not_allowed", "duplicate_work", "too_many_works", "bad_binding", "bad_concept"]
+EVIDENCE_COMMUNITY_ISSUES: const: readonly ["missing_locator", "competing_value", "extraction_conflict", "needs_re_extraction", "insufficient_tier"]
+EVIDENCE_COMMUNITY_STATES: const: readonly ["confirmed", "removed", "accepted", "rejected", "disputed", "pending"]
+EVIDENCE_CONTRACT_VERSION: const: "0.6.11"
+EVIDENCE_CONTRIBUTION_ISSUES: const: readonly ["not_an_object", "bad_tagger", "too_many_items", "bad_work_id", "duplicate_work", "no_valid_tags"]
+EVIDENCE_COUNT_SCOPES: const: readonly ["primary_topic", "topics"]
+EVIDENCE_DENOMINATOR_KINDS: const: readonly ["works_in_scope", "works_with_value", "works_with_identified_institution", "works_with_country"]
+EVIDENCE_DIMENSIONS: const: Record<"publication_year" | "institution_type" | "global_south" | "country" | "language" | "oa_status" | "publication_type" | "retracted" | "subfield", EvidenceDimensionSpec>
+EVIDENCE_DIMENSION_IDS: const: readonly ["publication_year", "institution_type", "global_south", "country", "language", "oa_status", "publication_type", "retracted", "subfield"]
+EVIDENCE_DIRECTIONS: const: readonly ["favours", "against", "unclear", "not_applicable"]
+EVIDENCE_DOWNGRADE_REASONS: const: readonly ["no_effect_sizes", "no_variance", "no_p_or_n", "no_direction", "too_few"]
+EVIDENCE_EFFECT_METRICS: const: readonly ["smd", "md", "hedges_g", "cohens_d", "or", "rr", "hr", "r", "prevalence", "other"]
+EVIDENCE_EXTERNAL_MATCHES: const: readonly ["matched", "no_match", "unavailable", "not_queried", "needs_review"]
+EVIDENCE_FACET_IDS: const: readonly ["outcome", "population", "intervention", "comparison", "timepoint"]
+EVIDENCE_FACET_SLOT: const: Readonly<Record<"outcome" | "population" | "comparison" | "timepoint" | "intervention", EvidenceFrameConceptSlot | null>>
+EVIDENCE_FEATURES: const: readonly EvidenceFeature[]
+EVIDENCE_FRAME_CAVEATS: const: readonly ["model_only", "seed_is_secondary", "few_slots", "no_concepts"]
+EVIDENCE_FRAME_MATCHES: const: readonly ["exact", "broader", "none", "unknown", "common"]
+EVIDENCE_FRAME_RINGS: const: readonly ["core", "near", "related"]
+EVIDENCE_FRAME_SLOTS: const: readonly ["subject", "intervention", "comparison", "outcome", "design"]
+EVIDENCE_INTAKE_ISSUES: const: readonly ["missing_id", "missing_title", "not_public", "retracted", "invalid_year", "invalid_url", "invalid_doi", "tag_invalid", "too_many_tags", "unknown_study_design", "unknown_claim", "unknown_direction", "unknown_metric", "effect_not_finite", "ratio_not_positive", "value_out_of_range", "ci_incomplete", "ci_inverted", "ci_excludes_estimate", "ci_without_estimate", "unknown_rob_tool", "rob_judgement_invalid", "rob_source_missing", "awaiting_review", "unknown_citation_function", "n_invalid", "p_invalid", "direction_conflicts_effect", "claim_conflicts_ci", "p_conflicts_ci"]
+EVIDENCE_LEDGER_REFUSALS: const: readonly ["invalid_tag", "invalid_work", "needs_change_request", "not_open", "self_review", "insufficient_tier", "not_a_person", "empty_request", "not_requester", "not_found"]
+EVIDENCE_MESSAGES: const: Record<EvidenceLocale, EvidenceMessageCatalog>
+EVIDENCE_PLUGIN_SECRETS: const: readonly EvidencePluginSecretDef[]
+EVIDENCE_PLUGIN_SECRET_KEYS: const: readonly ["external.apiKey"]
+EVIDENCE_POOLING_REASONS: const: readonly ["ok", "mixed_metrics", "too_few_studies", "no_variance", "not_applicable", "orientation_unclear", "mixed_designs"]
+EVIDENCE_ROB_BANDS: const: readonly ["low", "concerns", "high", "critical", "unknown"]
+EVIDENCE_ROB_JUDGEMENTS: const: readonly ["low", "some_concerns", "high", "moderate", "serious", "critical", "no_information", "unclear"]
+EVIDENCE_ROB_SCALES: const: { readonly other: readonly ("high" | "moderate" | "low" | "unclear" | "critical" | "some_concerns" | "serious" | "no_information")[]; readonly rob2: readonly ("high" | "moderate" | "low" | "unclear" | "critical" | "some_concerns" | "serious" | "no_information")[]; readonly robins_i: readonly ("high" | "moderate" | "low" | "unclear" | "critical" | "some_concerns" | "serious" | "no_information")[]; }
+EVIDENCE_ROB_TOOLS: const: readonly ["rob2", "robins_i", "other"]
+EVIDENCE_SCALE_LADDER: const: readonly EvidenceScaleLevel[]
+EVIDENCE_SELF_REPORTED_CLAIMS: const: readonly ["significant", "non_significant", "mixed", "not_applicable"]
+EVIDENCE_SETTINGS: const: readonly EvidenceSettingDef[]
+EVIDENCE_SETTING_GROUPS: const: readonly ["binding", "external", "cache", "onsite", "graph", "http", "ledger", "community"]
+EVIDENCE_SETTING_ISSUES: const: readonly ["not_an_object", "unknown_key", "wrong_type", "out_of_range", "not_an_option", "too_long"]
+EVIDENCE_STUDY_DESIGNS: const: readonly ["rct", "non_randomised_controlled", "cohort", "case_control", "cross_sectional", "case_series", "qualitative", "mixed_methods", "systematic_review", "meta_analysis", "narrative_review", "other"]
+EVIDENCE_TAG_BINDING_KINDS: const: readonly ["curated", "machine", "rejected"]
+EVIDENCE_TRUST_TIERS: const: readonly ["maintainer", "editor", "contributor", "model"]
+EVIDENCE_VERIFICATIONS: const: readonly ["single", "double", "editor"]
+EVIDENCE_VIEWS: const: readonly EvidenceViewSpec[]
+EVIDENCE_VIEW_LADDER: const: readonly EvidenceViewKind[]
+EVIDENCE_WORK_REF_KINDS: const: readonly ["doi", "openalex", "pmid", "url", "title"]
+EVIDENCE_WORK_TAG_STATES: const: readonly ["present", "absent", "disputed"]
+EffectMetricSpec: type = { fromAnalysis: ((x: number) => number) | null; inDomain: (x: number) => boolean; metric: EvidenceEffectMetric; nullValue: null | number; toAnalysis: ((x: number) => number) | null }
+EvidenceAnnotation: type = { at: string; by: EvidenceTagActor; id: string; kind: "appraisal" | "binding" | "facet" | "independence" | "review" | "row" | "tag"; note: null | string; op: "add" | "dispute" | "endorse" | "remove" | "set" | "unsure"; payload: EvidenceAnnotationPayload; source: { comment?: null | number | undefined; commit?: null | string | undefined; form?: null | string | undefined; issue?: null | number | undefined; sample?: null | string | undefined }; subject: string; supersedes: null | string; work_id: string }
+EvidenceAnnotationKind: type = "appraisal" | "binding" | "facet" | "independence" | "review" | "row" | "tag"
+EvidenceAnnotationOp: type = "add" | "dispute" | "endorse" | "remove" | "set" | "unsure"
+EvidenceAnnotationPayload: type = { context: EvidenceRowContextInput; direction: "against" | "favours" | "not_applicable" | "unclear" | null; effect: EvidenceRowEffectInput | null; higher_is_better_reason?: null | string | undefined; kind: "row" } | { dependence_id: string; independence_verified: boolean; kind: "independence"; note: null | string; study_id: string } | { facet: string; kind: "facet"; locator?: null | string | undefined; value: string } | { kind: "appraisal"; overall: "critical" | "high" | "low" | "moderate" | "no_information" | "serious" | "some_concerns" | "unclear"; source: string; tool: "other" | "rob2" | "robins_i" } | { kind: "binding"; topic: null | { display_name: string; id: string } } | { kind: "review"; peeked?: boolean | undefined; re_extraction?: null | undefined | { direction: "against" | "favours" | "not_applicable" | "unclear" | null; effect: EvidenceRowEffectInput | null }; reason: null | string } | { kind: "tag"; tag: string }
+EvidenceBindingQueueItem: type = { articles: number; binding: EvidenceTagBinding | null; candidate: null | { display_name: string; topic_id: string }; external_match: EvidenceExternalMatch; label: string; tag_key: string }
+EvidenceBindingSuggestion: type = { cited: null | { ci_high: number; ci_low: number; in_topic: number; share: number; works: number }; display_name: string; name_match: "contains" | "exact" | "none"; rank: null | number; topic_id: string; works_count: null | number }
+EvidenceCaveat: type = "community_annotated" | "community_pending_excluded" | "cooccurrence_not_citation" | "disputed_tags_excluded" | "focus_diagonal" | "machine_binding" | "model_decided_tags" | "multi_label" | "not_study_design" | "oa_nominal" | "onsite_self_selected" | "positive_rate_not_efficacy" | "primary_location_only" | "producer_not_population" | "recent_years_lag" | "retraction_lower_bound" | "sample_not_population" | "self_reported" | "single_extraction" | "small_corpus" | "unknown_excluded"
+EvidenceCell: type = { count: number; key: string; label: string; provisional?: boolean | undefined }
+EvidenceCertainty: type = { level: "high" | "low" | "moderate" | "very_low"; outcome: string; rated_down_for?: ("imprecision" | "inconsistency" | "indirectness" | "publication_bias" | "risk_of_bias")[] | undefined; rated_up_for?: ("dose_response" | "large_effect" | "plausible_confounding")[] | undefined; source: string; url?: null | string | undefined }
+EvidenceCertaintyDowngrade: type = "imprecision" | "inconsistency" | "indirectness" | "publication_bias" | "risk_of_bias"
+EvidenceCertaintyLevel: type = "high" | "low" | "moderate" | "very_low"
+EvidenceCertaintyUpgrade: type = "dose_response" | "large_effect" | "plausible_confounding"
+EvidenceChangeRequestStatus: type = "accepted" | "open" | "rejected" | "withdrawn"
+EvidenceChartAvailability: type = { available: boolean; blocker: "needs_cross" | "needs_direction" | "needs_effect_size" | "needs_exact_p" | "needs_more_onsite" | "needs_onsite_significance" | "needs_overlap" | "needs_partition" | "needs_year" | "too_few_buckets" | "too_many_buckets" | null; kind: "albatross" | "bar" | "egm" | "forest" | "harvest" | "list" | "lorenz" | "nodes" | "pie" | "positive_rate" | "timeseries" | "treemap" | "upset" | "waffle" }
+EvidenceChartBlocker: type = "needs_cross" | "needs_direction" | "needs_effect_size" | "needs_exact_p" | "needs_more_onsite" | "needs_onsite_significance" | "needs_overlap" | "needs_partition" | "needs_year" | "too_few_buckets" | "too_many_buckets"
+EvidenceChartKind: type = "albatross" | "bar" | "egm" | "forest" | "harvest" | "list" | "lorenz" | "nodes" | "pie" | "positive_rate" | "timeseries" | "treemap" | "upset" | "waffle"
+EvidenceCitationDeclarer: type = "author" | "editor" | "machine"
+EvidenceCitationFunction: type = "background" | "confirms" | "disputes" | "extends" | "replicates" | "reviews" | "uses_data" | "uses_method"
+EvidenceCitationPurpose: type = { declared_by: "author" | "editor" | "machine"; functions: ("background" | "confirms" | "disputes" | "extends" | "replicates" | "reviews" | "uses_data" | "uses_method")[] }
+EvidenceCommunityDecision: type = { alternatives?: undefined | { value: string; votes: number }[]; decided_by: "contributor" | "editor" | "maintainer" | "model"; effective_id: null | string; independence?: null | undefined | { dependence_id: string; independence_verified: boolean; study_id: string }; issues: ("competing_value" | "extraction_conflict" | "insufficient_tier" | "missing_locator" | "needs_re_extraction")[]; kind: "appraisal" | "binding" | "facet" | "independence" | "review" | "row" | "tag"; last_changed: string; quorum: EvidenceQuorum | null; re_extractions: number; reasons: string[]; state: "accepted" | "confirmed" | "disputed" | "pending" | "rejected" | "removed"; subject: string; support: Partial<Record<"contributor" | "editor" | "maintainer" | "model", { add: number; remove: number }>>; value: null | string; verification: "double" | "editor" | "single" | null; work_id: string }
+EvidenceCommunityExport: type = { bindings: EvidenceTagBinding[]; concepts: EvidenceConcept[]; frames: EvidenceFrame[]; manifest: EvidenceCommunityExportManifest; works: EvidenceCommunityWork[] }
+EvidenceCommunityExportIssue: type = { code: "abstract_not_allowed" | "bad_binding" | "bad_concept" | "bad_manifest" | "bad_state" | "bad_work" | "contract_mismatch" | "duplicate_work" | "not_an_object" | "too_many_works"; path: string }
+EvidenceCommunityExportIssueCode: type = "abstract_not_allowed" | "bad_binding" | "bad_concept" | "bad_manifest" | "bad_state" | "bad_work" | "contract_mismatch" | "duplicate_work" | "not_an_object" | "too_many_works"
+EvidenceCommunityExportManifest: type = { concepts_version: string; contract: string; counts: { accepted: number; assertions: number; contributors: number; disputed: number; frames: number; pending: number; works: number }; export_version: 1; facet_vocab: Record<string, { locator_required: boolean; maps_to: "study_type" | null; values: string[] }>; generated_at: string; label: string; license: "CC0-1.0"; maintainers: string[]; policy: EvidenceCommunityPolicy; repository: string; shards: { bytes: number; path: string; sha256: string; works: number }[]; source_commit: null | string }
+EvidenceCommunityIssue: type = "competing_value" | "extraction_conflict" | "insufficient_tier" | "missing_locator" | "needs_re_extraction"
+EvidenceCommunityPolicy: type = { min_tier: Partial<Record<"appraisal" | "binding" | "independence", "contributor" | "editor" | "maintainer" | "model">>; model_min_confidence: number; quorum: EvidenceQuorumRule; row: { require_re_extraction: boolean; tolerance: { absolute: number; relative: number } } }
+EvidenceCommunityRow: type = { concept_ids?: Partial<Record<"comparison" | "intervention" | "outcome" | "population" | "timepoint", string>> | undefined; decision: EvidenceCommunityDecision; input: { context: EvidenceRowContextInput; direction: "against" | "favours" | "not_applicable" | "unclear" | null; effect: EvidenceRowEffectInput | null; higher_is_better_reason?: null | string | undefined; kind: "row" }; row_id: string }
+EvidenceCommunityState: type = "accepted" | "confirmed" | "disputed" | "pending" | "rejected" | "removed"
+EvidenceCommunityWork: type = { aliases: string[]; card: EvidenceWorkCard | null; facets: Record<string, { decision: EvidenceCommunityDecision; locators: string[]; value: string }>; pending: { decision: EvidenceCommunityDecision; subject: string }[]; rows: EvidenceCommunityRow[]; tags: EvidenceWorkTag[]; unsure: number; updated_at: string; work_id: string }
+EvidenceConcept: type = { aliases: string[]; broader: string[]; default_higher_is_better?: boolean | null | undefined; default_kind?: "binary" | "composite" | "continuous" | "correlation" | "metadata" | "ordinal" | "qualitative" | "rate" | "survival" | null | undefined; facet: "comparison" | "intervention" | "outcome" | "population" | "timepoint"; grouping?: boolean | undefined; id: string; label: Record<string, string>; mappings?: Record<string, string> | undefined; replaced_by?: null | string | undefined; status: "active" | "deprecated" | "orphan" }
+EvidenceContributionIssue: type = { code: "bad_tagger" | "bad_work_id" | "duplicate_work" | "no_valid_tags" | "not_an_object" | "too_many_items"; index: null | number }
+EvidenceContributionIssueCode: type = "bad_tagger" | "bad_work_id" | "duplicate_work" | "no_valid_tags" | "not_an_object" | "too_many_items"
+EvidenceCountProvenance: type = { credits: number; license: string; query: string; retrieved_at: string; source_label: string }
+EvidenceCountScope: type = "primary_topic" | "topics"
+EvidenceCountSeries: type<D extends string = "country" | "global_south" | "institution_type" | "language" | "oa_status" | "publication_type" | "publication_year" | "retracted" | "subfield"> = { by?: D | undefined; caveats?: ("community_annotated" | "community_pending_excluded" | "cooccurrence_not_citation" | "disputed_tags_excluded" | "focus_diagonal" | "machine_binding" | "model_decided_tags" | "multi_label" | "not_study_design" | "oa_nominal" | "onsite_self_selected" | "positive_rate_not_efficacy" | "primary_location_only" | "producer_not_population" | "recent_years_lag" | "retraction_lower_bound" | "sample_not_population" | "self_reported" | "single_extraction" | "small_corpus" | "unknown_excluded")[] | undefined; cells: EvidenceCell[]; cross?: EvidenceCell[][] | undefined; denominator: EvidenceDenominator; dimension: D; partition: boolean; provenance: EvidenceCountProvenance; sample_gate?: EvidenceSampleGate | undefined; unknown: null | number }
+EvidenceCountsData: type = { availability: Record<"country" | "global_south" | "institution_type" | "language" | "oa_status" | "publication_type" | "publication_year" | "retracted" | "subfield", EvidenceChartAvailability[]>; node: { display_name: string; id: string; level: EvidenceScaleLevel }; onsite?: EvidenceOnsiteCounts | null | undefined; other_scope_total: null | number; overlap: EvidenceOverlap<"country" | "global_south" | "institution_type" | "language" | "oa_status" | "publication_type" | "publication_year" | "retracted" | "subfield"> | null; scope: EvidenceCountScope; series: (EvidenceCountSeries<"country" | "global_south" | "institution_type" | "language" | "oa_status" | "publication_type" | "publication_year" | "retracted" | "subfield">)[]; total: number }
+EvidenceDataProvenance: type = { decided_by: "contributor" | "editor" | "maintainer" | "model"; license: string; locator: null | string; retrieved_at: string; source_label: string; verification: "double" | "editor" | "single" }
+EvidenceDenominator: type = { kind: EvidenceDenominatorKind; value: number }
+EvidenceDenominatorKind: type = "works_in_scope" | "works_with_country" | "works_with_identified_institution" | "works_with_value"
+EvidenceDimensionId: type = "country" | "global_south" | "institution_type" | "language" | "oa_status" | "publication_type" | "publication_year" | "retracted" | "subfield"
+EvidenceDimensionSpec: type = { binaryTrueOnly?: boolean | undefined; boolean?: true | undefined; caveats: readonly ("community_annotated" | "community_pending_excluded" | "cooccurrence_not_citation" | "disputed_tags_excluded" | "focus_diagonal" | "machine_binding" | "model_decided_tags" | "multi_label" | "not_study_design" | "oa_nominal" | "onsite_self_selected" | "positive_rate_not_efficacy" | "primary_location_only" | "producer_not_population" | "recent_years_lag" | "retraction_lower_bound" | "sample_not_population" | "self_reported" | "single_extraction" | "small_corpus" | "unknown_excluded")[]; denominator: EvidenceDenominatorKind; groupBy: string; id: "country" | "global_south" | "institution_type" | "language" | "oa_status" | "publication_type" | "publication_year" | "retracted" | "subfield"; labels: "dict" | "intl-language" | "intl-region" | "source"; multiDimOk: boolean; partition: boolean }
+EvidenceDirection: type = "against" | "favours" | "not_applicable" | "unclear"
+EvidenceDowngradeReason: type = "no_direction" | "no_effect_sizes" | "no_p_or_n" | "no_variance" | "too_few"
+EvidenceEdge: type = { from: string; kind: "cites" | "shares_tag"; purpose?: EvidenceCitationPurpose | undefined; to: string }
+EvidenceEffect: type = { ci_high: null | number; ci_low: null | number; higher_is_better: boolean | null; metric: EvidenceEffectMetric; n: null | number; p_value?: null | number | undefined; value: null | number }
+EvidenceEffectMetric: type = "cohens_d" | "hedges_g" | "hr" | "md" | "or" | "other" | "prevalence" | "r" | "rr" | "smd"
+EvidenceEntry: type = "scholar-meta" | "scholar-meta/client" | "scholar-meta/http" | "scholar-meta/openalex" | "scholar-meta/service"
+EvidenceExternalMatch: type = "matched" | "needs_review" | "no_match" | "not_queried" | "unavailable"
+EvidenceFacetId: type = "comparison" | "intervention" | "outcome" | "population" | "timepoint"
+EvidenceFeature: type = { answers: string; audience: "author" | "editor" | "reader"; consumer: EvidenceFeatureEnd; id: string; payload: string; producer: EvidenceFeatureEnd; route: "counts" | "map" | "tag_counts" | "tag_graph" | null }
+EvidenceFeatureEnd: type = { entry: EvidenceEntry; export: string; method?: string | undefined; module: string }
+EvidenceFilters: type = { onlyOa: boolean; onlyOnsite: boolean }
+EvidenceFrame: type = { blockers: string[]; concept_labels?: Partial<Record<"comparison" | "intervention" | "outcome" | "population" | "timepoint", string>> | undefined; facets: Partial<Record<"analysis" | "comparison" | "intervention" | "kind" | "outcome" | "population" | "timepoint" | "unit", string>>; higher_is_better: boolean | null; key: string; metric: "cohens_d" | "hedges_g" | "hr" | "md" | "or" | "other" | "prevalence" | "r" | "rr" | "smd" | null; pooling: EvidencePooling | null; record_ids: string[]; studies: number; study_type: null | string; tag_keys: string[]; topic_ids: string[]; view: EvidenceViewDecision; works: number }
+EvidenceFrameCaveat: type = "few_slots" | "model_only" | "no_concepts" | "seed_is_secondary"
+EvidenceFrameChange: type = { after: EvidenceFrame; before: EvidenceFrame | null; changed: ("blockers" | "count" | "pooling" | "view")[]; key: string }
+EvidenceFrameConceptSlot: type = "comparison" | "intervention" | "outcome" | "subject"
+EvidenceFrameMatch: type = "broader" | "common" | "exact" | "none" | "unknown"
+EvidenceFrameNeighbor: type = { primary: boolean | null; ring: "core" | "near" | "related"; rows: number; shared_tags: string[]; shared_topics: string[]; slots: EvidenceFrameSlotAlignment[]; title: null | string; work_id: string; year: null | number }
+EvidenceFrameNeighborhood: type = { caveats: ("few_slots" | "model_only" | "no_concepts" | "seed_is_secondary")[]; counts: Record<"core" | "near" | "related", number>; map: { cells: number[][]; interventions: EvidenceFrameTerm[]; outcomes: EvidenceFrameTerm[]; studies: number }; neighbors: EvidenceFrameNeighbor[]; queue: string[]; seed: EvidenceStudyFrame; truncated: number }
+EvidenceFrameRing: type = "core" | "near" | "related"
+EvidenceFrameSlot: type = "comparison" | "design" | "intervention" | "outcome" | "subject"
+EvidenceFrameSlotAlignment: type = { match: "broader" | "common" | "exact" | "none" | "unknown"; other: string[]; seed: string[]; slot: "comparison" | "design" | "intervention" | "outcome" | "subject"; via: EvidenceFrameTerm[] }
+EvidenceFrameTerm: type = { key: string; label: string; labels?: Record<string, string> | undefined }
+EvidenceFrameValue: type = { concept_id: null | string; key: string; label: string; source: "community" | "model" }
+EvidenceIntakeIssue: type = { action: "field_cleared" | "flagged" | "record_dropped" | "value_adjusted"; code: "awaiting_review" | "ci_excludes_estimate" | "ci_incomplete" | "ci_inverted" | "ci_without_estimate" | "claim_conflicts_ci" | "direction_conflicts_effect" | "effect_not_finite" | "invalid_doi" | "invalid_url" | "invalid_year" | "missing_id" | "missing_title" | "n_invalid" | "not_public" | "p_conflicts_ci" | "p_invalid" | "ratio_not_positive" | "retracted" | "rob_judgement_invalid" | "rob_source_missing" | "tag_invalid" | "too_many_tags" | "unknown_citation_function" | "unknown_claim" | "unknown_direction" | "unknown_metric" | "unknown_rob_tool" | "unknown_study_design" | "value_out_of_range"; field: string }
+EvidenceIntakeIssueCode: type = "awaiting_review" | "ci_excludes_estimate" | "ci_incomplete" | "ci_inverted" | "ci_without_estimate" | "claim_conflicts_ci" | "direction_conflicts_effect" | "effect_not_finite" | "invalid_doi" | "invalid_url" | "invalid_year" | "missing_id" | "missing_title" | "n_invalid" | "not_public" | "p_conflicts_ci" | "p_invalid" | "ratio_not_positive" | "retracted" | "rob_judgement_invalid" | "rob_source_missing" | "tag_invalid" | "too_many_tags" | "unknown_citation_function" | "unknown_claim" | "unknown_direction" | "unknown_metric" | "unknown_rob_tool" | "unknown_study_design" | "value_out_of_range"
+EvidenceLabelAgreement: type = { agreed: number; agreement: null | number; kappa: null | number; labels: string[]; n: number }
+EvidenceLadderGap: type = { current: EvidenceViewKind; missing: { count: number; field: "ci" | "direction" | "n" | "p_value" | "value" }[]; next: "albatross" | "direction" | "estimates" | "forest" | "gap_map" | null; pooling: null | { allowed: boolean; need: number; reason: EvidencePoolingReason; studies: number }; with_draft: "albatross" | "direction" | "estimates" | "forest" | "gap_map" | null }
+EvidenceLedgerRefusal: type = "empty_request" | "insufficient_tier" | "invalid_tag" | "invalid_work" | "needs_change_request" | "not_a_person" | "not_found" | "not_open" | "not_requester" | "self_review"
+EvidenceLocale: type = "en" | "zh"
+EvidenceManifestDiff: type = { contract_changed: boolean; features_added: string[]; features_removed: string[]; from: string; settings_added: string[]; settings_changed: { fields: string[]; key: string }[]; settings_removed: string[]; to: string }
+EvidenceMapData: type = { binding?: EvidenceTagBinding | null | undefined; certainty?: EvidenceCertainty[] | null | undefined; children?: EvidenceTopic[] | null | undefined; children_partial?: boolean | undefined; edges?: EvidenceEdge[] | undefined; external_match?: "matched" | "needs_review" | "no_match" | "not_queried" | "unavailable" | undefined; focus: EvidenceTopic | null; level: EvidenceScaleLevel; onsite_only: boolean; onsite_pending?: number | undefined; parent: EvidenceTopic | null; pooling: EvidencePooling; records: EvidenceRecord[]; siblings: EvidenceTopic[]; sources: EvidenceProvenance[]; view: EvidenceViewDecision }
+EvidenceMapView: type = { binding: BindingView | null; caveats: CaveatView[]; certainty: CertaintyView[]; children: NodeChildrenView | null; community_count: number; counts_text: string[]; edges: null | { cites: number; shares_tag: number }; external_count: number; footnotes: string[]; level_text: string; notices: string[]; onsite_count: number; risk_of_bias: RiskOfBiasSummaryView; title: string; view: ViewSummary }
+EvidenceMessageCatalog: type = { annotationKind: Record<"appraisal" | "binding" | "facet" | "independence" | "review" | "row" | "tag", string>; binding: Record<BindingBadge, string>; blocker: Record<EvidenceChartBlocker, string>; bucket: Partial<Record<"country" | "global_south" | "institution_type" | "language" | "oa_status" | "publication_type" | "publication_year" | "retracted" | "self_reported_claim" | "study_type" | "subfield" | "tag", Record<string, string>>>; caveat: Record<"community_annotated" | "community_pending_excluded" | "cooccurrence_not_citation" | "disputed_tags_excluded" | "focus_diagonal" | "machine_binding" | "model_decided_tags" | "multi_label" | "not_study_design" | "oa_nominal" | "onsite_self_selected" | "positive_rate_not_efficacy" | "primary_location_only" | "producer_not_population" | "recent_years_lag" | "retraction_lower_bound" | "sample_not_population" | "self_reported" | "single_extraction" | "small_corpus" | "unknown_excluded", string>; certainty: { down: Record<"imprecision" | "inconsistency" | "indirectness" | "publication_bias" | "risk_of_bias", string>; level: Record<"high" | "low" | "moderate" | "very_low", string>; meaning: Record<"high" | "low" | "moderate" | "very_low", string>; up: Record<"dose_response" | "large_effect" | "plausible_confounding", string> }; chart: Record<"albatross" | "bar" | "egm" | "forest" | "harvest" | "list" | "lorenz" | "nodes" | "pie" | "positive_rate" | "timeseries" | "treemap" | "upset" | "waffle", string>; citation: { declarer: Record<"author" | "editor" | "machine", string>; label: Record<"background" | "confirms" | "disputes" | "extends" | "replicates" | "reviews" | "uses_data" | "uses_method", string>; meaning: Record<"background" | "confirms" | "disputes" | "extends" | "replicates" | "reviews" | "uses_data" | "uses_method", string>; phrase: Record<"background" | "confirms" | "disputes" | "extends" | "replicates" | "reviews" | "uses_data" | "uses_method", string> }; claim: Record<EvidenceSelfReportedClaim, string>; communityIssue: Record<"competing_value" | "extraction_conflict" | "insufficient_tier" | "missing_locator" | "needs_re_extraction", string>; communityState: Record<"accepted" | "confirmed" | "disputed" | "pending" | "rejected" | "removed", string>; contributionIssue: Record<"bad_tagger" | "bad_work_id" | "duplicate_work" | "no_valid_tags" | "not_an_object" | "too_many_items", string>; denominator: Record<EvidenceDenominatorKind, string>; dimension: Record<"country" | "global_south" | "institution_type" | "language" | "oa_status" | "publication_type" | "publication_year" | "retracted" | "self_reported_claim" | "study_type" | "subfield" | "tag", string>; direction: Record<EvidenceDirection, string>; downgrade: Record<EvidenceDowngradeReason, string>; exportIssue: Record<"abstract_not_allowed" | "bad_binding" | "bad_concept" | "bad_manifest" | "bad_state" | "bad_work" | "contract_mismatch" | "duplicate_work" | "not_an_object" | "too_many_works", string>; external: Record<EvidenceExternalMatch, string>; facet: Record<"comparison" | "intervention" | "outcome" | "population" | "timepoint", string>; frameCaveat?: Record<"few_slots" | "model_only" | "no_concepts" | "seed_is_secondary", string> | undefined; frameDesignMatch?: Record<"broader" | "common" | "exact" | "none" | "unknown", string> | undefined; frameMatch?: Record<"broader" | "common" | "exact" | "none" | "unknown", string> | undefined; frameRing?: Record<"core" | "near" | "related", { help: string; label: string }> | undefined; frameSlot?: Record<"comparison" | "design" | "intervention" | "outcome" | "subject", string> | undefined; intake: Record<"awaiting_review" | "ci_excludes_estimate" | "ci_incomplete" | "ci_inverted" | "ci_without_estimate" | "claim_conflicts_ci" | "direction_conflicts_effect" | "effect_not_finite" | "invalid_doi" | "invalid_url" | "invalid_year" | "missing_id" | "missing_title" | "n_invalid" | "not_public" | "p_conflicts_ci" | "p_invalid" | "ratio_not_positive" | "retracted" | "rob_judgement_invalid" | "rob_source_missing" | "tag_invalid" | "too_many_tags" | "unknown_citation_function" | "unknown_claim" | "unknown_direction" | "unknown_metric" | "unknown_rob_tool" | "unknown_study_design" | "value_out_of_range", string>; ladderField: Record<"ci" | "direction" | "n" | "p_value" | "value", string>; ledgerRefusal: Record<"empty_request" | "insufficient_tier" | "invalid_tag" | "invalid_work" | "needs_change_request" | "not_a_person" | "not_found" | "not_open" | "not_requester" | "self_review", string>; metric: Record<EvidenceEffectMetric, string>; pluginSecret: Record<"external.apiKey", { help: string; label: string }>; pooling: Record<EvidencePoolingReason, string>; publicationTypeMeaning: Record<string, string>; reliability: Record<ShareReliability, string>; requestStatus: Record<"accepted" | "open" | "rejected" | "withdrawn", string>; rob: { band: Record<"concerns" | "critical" | "high" | "low" | "unknown", string>; judgement: Record<"critical" | "high" | "low" | "moderate" | "no_information" | "serious" | "some_concerns" | "unclear", string>; tool: Record<"other" | "rob2" | "robins_i", string> }; scale: Record<EvidenceScaleLevel, string>; setting: Record<"binding.machinePolicy" | "cache.bundleDays" | "cache.countsDays" | "cache.resolveDays" | "cache.sampleDays" | "community.apply" | "community.minVerification" | "community.tagStates" | "external.dailyCreditBudget" | "external.gate" | "external.maxReferenceDois" | "external.sampleSize" | "graph.maxNodes" | "graph.minSupport" | "http.cacheMaxAge" | "http.route.counts" | "http.route.map" | "http.route.tagCounts" | "http.route.tagGraph" | "ledger.apply" | "ledger.modelMinConfidence" | "ledger.reviewTier" | "onsite.label" | "onsite.license" | "onsite.reviewGate", { help: string; label: string; options?: Record<string, string> | undefined }>; settingApply: Record<"live" | "restart", string>; settingGroup: Record<"binding" | "cache" | "community" | "external" | "graph" | "http" | "ledger" | "onsite", string>; settingIssue: Record<"not_an_object" | "not_an_option" | "out_of_range" | "too_long" | "unknown_key" | "wrong_type", string>; settingUnit: Record<NonNullable<"credits" | "days" | "items" | "percent" | "seconds" | null>, string>; studyDesign: Record<"case_control" | "case_series" | "cohort" | "cross_sectional" | "meta_analysis" | "mixed_methods" | "narrative_review" | "non_randomised_controlled" | "other" | "qualitative" | "rct" | "systematic_review", string>; studyDesignMeaning: Record<"case_control" | "case_series" | "cohort" | "cross_sectional" | "meta_analysis" | "mixed_methods" | "narrative_review" | "non_randomised_controlled" | "other" | "qualitative" | "rct" | "systematic_review", string>; text: EvidenceMessageTemplates; trustTier: Record<"contributor" | "editor" | "maintainer" | "model", string>; venueType: Record<string, string>; verification: Record<"double" | "editor" | "single", string>; view: Record<EvidenceViewKind, string>; workTagState: Record<"absent" | "disputed" | "present", string> }
+EvidenceMessageTemplates: type = { authors_more: string; autocomplete_rank: string; card_cited: string; card_keywords: string; card_mesh: string; card_meta: string; card_retracted: string; card_topics: string; card_type: string; card_type_hint: string; certainty: string; certainty_down: string; certainty_unavailable: string; certainty_up: string; children_no_tags: string; children_none: string; children_partial: string; children_title: string; children_unavailable: string; cited_evidence: string; clause_sep: string; community_challenged: string; community_count?: string | undefined; community_decided: string; community_pending_hint: string; community_quorum: string; community_quorum_none: string; community_re_extractions: string; community_reasons: string; community_verification: string; ctx_advances: string; ctx_advances_part: string; ctx_citations_note: string; ctx_cited_by_title: string; ctx_cites_title: string; ctx_design: string; ctx_none: string; ctx_overlap: string; ctx_rank: string; ctx_scope_note: string; ctx_topics: string; ctx_type: string; external_no_match_community?: string | undefined; external_unavailable_community?: string | undefined; facet_count: string; facet_more: string; facet_onsite: string; facet_sample: string; facet_value: string; footnote: string; frame_blockers: string; frame_changed: string; frame_count: string; frame_counts?: string | undefined; frame_map_empty?: string | undefined; frame_map_title?: string | undefined; frame_new: string; frame_none: string; frame_not_pooled?: string | undefined; frame_primary_no?: string | undefined; frame_primary_unknown?: string | undefined; frame_primary_yes?: string | undefined; frame_queue?: string | undefined; frame_queue_none?: string | undefined; frame_slot_line?: string | undefined; frame_source_community?: string | undefined; frame_source_model?: string | undefined; frame_title: string; frame_truncated?: string | undefined; frame_unchanged: string; frame_via?: string | undefined; graph_collapsed: string; graph_threshold: string; ladder_current: string; ladder_missing: string; ladder_next: string; ladder_pooling_blocked: string; ladder_pooling_need: string; ladder_pooling_ok: string; ladder_top: string; ladder_with_draft: string; legend_count: string; link_declared: string; link_undeclared: string; links_machine: string; links_undeclared: string; list_sep: string; multi_label_sum: string; name_contains: string; name_exact: string; name_none: string; node_works: string; onsite_count: string; onsite_only: string; onsite_only_community?: string | undefined; onsite_pending: string; parts_sep: string; pooled: string; pooled_short: string; provisional: string; quality_agreement: string; quality_coverage: string; quality_kappa: string; quality_macro: string; quality_none: string; quality_summary: string; quality_tag: string; query: string; queue_articles: string; queue_candidate: string; request_changes: string; rob_missing: string; rob_not_assessed: string; rob_record: string; rob_source: string; rob_summary: string; row_no_effect: string; row_summary: string; sample: string; scope_other: string; scope_primary: string; scope_topics: string; sensitivity: string; suggestion_confidence: string; undeclared_design: string; unknown: string; usable: string; venue_oa: string; venue_with_type: string; work_access_unknown: string; work_citations: string; work_cited_by: string; work_cites: string; work_free: string; work_not_free: string; work_read_onsite: string; work_tag_decided: string; work_tag_reviewed: string }
+EvidenceOnsiteCounts: type = { availability: Record<"publication_type" | "publication_year" | "self_reported_claim" | "study_type" | "tag", EvidenceChartAvailability[]>; pending?: number | undefined; scope: { display_name: string; id: string; level: "tag" | "topic"; tag_keys: string[] }; series: (EvidenceCountSeries<"publication_type" | "publication_year" | "self_reported_claim" | "study_type" | "tag">)[]; tag_graph: EvidenceTagGraph | null; total: number }
+EvidenceOverlap: type<D extends string = "country" | "global_south" | "institution_type" | "language" | "oa_status" | "publication_type" | "publication_year" | "retracted" | "subfield"> = { dimension: D; pairs: { a: string; b: string; count: number }[]; provenance: EvidenceCountProvenance; sets: EvidenceCell[] }
+EvidencePluginManifest: type = { changelog: string; contract_version: string; entries: string[]; features: { audience: "author" | "editor" | "reader"; id: string; route: null | string }[]; id: "scholar-meta"; manifest_version: 1; repository: string; routes: Record<string, string>; secrets: (EvidencePluginSecretDef & { help: Record<string, string>; label: Record<string, string> })[]; settings: (({ help: Record<string, string>; label: Record<string, string>; option_labels?: Record<string, Record<string, string>> | undefined }) & EvidenceSettingDef)[]; version: string }
+EvidencePluginSecretDef: type = { entry: string; env: string; key: "external.apiKey"; option: string; required: boolean }
+EvidencePluginSecretKey: type = "external.apiKey"
+EvidencePooledEstimate: type = { ci_high: number; ci_low: number; df: number; estimate: number; i2: number; k: number; method: "reml_hksj"; metric: EvidenceEffectMetric; pi_high: number; pi_low: number; q: number; tau2: number }
+EvidencePooling: type = { allowed: boolean; estimate?: EvidencePooledEstimate | null | undefined; reason: EvidencePoolingReason; sensitivity?: EvidencePoolingSensitivity | null | undefined; studies: number }
+EvidencePoolingReason: type = "mixed_designs" | "mixed_metrics" | "no_variance" | "not_applicable" | "ok" | "orientation_unclear" | "too_few_studies"
+EvidencePoolingSensitivity: type = { allowed: boolean; estimate: EvidencePooledEstimate | null; excluded: number; reason: EvidencePoolingReason; studies: number }
+EvidenceProvenance: type = { license: string; retrieved_at: string; source_label: string }
+EvidenceQualityScore: type = { f1: null | number; fn: number; fp: number; precision: null | number; recall: null | number; tp: number }
+EvidenceQuorum: type = { add: number; challenged: boolean; challengers: number; ci_high: null | number; ci_low: null | number; confidence: number; min_independent: number; n: number; remove: number; share: null | number; threshold: number; unsure: number; z: number }
+EvidenceQuorumRule: type = { confidence: number; min_disputers: number; min_independent: number; threshold: number; tier: "contributor" | "editor" | "maintainer" | "model" }
+EvidenceRecord: type = { authors: string[]; cited_by_count: null | number; cites?: string[] | undefined; data_provenance?: EvidenceDataProvenance | null | undefined; direction: "against" | "favours" | "not_applicable" | "unclear" | null; doi: null | string; effect: EvidenceEffect | null; external_id: string; id: string; is_open_access: boolean | null; is_retracted: boolean; oa_url?: null | string | undefined; provenance: EvidenceProvenance; publication_type?: null | string | undefined; reviewed_at?: null | string | undefined; risk_of_bias?: EvidenceRiskOfBias | null | undefined; self_reported_claim: "mixed" | "non_significant" | "not_applicable" | "significant" | null; source: EvidenceSourceId; study_type: null | string; tags?: string[] | undefined; title: string; topic_ids: string[]; topics?: EvidenceTopicRef[] | undefined; url: null | string; venue?: EvidenceVenue | null | undefined; year: null | number }
+EvidenceRiskOfBias: type = { overall: "critical" | "high" | "low" | "moderate" | "no_information" | "serious" | "some_concerns" | "unclear"; source: string; tool: "other" | "rob2" | "robins_i" }
+EvidenceRobBand: type = "concerns" | "critical" | "high" | "low" | "unknown"
+EvidenceRobJudgement: type = "critical" | "high" | "low" | "moderate" | "no_information" | "serious" | "some_concerns" | "unclear"
+EvidenceRobSummary: type = { assessed: number; by_band: Record<"concerns" | "critical" | "high" | "low" | "unknown", number>; tools: ("other" | "rob2" | "robins_i")[]; total: number }
+EvidenceRobTool: type = "other" | "rob2" | "robins_i"
+EvidenceRowContextInput: type = { analysis: string; comparison: string; kind: "binary" | "composite" | "continuous" | "correlation" | "metadata" | "ordinal" | "qualitative" | "rate" | "survival"; locator: string; outcome: string; population: string; row_id: string; study_id?: null | string | undefined; timepoint: string; timepoint_raw?: null | string | undefined; unit: string }
+EvidenceRowEffectInput: type = { ci_high: null | number; ci_low: null | number; higher_is_better: boolean | null; metric: EvidenceEffectMetric; n: null | number; p_value: null | number; value: null | number }
+EvidenceSampleGate: type = { min: number; n: number; ok: boolean }
+EvidenceScaleLevel: type = "domain" | "field" | "subfield" | "tag" | "topic"
+EvidenceSelfReportedClaim: type = "mixed" | "non_significant" | "not_applicable" | "significant"
+EvidenceSettingDef: type = { apply: "live" | "restart"; default: boolean | number | string; group: "binding" | "cache" | "community" | "external" | "graph" | "http" | "ledger" | "onsite"; key: "binding.machinePolicy" | "cache.bundleDays" | "cache.countsDays" | "cache.resolveDays" | "cache.sampleDays" | "community.apply" | "community.minVerification" | "community.tagStates" | "external.dailyCreditBudget" | "external.gate" | "external.maxReferenceDois" | "external.sampleSize" | "graph.maxNodes" | "graph.minSupport" | "http.cacheMaxAge" | "http.route.counts" | "http.route.map" | "http.route.tagCounts" | "http.route.tagGraph" | "ledger.apply" | "ledger.modelMinConfidence" | "ledger.reviewTier" | "onsite.label" | "onsite.license" | "onsite.reviewGate"; max?: number | undefined; maxLength?: number | undefined; min?: number | undefined; options?: readonly string[] | undefined; scope: "public" | "server"; since: string; type: "boolean" | "enum" | "integer" | "string"; unit: "credits" | "days" | "items" | "percent" | "seconds" | null }
+EvidenceSettingGroup: type = "binding" | "cache" | "community" | "external" | "graph" | "http" | "ledger" | "onsite"
+EvidenceSettingIssue: type = { code: "not_an_object" | "not_an_option" | "out_of_range" | "too_long" | "unknown_key" | "wrong_type"; key: string }
+EvidenceSettingIssueCode: type = "not_an_object" | "not_an_option" | "out_of_range" | "too_long" | "unknown_key" | "wrong_type"
+EvidenceSettingKey: type = "binding.machinePolicy" | "cache.bundleDays" | "cache.countsDays" | "cache.resolveDays" | "cache.sampleDays" | "community.apply" | "community.minVerification" | "community.tagStates" | "external.dailyCreditBudget" | "external.gate" | "external.maxReferenceDois" | "external.sampleSize" | "graph.maxNodes" | "graph.minSupport" | "http.cacheMaxAge" | "http.route.counts" | "http.route.map" | "http.route.tagCounts" | "http.route.tagGraph" | "ledger.apply" | "ledger.modelMinConfidence" | "ledger.reviewTier" | "onsite.label" | "onsite.license" | "onsite.reviewGate"
+EvidenceSettings: type = { binding.machinePolicy: "exact_only" | "first_hit" | "off"; cache.bundleDays: number; cache.countsDays: number; cache.resolveDays: number; cache.sampleDays: number; community.apply: "off" | "tags_and_records" | "tags_only"; community.minVerification: "double" | "editor" | "single"; community.tagStates: "present_only" | "with_negative"; external.dailyCreditBudget: number; external.gate: "any" | "onsite_tags_only"; external.maxReferenceDois: number; external.sampleSize: number; graph.maxNodes: number; graph.minSupport: number; http.cacheMaxAge: number; http.route.counts: boolean; http.route.map: boolean; http.route.tagCounts: boolean; http.route.tagGraph: boolean; ledger.apply: "ledger_only" | "merge" | "off"; ledger.modelMinConfidence: number; ledger.reviewTier: "contributor" | "editor" | "maintainer"; onsite.label: string; onsite.license: string; onsite.reviewGate: "off" | "reviewed_only" }
+EvidenceSourceId: type = "community" | "crossref" | "europe_pmc" | "onsite" | "openalex" | "pubmed" | "semantic_scholar"
+EvidenceStudyDesign: type = "case_control" | "case_series" | "cohort" | "cross_sectional" | "meta_analysis" | "mixed_methods" | "narrative_review" | "non_randomised_controlled" | "other" | "qualitative" | "rct" | "systematic_review"
+EvidenceStudyFrame: type = { design: null | { source: "community" | "model"; value: "case_control" | "case_series" | "cohort" | "cross_sectional" | "meta_analysis" | "mixed_methods" | "narrative_review" | "non_randomised_controlled" | "other" | "qualitative" | "rct" | "systematic_review" }; other: EvidenceFrameValue[]; primary: boolean | null; publication_type: null | string; rows: number; slots: Record<EvidenceFrameConceptSlot, EvidenceFrameValue[]>; title: null | string; topic_ids: string[]; work_id: string; year: null | number }
+EvidenceTagActor: type = { id: string; kind: "model" | "person"; model_version?: null | string | undefined; tier: "contributor" | "editor" | "maintainer" | "model" }
+EvidenceTagAssertion: type = { at: string; by: EvidenceTagActor; confidence: null | number; id: string; note: null | string; op: "add" | "remove"; request_id: null | string; tag_key: string; tag_label: string; work_id: string }
+EvidenceTagBinding: type = { bound_at: string; bound_by: null | string; confidence: "exact" | "first_hit" | null; kind: EvidenceTagBindingKind; note: null | string; tag_key: string; topic_id: null | string; topic_name: null | string }
+EvidenceTagBindingConfidence: type = "exact" | "first_hit"
+EvidenceTagBindingKind: type = "curated" | "machine" | "rejected"
+EvidenceTagChangeRequest: type = { by: EvidenceTagActor; changes: { op: "add" | "remove"; tag_key: string; tag_label: string }[]; created_at: string; decided_at: null | string; decided_by: EvidenceTagActor | null; decision_note: null | string; id: string; reason: string; status: "accepted" | "open" | "rejected" | "withdrawn"; work_id: string }
+EvidenceTagContribution: type = { contract: string; items: { tags: { confidence: null | number; rationale?: null | string | undefined; tag: string }[]; work_id: string }[]; tagger: { id: string; version: string } }
+EvidenceTagEdge: type = { a: string; b: string; count: number; jaccard: number; lift: number }
+EvidenceTagGraph: type = { caveats: ("community_annotated" | "community_pending_excluded" | "cooccurrence_not_citation" | "disputed_tags_excluded" | "focus_diagonal" | "machine_binding" | "model_decided_tags" | "multi_label" | "not_study_design" | "oa_nominal" | "onsite_self_selected" | "positive_rate_not_efficacy" | "primary_location_only" | "producer_not_population" | "recent_years_lag" | "retraction_lower_bound" | "sample_not_population" | "self_reported" | "single_extraction" | "small_corpus" | "unknown_excluded")[]; collapsed: { edges: number; tags: number }; edges: EvidenceTagEdge[]; focus: null | string; min_support: number; nodes: EvidenceTagNode[]; pending?: number | undefined; provenance: EvidenceCountProvenance; records: number }
+EvidenceTagNode: type = { count: number; key: string; label: string; topic_id: null | string }
+EvidenceTagQuality: type = { coverage: null | number; macro_f1: null | number; micro: EvidenceQualityScore; per_tag: (EvidenceQualityScore & { label: string; support: number; tag_key: string })[]; works: { gold: number; predicted: number; with_predictions: number } }
+EvidenceTagSuggestion: type = { confidence: null | number; rationale?: null | string | undefined; tag: string }
+EvidenceTagger: type = { readonly id: string; readonly version: string; readonly vocabulary: null | readonly string[]; tag: (input: EvidenceTaggerInput) => Promise<EvidenceTagSuggestion[] | null> }
+EvidenceTaggerInput: type = { abstract?: null | string | undefined; keywords?: null | readonly string[] | undefined; language?: null | string | undefined; title: string; topics?: null | readonly string[] | undefined; work_id: string }
+EvidenceTopic: type = { description: null | string; display_name: string; external_id: string; id: string; level: EvidenceScaleLevel; parent_id: null | string; source: EvidenceSourceId; works_count: null | number }
+EvidenceTopicRef: type = { display_name: string; id: string }
+EvidenceTrustTier: type = "contributor" | "editor" | "maintainer" | "model"
+EvidenceVenue: type = { id: string; is_oa: boolean | null; issn_l: null | string; name: string; publisher: null | string; type: null | string }
+EvidenceVerification: type = "double" | "editor" | "single"
+EvidenceViewDecision: type = { downgrade_reason: "no_direction" | "no_effect_sizes" | "no_p_or_n" | "no_variance" | "too_few" | null; kind: EvidenceViewKind; total: number; usable: number }
+EvidenceViewKind: type = "albatross" | "direction" | "estimates" | "forest" | "gap_map"
+EvidenceViewSpec: type = { accepts: (r: EvidenceRecord) => boolean; downgradeReason: EvidenceDowngradeReason; kind: EvidenceViewKind; minRecords: number }
+EvidenceWorkCard: type = { abstract: null | string; authors: string[]; cited_by_count: null | number; doi: null | string; id: null | string; is_open_access: boolean | null; is_retracted: boolean; keywords: string[]; language: null | string; mesh: string[]; oa_url: null | string; pmid: null | string; publication_type: null | string; title: string; topics: EvidenceTopicRef[]; venue: EvidenceVenue | null; year: null | number }
+EvidenceWorkRef: type = { kind: "doi" | "openalex" | "pmid" | "title" | "url"; value: string }
+EvidenceWorkRefKind: type = "doi" | "openalex" | "pmid" | "title" | "url"
+EvidenceWorkTag: type = { decided_by: "contributor" | "editor" | "maintainer" | "model"; label: string; last_changed: string; quorum?: EvidenceQuorum | null | undefined; request_id?: null | string | undefined; state: "absent" | "disputed" | "present"; support: Partial<Record<"contributor" | "editor" | "maintainer" | "model", { add: number; remove: number }>>; tag_key: string }
+EvidenceWorkTagState: type = "absent" | "disputed" | "present"
+FRAME_DEFAULTS: const: { readonly limit: 50; readonly maxShare: 0.2; readonly minPoolForShare: 20; readonly minSharedTags: 2 }
+FRAME_DESIGN_TAGS: const: Readonly<Record<string, "other" | "rct" | "non_randomised_controlled" | "cohort" | "case_control" | "cross_sectional" | "case_series" | "qualitative" | "mixed_methods" | "systematic_review" | "meta_analysis" | "narrative_review">>
+FRAME_PRIMARY_HINTS: const: { __@iterator@24: () => SetIterator<string>; entries: () => SetIterator<[string, string]>; forEach: (callbackfn: (value: string, value2: string, set: ReadonlySet<string>) => void, thisArg?: any) => void; has: (value: string) => boolean; keys: () => SetIterator<string>; readonly size: number; values: () => SetIterator<string> }
+FacetRowView: type = { count: number; count_text: string; id: string; label: string }
+FacetView: type = { base_text: null | string; more: number; more_text: null | string; rows: FacetRowView[] }
+FrameChipView: type = { label: string; source: "community" | "model"; source_text: string }
+FrameNeighborView: type = { primary_text: string; shared_text: null | string; slot_texts: string[]; title: null | string; unknown_text: null | string; work_id: string; year: null | number }
+FrameNeighborhoodView: type = { caveat_texts: string[]; counts_text: string; design_text: string; groups: { chips: FrameChipView[]; slot: "comparison" | "intervention" | "outcome" | "subject"; title: string }[]; map: { cells: number[][]; empty_text: null | string; interventions: string[]; outcomes: string[]; title: string }; note_text: string; other: FrameChipView[]; queue_text: string; rings: { help: string; items: FrameNeighborView[]; label: string; ring: "core" | "near" | "related" }[]; truncated_text: null | string }
+FrameView: type = { blockers_text: null | string; can_pool: boolean; count_text: string; key: string; title: string; view_text: string }
+IntakeResult: type = { issues: EvidenceIntakeIssue[]; purposes?: Map<string, EvidenceCitationPurpose> | undefined; record: EvidenceRecord | null; references: string[] }
+Interval: type = { high: number; low: number }
+LadderGapView: type = { current_text: string; next_text: string; pooling_text: null | string; with_draft_text: null | string }
+LedgerPolicy: type = { modelMinConfidence: number; quorum?: EvidenceQuorumRule | undefined; reviewTier: "contributor" | "editor" | "maintainer" | "model"; tierOrder: readonly ("contributor" | "editor" | "maintainer" | "model")[] }
+LiveSettings: type = { get: () => Promise<ValidatedSettings>; peek: () => ValidatedSettings; refresh: () => Promise<ValidatedSettings> }
+MACHINE_BINDING_POLICIES: const: readonly ["first_hit", "exact_only", "off"]
+MACHINE_CANDIDATE_LIMIT: const: 10
+MAX_SHARE_CI_WIDTH: const: 0.3
+MIN_CLAIMS_FOR_POSITIVE_RATE: const: 30
+MIN_N_FOR_SHARE: const: 30
+MIN_ONSITE_FOR_SHARE_CHARTS: const: 30
+MIN_STUDIES_FOR_POOLING: const: 5
+MachineBindingPolicy: type = "exact_only" | "first_hit" | "off"
+MachineResolution: type = { display_name: string; kind: "matched"; topic_id: string } | { kind: "error" } | { kind: "no_match" }
+NEVER_AS_EFFECT_AXIS: const: readonly string[]
+NodeChildRowView: type = { count: null | number; count_text: null | string; external_id: string; id: string; label: string; level: EvidenceScaleLevel; size: null | number }
+NodeChildrenView: type = { caveats: CaveatView[]; level_text: string; notice: null | string; rows: NodeChildRowView[]; title: string }
+ONSITE_DEFAULT_LABEL: const: "On-site articles"
+ONSITE_DEFAULT_LICENSE: const: "unspecified"
+ONSITE_DIMENSIONS: const: Record<"publication_year" | "publication_type" | "study_type" | "tag" | "self_reported_claim", OnsiteDimensionSpec>
+ONSITE_DIMENSION_IDS: const: readonly ["publication_year", "publication_type", "study_type", "tag", "self_reported_claim"]
+ONSITE_EGM_PAIR: const: { readonly cols: "study_type"; readonly rows: "tag" }
+ONSITE_MAX_TAGS: const: 30
+OVERLAP_DIMENSION: const: "country" | "global_south" | "institution_type" | "language" | "oa_status" | "publication_type" | "publication_year" | "retracted" | "subfield"
+OVERLAP_TOP_SETS: const: 4
+OnsiteArticle: type = { authors?: null | readonly string[] | undefined; claim?: null | string | undefined; direction?: null | string | undefined; doi?: null | string | undefined; effect?: OnsiteArticleEffect | null | undefined; id: number | string; is_public?: boolean | null | undefined; is_retracted?: boolean | null | undefined; publication_type?: null | string | undefined; published_at?: Date | null | string | undefined; references?: null | readonly (OnsiteReference | string)[] | undefined; reviewed_at?: Date | null | string | undefined; risk_of_bias?: null | undefined | { overall?: unknown; source?: unknown; tool?: unknown }; study_design?: null | string | undefined; tags?: null | readonly string[] | undefined; title: string; url?: null | string | undefined; year?: null | number | undefined }
+OnsiteArticleEffect: type = { ci_high?: unknown; ci_low?: unknown; higher_is_better?: unknown; metric?: unknown; n?: unknown; p_value?: unknown; value?: unknown }
+OnsiteCountOptions: type = { excludeKeys?: readonly string[] | undefined; license?: string | undefined; retrieved_at?: string | undefined; source_label?: string | undefined }
+OnsiteCountsView: type = { charts: Record<string, ChartMenuItem[]>; graph: TagGraphView | null; pending_text: null | string; series: SeriesView[]; title: string; total_text: string }
+OnsiteDimensionId: type = "publication_type" | "publication_year" | "self_reported_claim" | "study_type" | "tag"
+OnsiteDimensionSpec: type = { caveats: readonly ("community_annotated" | "community_pending_excluded" | "cooccurrence_not_citation" | "disputed_tags_excluded" | "focus_diagonal" | "machine_binding" | "model_decided_tags" | "multi_label" | "not_study_design" | "oa_nominal" | "onsite_self_selected" | "positive_rate_not_efficacy" | "primary_location_only" | "producer_not_population" | "recent_years_lag" | "retraction_lower_bound" | "sample_not_population" | "self_reported" | "single_extraction" | "small_corpus" | "unknown_excluded")[]; denominator: EvidenceDenominatorKind; id: "publication_type" | "publication_year" | "self_reported_claim" | "study_type" | "tag"; keys: (r: EvidenceRecord) => null | string[]; labels: "dict" | "source" | "tag"; partition: boolean }
+OnsiteIntakeOptions: type = { license?: string | undefined; maxTags?: number | undefined; maxYear?: number | undefined; requireReview?: boolean | undefined; retrieved_at?: string | undefined; source?: "community" | "onsite" | undefined; source_label?: string | undefined }
+OnsiteReference: type = { declared_by?: unknown; doi?: null | string | undefined; functions?: unknown }
+PLUGIN_REPOSITORY: const: "https://github.com/sairaisaika/scholar-meta-visulization"
+PendingWorkTag: type = { decided_by: "contributor" | "editor" | "maintainer" | "model"; label: string; last_changed: string; quorum: EvidenceQuorum; request_id?: null | string | undefined; support: Partial<Record<"contributor" | "editor" | "maintainer" | "model", { add: number; remove: number }>>; tag_key: string }
+PoolResult: type = { ci_high: number; ci_low: number; df: number; i2: number; k: number; mu: number; pi_high: number; pi_low: number; q: number; se: number; se_hksj: number; tau2: number }
+PoolStudy: type = { v: number; y: number }
+PresentOptions: type = { locale?: string | undefined; messages?: EvidenceMessageCatalog | undefined }
+QuorumState: type = "accepted" | "disputed" | "pending" | "rejected"
+RecordEdgeOptions: type = { focusKeys?: readonly string[] | undefined; maxSharedTagEdges?: number | undefined; minSharedTags?: number | undefined; purposes?: ReadonlyMap<string, ReadonlyMap<string, EvidenceCitationPurpose>> | undefined }
+RecordFacetsView: type = { caveats: CaveatView[]; tags: FacetView; topics: FacetView; venues: FacetView }
+RiskOfBiasSummaryView: type = { assessed: number; by_band: Record<"concerns" | "critical" | "high" | "low" | "unknown", number>; missing_text: null | string; text: null | string; total: number }
+RiskOfBiasView: type = { assessed: boolean; band: "concerns" | "critical" | "high" | "low" | "unknown" | null; label: string; source_text: null | string }
+RunTaggerResult: type = { dropped: { below_threshold: number; invalid: number; out_of_vocabulary: number; over_limit: number }; suggestions: TagSuggestionView[]; tagger: { id: string; version: string } }
+SHARE_RELIABILITIES: const: readonly ["ok", "insufficient_n", "wide_interval"]
+SMALL_CORPUS: const: 30
+SeriesRowView: type = { ci: Interval | null; count: number; count_text: string; key: string; label: string; provisional: boolean; reliability: ShareReliability; share: null | number; share_text: null | string }
+SeriesView: type = { by: null | string; caveats: CaveatView[]; cross: null | { count: number; key: string; label: string }[][]; cross_unassigned: null | number[]; denominator: { kind: string; text: string; value: number }; dimension: string; footnote: string; layer: "external" | "onsite"; multi_label_text: null | string; partition: boolean; query_text: string; rows: SeriesRowView[]; sample_gate: EvidenceSampleGate | null; sum_exceeds_denominator: boolean; title: string; unknown_text: null | string }
+SettingFieldView: type = { apply_text: string; changed: boolean; default: boolean | number | string; help: string; issue_text: null | string; key: "binding.machinePolicy" | "cache.bundleDays" | "cache.countsDays" | "cache.resolveDays" | "cache.sampleDays" | "community.apply" | "community.minVerification" | "community.tagStates" | "external.dailyCreditBudget" | "external.gate" | "external.maxReferenceDois" | "external.sampleSize" | "graph.maxNodes" | "graph.minSupport" | "http.cacheMaxAge" | "http.route.counts" | "http.route.map" | "http.route.tagCounts" | "http.route.tagGraph" | "ledger.apply" | "ledger.modelMinConfidence" | "ledger.reviewTier" | "onsite.label" | "onsite.license" | "onsite.reviewGate"; label: string; max: null | number; max_length: null | number; min: null | number; options: null | { label: string; value: string }[]; scope: "public" | "server"; since: string; type: "boolean" | "enum" | "integer" | "string"; unit_text: null | string; value: boolean | number | string }
+SettingsFormView: type = { groups: { fields: SettingFieldView[]; group: "binding" | "cache" | "community" | "external" | "graph" | "http" | "ledger" | "onsite"; title: string }[]; unknown: { key: string; text: string }[] }
+SettingsInput: type = (() => unknown) | LiveSettings | Partial<EvidenceSettings> | Readonly<Record<string, unknown>>
+ShareReliability: type = "insufficient_n" | "ok" | "wide_interval"
+StudyFrameInput: type = { design?: "case_control" | "case_series" | "cohort" | "cross_sectional" | "meta_analysis" | "mixed_methods" | "narrative_review" | "non_randomised_controlled" | "other" | "qualitative" | "rct" | "systematic_review" | null | undefined; publication_type?: null | string | undefined; rows?: number | undefined; tags: readonly { label: string; source: "community" | "model" }[]; title?: null | string | undefined; topic_ids?: readonly string[] | undefined; work_id: string; year?: null | number | undefined }
+StudyFrameOptions: type = { designTags?: Readonly<Record<string, "case_control" | "case_series" | "cohort" | "cross_sectional" | "meta_analysis" | "mixed_methods" | "narrative_review" | "non_randomised_controlled" | "other" | "qualitative" | "rct" | "systematic_review">> | undefined }
+SynthesisContext: type = { analysis: string; comparison: string; components?: readonly { label: string; unit: string; value: null | number; weight?: null | number | undefined }[] | undefined; concept_ids?: Partial<Record<"comparison" | "intervention" | "outcome" | "population" | "timepoint", string>> | undefined; dependence_id: string; formula?: string | undefined; independence_verified: boolean; kind: "binary" | "composite" | "continuous" | "correlation" | "metadata" | "ordinal" | "qualitative" | "rate" | "survival"; locator: string; outcome: string; population: string; record_id: string; report_id: string; reviewed: boolean; study_id: string; timepoint: string; timepoint_raw?: string | undefined; unit: string }
+SynthesisTable: type = { counts: { observations: number; reports: number; studies: number; unidentified: number }; facets: { blockers: string[]; key: string; pooling: EvidencePooling | null; record_ids: string[]; view: EvidenceViewDecision }[]; overall: null; rows: { context: SynthesisContext | null; issues: string[]; record: EvidenceRecord }[] }
+TAG_GRAPH_DEFAULTS: const: { readonly maxNodes: 60; readonly maxTagsPerRecord: 30; readonly minSupport: 2 }
+TAG_MAX_LENGTH: const: 100
+TagGraphOptions: type = { excludeKeys?: readonly string[] | undefined; focus?: null | string | undefined; license?: string | undefined; maxNodes?: number | undefined; maxTagsPerRecord?: number | undefined; minSupport?: number | undefined; retrieved_at?: string | undefined; source_label?: string | undefined }
+TagGraphView: type = { caption: string[]; caveats: CaveatView[]; edges: { a: string; b: string; count: number; jaccard: number; lift: number; strength: number; width: number }[]; focus: null | string; footnote: string; nodes: { count: number; key: string; label: string; size: number; topic_id: null | string }[] }
+TagGroup: type = { count: number; key: string; label: string; variants: { count: number; raw: string }[] }
+TagLedger: type = { assert: (rawWorkId: string, items: readonly { confidence?: null | number | undefined; note?: null | string | undefined; op: "add" | "remove"; tag: string }[], actor: EvidenceTagActor) => Promise<TagWriteResult>; decide: (requestId: string, decision: "accept" | "reject", reviewer: EvidenceTagActor, note?: null | string | undefined) => Promise<Result<{ assertions: EvidenceTagAssertion[]; request: EvidenceTagChangeRequest }>>; forWorks: (workIds: readonly string[]) => Promise<Map<string, EvidenceWorkTag[]>>; openRequests: (workId?: string | undefined) => Promise<EvidenceTagChangeRequest[]>; policy: () => LedgerPolicy; requestChange: (workId: string, changes: readonly { op: "add" | "remove"; tag: string }[], actor: EvidenceTagActor, reason: string) => Promise<Result<EvidenceTagChangeRequest>>; submitSuggestions: (workId: string, suggestions: readonly TagSuggestionView[], model: { id: string; tier?: "contributor" | "editor" | "maintainer" | "model" | undefined; version: string }) => Promise<TagWriteResult>; withdraw: (requestId: string, actor: EvidenceTagActor) => Promise<Result<EvidenceTagChangeRequest>>; workTags: (workId: string) => Promise<EvidenceWorkTag[]> }
+TagLedgerStore: type = { append: (assertions: readonly EvidenceTagAssertion[]) => Promise<void>; getRequest: (id: string) => Promise<EvidenceTagChangeRequest | null>; listByWork: (workId: string) => Promise<EvidenceTagAssertion[]>; listByWorks?: ((workIds: readonly string[]) => Promise<EvidenceTagAssertion[]>) | undefined; listRequests: (query: { status?: "accepted" | "open" | "rejected" | "withdrawn" | undefined; work_id?: string | undefined }) => Promise<EvidenceTagChangeRequest[]>; putRequest: (request: EvidenceTagChangeRequest) => Promise<void> }
+TagQualityView: type = { coverage_text: null | string; macro_text: null | string; none_text: null | string; summary_text: null | string; tags: { tag_key: string; text: string }[] }
+TagSetInput: type = { tags: readonly string[]; work_id: string }
+TagSuggestionView: type = { confidence: null | number; label: string; rationale: null | string; tag_key: string }
+TagWriteResult: type = { refused: { refusal: "empty_request" | "insufficient_tier" | "invalid_tag" | "invalid_work" | "needs_change_request" | "not_a_person" | "not_found" | "not_open" | "not_requester" | "self_review"; tag: string }[]; unchanged: string[]; written: EvidenceTagAssertion[] }
+ValidatedSettings: type = { issues: EvidenceSettingIssue[]; provided: Partial<EvidenceSettings>; values: EvidenceSettings }
+ValidatedTagContribution: type = { dropped: { below_threshold: number; invalid: number; out_of_vocabulary: number; over_limit: number }; issues: EvidenceContributionIssue[]; items: { suggestions: TagSuggestionView[]; work_id: string }[]; tagger: null | { id: string; version: string } }
+ViewSummary: type = { estimate_text: null | string; kind: EvidenceViewKind; pooling_allowed: boolean; pooling_text: null | string; sensitivity_text: null | string; title: string; usable_text: string; why_not_higher: null | string }
+VocabularyEntry: type = { aliases?: readonly string[] | undefined; tag: string }
+WorkCardView: type = { abstract: null | string; cited_text: null | string; keywords_text: null | string; mesh_text: null | string; meta: string; oa_url: null | string; open_access: boolean | null; retracted_text: null | string; title: string; topics_text: null | string; type_hint: string; type_text: null | string; venue: null | string }
+WorkRowView: type = { access_text: string; authors_text: null | string; citations_text: null | string; cited_by: number; cites: number; id: string; kind_hint: null | string; kind_label: null | string; kind_text: null | string; layer: "external" | "onsite"; links_text: null | string; open: boolean | null; other_tags: string[]; other_topics: { id: string; label: string }[]; read_url: null | string; risk_of_bias: RiskOfBiasView; title: string; url: null | string; venue_id: null | string; venue_text: null | string; year_text: null | string }
+WorkTagRowView: type = { counted: boolean; label: string; quorum_text: null | string; reviewed: boolean; state: "absent" | "disputed" | "present"; support_text: string; tag_key: string; text: string }
+Z_95: const: 1.959963984540054
+alignStudyFramePool: function(pool: readonly EvidenceStudyFrame[], concepts: readonly EvidenceConcept[], opts?: AlignOptions): EvidenceFrameNeighborhood[]
+alignStudyFrames: function(seed: EvidenceStudyFrame, pool: readonly EvidenceStudyFrame[], concepts: readonly EvidenceConcept[], opts?: AlignOptions): EvidenceFrameNeighborhood
+applyEvidenceFilters: function(data: EvidenceMapData, f: EvidenceFilters): EvidenceMapData
+applyReviewGate: function<R extends Pick<EvidenceRecord, "reviewed_at" | "source">>(records: readonly R[]): { pending: number; records: R[] }
+applyWorkTags: function<R extends { doi?: null | string | undefined; id: string; tags?: string[] | undefined }>(records: readonly R[], decisions: ReadonlyMap<string, readonly EvidenceWorkTag[]>, opts?: { mode?: "ledger_only" | "merge" | undefined }): AppliedWorkTags<R>
+assessPooling: function(records: readonly EvidenceRecord[]): EvidencePooling
+assessQuorum: function(votes: { add: number; remove: number; unsure?: number | undefined }, rule?: EvidenceQuorumRule): { quorum: EvidenceQuorum; state: QuorumState }
+bindingBadge: function(binding: EvidenceTagBinding | null | undefined): BindingBadge
+bucketKey: function(raw: string): string
+buildPluginManifest: function(input: { repository?: string | undefined; version: string }): EvidencePluginManifest
+buildRecordEdges: function(records: readonly EvidenceRecord[], references: ReadonlyMap<string, readonly string[]>, opts?: RecordEdgeOptions): EvidenceEdge[]
+buildSynthesisTable: function(records: readonly EvidenceRecord[], contexts?: readonly SynthesisContext[]): SynthesisTable
+buildTagContribution: function(tagger: { id: string; version: string }, results: readonly { suggestions: readonly TagSuggestionView[]; work_id: string }[]): EvidenceTagContribution
+buildTagGraph: function(records: readonly EvidenceRecord[], opts?: TagGraphOptions): EvidenceTagGraph
+chartAvailability: function(c: ChartContext): EvidenceChartAvailability[]
+chartAvailabilityFor: function(shape: ChartShape): EvidenceChartAvailability[]
+chartShapeOf: function(c: ChartContext): ChartShape
+chartsMatchContract: function(): boolean
+checkAssertion: function(current: EvidenceWorkTag | undefined, incoming: { by: EvidenceTagActor; op: "add" | "remove" }, policy?: LedgerPolicy): { ok: false; refusal: "empty_request" | "insufficient_tier" | "invalid_tag" | "invalid_work" | "needs_change_request" | "not_a_person" | "not_found" | "not_open" | "not_requester" | "self_review" } | { ok: true }
+checkCertainties: function(raw: unknown): EvidenceCertainty[]
+checkCertainty: function(raw: unknown): EvidenceCertainty | null
+checkCommunityShards: function(store: CommunityShardStore): Promise<CommunityShardCheckResult>
+checkConceptHierarchy: function(concepts: readonly EvidenceConcept[]): ConceptHierarchyIssue[]
+checkRiskOfBias: function(raw: unknown, field?: string): { issue: EvidenceIntakeIssue | null; value: EvidenceRiskOfBias | null }
+cochranQ: function(studies: readonly PoolStudy[]): number
+communityStateToWorkTagState: function(state: "accepted" | "confirmed" | "disputed" | "pending" | "rejected" | "removed"): "absent" | "disputed" | "present" | null
+countOnsite: function(records: readonly EvidenceRecord[], dimension: "publication_type" | "publication_year" | "self_reported_claim" | "study_type" | "tag", opts?: OnsiteCountOptions): EvidenceCountSeries<"publication_type" | "publication_year" | "self_reported_claim" | "study_type" | "tag">
+countOnsiteLayer: function(records: readonly EvidenceRecord[], input: ({ dimensions?: readonly ("publication_type" | "publication_year" | "self_reported_claim" | "study_type" | "tag")[] | undefined; graph?: TagGraphOptions | false | undefined; sampleGates?: Partial<Record<"publication_type" | "publication_year" | "self_reported_claim" | "study_type" | "tag", number>> | undefined; scope: { display_name: string; id: string; level: "tag" | "topic"; tag_keys: string[] } }) & OnsiteCountOptions): EvidenceOnsiteCounts
+createCommunityPorts: function(exp: EvidenceCommunityExport, opts?: CommunityPortsOptions): CommunityPorts
+createCuratedBinding: function(input: { at?: string | undefined; by: null | string; note?: null | string | undefined; tag: string; topic: null | { display_name: string; id: string } }): EvidenceTagBinding | null
+createLiveSettings: function(provider: () => unknown, opts?: { log?: ((message: string, detail: Record<string, unknown>) => void) | undefined; now?: (() => number) | undefined; ttlMs?: number | undefined }): LiveSettings
+createMemoryShardStore: function(): ({ keys: () => string[] }) & CommunityShardStore
+createMemoryTagLedgerStore: function(): TagLedgerStore
+createTagLedger: function(input: { newId?: (() => string) | undefined; now?: (() => Date) | undefined; policy?: (() => Partial<LedgerPolicy>) | Partial<LedgerPolicy> | undefined; store: TagLedgerStore }): { assert: (rawWorkId: string, items: readonly { confidence?: null | number | undefined; note?: null | string | undefined; op: "add" | "remove"; tag: string }[], actor: EvidenceTagActor) => Promise<TagWriteResult>; decide: (requestId: string, decision: "accept" | "reject", reviewer: EvidenceTagActor, note?: null | string | undefined) => Promise<Result<{ assertions: EvidenceTagAssertion[]; request: EvidenceTagChangeRequest }>>; forWorks: (workIds: readonly string[]) => Promise<Map<string, EvidenceWorkTag[]>>; openRequests: (workId?: string | undefined) => Promise<EvidenceTagChangeRequest[]>; policy: () => LedgerPolicy; requestChange: (workId: string, changes: readonly { op: "add" | "remove"; tag: string }[], actor: EvidenceTagActor, reason: string) => Promise<Result<EvidenceTagChangeRequest>>; submitSuggestions: (workId: string, suggestions: readonly TagSuggestionView[], model: { id: string; tier?: "contributor" | "editor" | "maintainer" | "model" | undefined; version: string }) => Promise<TagWriteResult>; withdraw: (requestId: string, actor: EvidenceTagActor) => Promise<Result<EvidenceTagChangeRequest>>; workTags: (workId: string) => Promise<EvidenceWorkTag[]> }
+createVocabularyTagger: function(input: { entries: readonly VocabularyEntry[]; id?: string | undefined; version?: string | undefined }): EvidenceTagger
+crossOnsite: function(records: readonly EvidenceRecord[], opts?: ({ topRows?: number | undefined }) & OnsiteCountOptions): EvidenceCountSeries<"publication_type" | "publication_year" | "self_reported_claim" | "study_type" | "tag">
+decideChangeRequest: function(request: EvidenceTagChangeRequest, input: { at: string; by: EvidenceTagActor; current: readonly EvidenceWorkTag[]; decision: "accept" | "reject"; newId: () => string; note?: null | string | undefined }, policy?: LedgerPolicy): Result<{ assertions: EvidenceTagAssertion[]; request: EvidenceTagChangeRequest }>
+defaultSettings: function(): EvidenceSettings
+describeLadderGap: function(records: readonly EvidenceRecord[], draft?: EvidenceRecord | null | undefined): EvidenceLadderGap
+diffPluginManifests: function(installed: EvidencePluginManifest, latest: EvidencePluginManifest): EvidenceManifestDiff
+dimensionsMatchContract: function(): boolean
+directionFromEffect: function(e: Pick<EvidenceEffect, "higher_is_better" | "metric" | "value">): "against" | "favours" | "unclear" | null
+effectDecimals: function(metric: EvidenceEffectMetric, ciLow: number, ciHigh: number): number
+effectMetricsMatchContract: function(): boolean
+formatMessage: function(template: string, vars?: Record<string, number | string>): string
+formatProvenance: function(p: EvidenceProvenance, opts?: PresentOptions): string
+getMessages: function(locale?: string | undefined): EvidenceMessageCatalog
+groupTags: function(records: readonly { tags?: null | readonly string[] | undefined }[]): TagGroup[]
+hasTagKey: function(record: { tags?: null | readonly string[] | undefined }, key: string): boolean
+intakeArticle: function(article: unknown, opts?: OnsiteIntakeOptions): IntakeResult
+intakeArticles: function(articles: readonly unknown[], opts?: OnsiteIntakeOptions): { issues: { article_id: null | string; issues: EvidenceIntakeIssue[] }[]; purposes: Map<string, Map<string, EvidenceCitationPurpose>>; records: EvidenceRecord[]; references: Map<string, string[]> }
+intakeOutcomeRows: function(article: unknown, outcomes: readonly unknown[], opts?: OnsiteIntakeOptions): { contexts: SynthesisContext[]; issues: { codes: string[]; row: null | number }[]; records: EvidenceRecord[] }
+intervalExcludesNull: function(e: Pick<EvidenceEffect, "ci_high" | "ci_low" | "metric">): boolean | null
+isEffectMetric: function(x: unknown): x is EvidenceEffectMetric
+isEvidenceCountsData: function(x: unknown): x is EvidenceCountsData
+isEvidenceMapData: function(x: unknown): x is EvidenceMapData
+isEvidenceOnsiteCounts: function(x: unknown): x is EvidenceOnsiteCounts
+isEvidenceTagGraph: function(x: unknown): x is EvidenceTagGraph
+isHighRiskOfBias: function(rob: EvidenceRiskOfBias | null | undefined): boolean
+isLiveSettings: function(x: unknown): x is LiveSettings
+isReviewed: function(record: Pick<EvidenceRecord, "reviewed_at">): boolean
+isValidRiskOfBias: function(x: unknown): x is EvidenceRiskOfBias
+ledgerPolicyFromSettings: function(values: EvidenceSettings): { modelMinConfidence: number; reviewTier: "contributor" | "editor" | "maintainer" }
+logGamma: function(x: number): number
+machineConfidence: function(tagKey: string, topicDisplayName: string): EvidenceTagBindingConfidence
+matchReExtraction: function(a: null | { direction: "against" | "favours" | "not_applicable" | "unclear" | null; effect: EvidenceRowEffectInput | null }, b: null | { direction: "against" | "favours" | "not_applicable" | "unclear" | null; effect: EvidenceRowEffectInput | null }, tol?: { absolute: number; relative: number }): { diffs: string[]; match: boolean }
+mergeCommunityRecords: function(snapshot: Pick<CommunityExportSnapshot, "export" | "fetched_at"> | null | undefined, input: CommunityMergeInput): { community: EvidenceRecord[]; external: EvidenceRecord[] }
+mergeCommunityRecordsFromShards: function(store: CommunityShardStore, input: CommunityMergeInput): Promise<{ community: EvidenceRecord[]; external: EvidenceRecord[]; ok: boolean; reason: "missing_shard" | "no_index" | "store_error" | null }>
+mergeMessages: function(base: EvidenceMessageCatalog, override: ({ binding?: Partial<Record<BindingBadge, string>> | undefined; facet?: Partial<Record<"outcome" | "population" | "comparison" | "timepoint" | "intervention", string>> | undefined; external?: Partial<Record<EvidenceExternalMatch, string>> | undefined; direction?: Partial<Record<EvidenceDirection, string>> | undefined; view?: Partial<Record<EvidenceViewKind, string>> | undefined; pooling?: Partial<Record<EvidencePoolingReason, string>> | undefined; metric?: Partial<Record<EvidenceEffectMetric, string>> | undefined; downgrade?: Partial<Record<EvidenceDowngradeReason, string>> | undefined; chart?: Partial<Record<"nodes" | "list" | "bar" | "timeseries" | "waffle" | "treemap" | "upset" | "lorenz" | "egm" | "pie" | "positive_rate" | "harvest" | "albatross" | "forest", string>> | undefined; blocker?: Partial<Record<EvidenceChartBlocker, string>> | undefined; caveat?: Partial<Record<"recent_years_lag" | "producer_not_population" | "multi_label" | "unknown_excluded" | "oa_nominal" | "not_study_design" | "retraction_lower_bound" | "cooccurrence_not_citation" | "focus_diagonal" | "onsite_self_selected" | "self_reported" | "small_corpus" | "sample_not_population" | "machine_binding" | "positive_rate_not_efficacy" | "model_decided_tags" | "disputed_tags_excluded" | "primary_location_only" | "community_annotated" | "single_extraction" | "community_pending_excluded", string>> | undefined; dimension?: Partial<Record<"publication_year" | "institution_type" | "global_south" | "country" | "language" | "oa_status" | "publication_type" | "retracted" | "subfield" | "study_type" | "tag" | "self_reported_claim", string>> | undefined; denominator?: Partial<Record<EvidenceDenominatorKind, string>> | undefined; reliability?: Partial<Record<ShareReliability, string>> | undefined; intake?: Partial<Record<"retracted" | "missing_id" | "missing_title" | "not_public" | "invalid_year" | "invalid_url" | "invalid_doi" | "tag_invalid" | "too_many_tags" | "unknown_study_design" | "unknown_claim" | "unknown_direction" | "unknown_metric" | "effect_not_finite" | "ratio_not_positive" | "value_out_of_range" | "ci_incomplete" | "ci_inverted" | "ci_excludes_estimate" | "ci_without_estimate" | "unknown_rob_tool" | "rob_judgement_invalid" | "rob_source_missing" | "awaiting_review" | "unknown_citation_function" | "n_invalid" | "p_invalid" | "direction_conflicts_effect" | "claim_conflicts_ci" | "p_conflicts_ci", string>> | undefined; studyDesign?: Partial<Record<"other" | "rct" | "non_randomised_controlled" | "cohort" | "case_control" | "cross_sectional" | "case_series" | "qualitative" | "mixed_methods" | "systematic_review" | "meta_analysis" | "narrative_review", string>> | undefined; claim?: Partial<Record<EvidenceSelfReportedClaim, string>> | undefined; scale?: Partial<Record<EvidenceScaleLevel, string>> | undefined; setting?: Partial<Record<keyof EvidenceSettings, { label: string; help: string; options?: Record<string, string> | undefined; }>> | undefined; settingGroup?: Partial<Record<"binding" | "external" | "cache" | "onsite" | "graph" | "http" | "ledger" | "community", string>> | undefined; settingIssue?: Partial<Record<"not_an_object" | "unknown_key" | "wrong_type" | "out_of_range" | "not_an_option" | "too_long", string>> | undefined; settingApply?: Partial<Record<"live" | "restart", string>> | undefined; settingUnit?: Partial<Record<NonNullable<"credits" | "days" | "seconds" | "items" | "percent" | null>, string>> | undefined; trustTier?: Partial<Record<"editor" | "maintainer" | "contributor" | "model", string>> | undefined; workTagState?: Partial<Record<"disputed" | "present" | "absent", string>> | undefined; requestStatus?: Partial<Record<"rejected" | "accepted" | "open" | "withdrawn", string>> | undefined; ledgerRefusal?: Partial<Record<"insufficient_tier" | "invalid_tag" | "invalid_work" | "needs_change_request" | "not_open" | "self_review" | "not_a_person" | "empty_request" | "not_requester" | "not_found", string>> | undefined; contributionIssue?: Partial<Record<"not_an_object" | "duplicate_work" | "bad_tagger" | "too_many_items" | "bad_work_id" | "no_valid_tags", string>> | undefined; pluginSecret?: Partial<Record<"external.apiKey", { label: string; help: string; }>> | undefined; rob?: Partial<{ tool: Record<"other" | "rob2" | "robins_i", string>; judgement: Record<"high" | "moderate" | "low" | "unclear" | "critical" | "some_concerns" | "serious" | "no_information", string>; band: Record<"high" | "low" | "unknown" | "concerns" | "critical", string>; }> | undefined; certainty?: Partial<{ level: Record<"high" | "moderate" | "low" | "very_low", string>; meaning: Record<"high" | "moderate" | "low" | "very_low", string>; down: Record<"risk_of_bias" | "inconsistency" | "indirectness" | "imprecision" | "publication_bias", string>; up: Record<"large_effect" | "dose_response" | "plausible_confounding", string>; }> | undefined; venueType?: Partial<Record<string, string>> | undefined; citation?: Partial<{ label: Record<"background" | "uses_method" | "uses_data" | "extends" | "replicates" | "confirms" | "disputes" | "reviews", string>; phrase: Record<"background" | "uses_method" | "uses_data" | "extends" | "replicates" | "confirms" | "disputes" | "reviews", string>; meaning: Record<"background" | "uses_method" | "uses_data" | "extends" | "replicates" | "confirms" | "disputes" | "reviews", string>; declarer: Record<"author" | "editor" | "machine", string>; }> | undefined; studyDesignMeaning?: Partial<Record<"other" | "rct" | "non_randomised_controlled" | "cohort" | "case_control" | "cross_sectional" | "case_series" | "qualitative" | "mixed_methods" | "systematic_review" | "meta_analysis" | "narrative_review", string>> | undefined; publicationTypeMeaning?: Partial<Record<string, string>> | undefined; communityState?: Partial<Record<"rejected" | "confirmed" | "removed" | "accepted" | "disputed" | "pending", string>> | undefined; verification?: Partial<Record<"editor" | "single" | "double", string>> | undefined; annotationKind?: Partial<Record<"tag" | "binding" | "independence" | "appraisal" | "facet" | "row" | "review", string>> | undefined; communityIssue?: Partial<Record<"missing_locator" | "competing_value" | "extraction_conflict" | "needs_re_extraction" | "insufficient_tier", string>> | undefined; exportIssue?: Partial<Record<"not_an_object" | "contract_mismatch" | "bad_manifest" | "bad_work" | "bad_state" | "abstract_not_allowed" | "duplicate_work" | "too_many_works" | "bad_binding" | "bad_concept", string>> | undefined; ladderField?: Partial<Record<"direction" | "n" | "p_value" | "value" | "ci", string>> | undefined; frameSlot?: Partial<Record<"outcome" | "comparison" | "intervention" | "subject" | "design", string> | undefined>; frameRing?: Partial<Record<"core" | "near" | "related", { label: string; help: string; }> | undefined>; frameMatch?: Partial<Record<"none" | "exact" | "broader" | "unknown" | "common", string> | undefined>; frameDesignMatch?: Partial<Record<"none" | "exact" | "broader" | "unknown" | "common", string> | undefined>; frameCaveat?: Partial<Record<"model_only" | "seed_is_secondary" | "few_slots" | "no_concepts", string> | undefined>; text?: Partial<EvidenceMessageTemplates> | undefined; }) & ({ bucket?: Partial<Record<"country" | "global_south" | "institution_type" | "language" | "oa_status" | "publication_type" | "publication_year" | "retracted" | "self_reported_claim" | "study_type" | "subfield" | "tag", Record<string, string>>> | undefined })): EvidenceMessageCatalog
+mergeWorkTagSources: function(sources: readonly WorkTagSource[]): WorkTagSource
+normalQuantile: function(p: number): number
+normalizeDoi: function(raw: unknown): null | string
+normalizeTag: function(raw: unknown): null | string
+normalizeWorkId: function(raw: unknown): null | string
+onsiteDimensionsMatchContract: function(): boolean
+onsiteValueCount: function(records: readonly EvidenceRecord[], dimension: "publication_type" | "publication_year" | "self_reported_claim" | "study_type" | "tag", excludeKeys?: readonly string[]): number
+openChangeRequest: function(input: { at: string; by: EvidenceTagActor; changes: readonly { op: "add" | "remove"; tag: string }[]; id: string; reason: string; work_id: string }): Result<EvidenceTagChangeRequest>
+parseWorkRef: function(raw: unknown): EvidenceWorkRef | null
+pickEvidenceView: function(records: readonly EvidenceRecord[]): EvidenceViewDecision
+pickMachineCandidate: function<C extends { display_name: string }>(tagKey: null | string, candidates: readonly C[]): null | { candidate: C; confidence: EvidenceTagBindingConfidence }
+placeholders: function(template: string): string[]
+pointEstimate: function(e: Pick<EvidenceEffect, "value"> | null | undefined): null | number
+poolEvidence: function(records: readonly EvidenceRecord[]): EvidencePooling
+poolRandomEffects: function(studies: readonly PoolStudy[]): PoolResult | null
+presentArticleContext: function(map: EvidenceMapData, recordId: string, opts?: PresentOptions): ArticleContextView | null
+presentBinding: function(binding: EvidenceTagBinding | null | undefined, externalMatch?: "matched" | "needs_review" | "no_match" | "not_queried" | "unavailable" | undefined, opts?: PresentOptions): BindingView
+presentBindingQueue: function(items: readonly EvidenceBindingQueueItem[], opts?: PresentOptions): BindingQueueRowView[]
+presentBindingSuggestions: function(suggestions: readonly EvidenceBindingSuggestion[], opts?: PresentOptions): BindingSuggestionView[]
+presentCertainty: function(cert: EvidenceCertainty, opts?: PresentOptions): CertaintyView
+presentChangeRequests: function(requests: readonly EvidenceTagChangeRequest[], opts?: PresentOptions): { changes_text: string; created_at: string; decided_at: null | string; decision_note: null | string; id: string; reason: string; requester_id: string; requester_tier_text: string; reviewer_id: null | string; status: "accepted" | "open" | "rejected" | "withdrawn"; status_text: string; work_id: string }[]
+presentChartMenu: function(availability: readonly EvidenceChartAvailability[], opts?: PresentOptions): ChartMenuItem[]
+presentCitations: function(map: EvidenceMapData, opts?: PresentOptions): CitationsView
+presentCommunityDecision: function(d: EvidenceCommunityDecision, opts?: PresentOptions): CommunityDecisionView
+presentCommunityWork: function(work: EvidenceCommunityWork, opts?: PresentOptions): CommunityWorkView
+presentContributionIssues: function(issues: readonly EvidenceContributionIssue[], opts?: PresentOptions): { code: "bad_tagger" | "bad_work_id" | "duplicate_work" | "no_valid_tags" | "not_an_object" | "too_many_items"; index: null | number; text: string }[]
+presentCounts: function(counts: EvidenceCountsData, opts?: PresentOptions): CountsView
+presentEvidenceMap: function(map: EvidenceMapData, opts?: PresentOptions): EvidenceMapView
+presentFrameChange: function(changes: readonly EvidenceFrameChange[], opts?: PresentOptions): { changed: ("blockers" | "count" | "pooling" | "view")[]; key: string; text: string }[]
+presentFrameNeighborhood: function(nb: EvidenceFrameNeighborhood, opts?: PresentOptions): FrameNeighborhoodView
+presentFrames: function(frames: readonly EvidenceFrame[], opts?: PresentOptions): FrameView[]
+presentIntakeIssues: function(issues: readonly EvidenceIntakeIssue[], opts?: PresentOptions): { action: "field_cleared" | "flagged" | "record_dropped" | "value_adjusted"; code: "awaiting_review" | "ci_excludes_estimate" | "ci_incomplete" | "ci_inverted" | "ci_without_estimate" | "claim_conflicts_ci" | "direction_conflicts_effect" | "effect_not_finite" | "invalid_doi" | "invalid_url" | "invalid_year" | "missing_id" | "missing_title" | "n_invalid" | "not_public" | "p_conflicts_ci" | "p_invalid" | "ratio_not_positive" | "retracted" | "rob_judgement_invalid" | "rob_source_missing" | "tag_invalid" | "too_many_tags" | "unknown_citation_function" | "unknown_claim" | "unknown_direction" | "unknown_metric" | "unknown_rob_tool" | "unknown_study_design" | "value_out_of_range"; field: string; text: string }[]
+presentLabelAgreement: function(a: EvidenceLabelAgreement, opts?: PresentOptions): { agreement_text: null | string; kappa_text: null | string }
+presentLadderGap: function(gap: EvidenceLadderGap, current: null | { total: number; usable: number }, opts?: PresentOptions): LadderGapView
+presentNodeChildren: function(map: EvidenceMapData, opts?: PresentOptions): NodeChildrenView | null
+presentOnsiteCounts: function(layer: EvidenceOnsiteCounts, opts?: PresentOptions): OnsiteCountsView
+presentRecordFacets: function(map: EvidenceMapData, opts?: ({ limit?: number | undefined }) & PresentOptions): RecordFacetsView
+presentRiskOfBias: function(rob: EvidenceRiskOfBias | null | undefined, opts?: PresentOptions): RiskOfBiasView
+presentRiskOfBiasSummary: function(records: readonly EvidenceRecord[], opts?: PresentOptions): RiskOfBiasSummaryView
+presentSeries: function(series: EvidenceCountSeries<string>, opts?: ({ layer?: "external" | "onsite" | undefined }) & PresentOptions): SeriesView
+presentSettingsForm: function(values: EvidenceSettings, issues?: readonly EvidenceSettingIssue[], opts?: PresentOptions): SettingsFormView
+presentTagGraph: function(graph: EvidenceTagGraph, opts?: PresentOptions): TagGraphView
+presentTagQuality: function(q: EvidenceTagQuality, opts?: PresentOptions): TagQualityView
+presentTagSuggestions: function(suggestions: readonly TagSuggestionView[], opts?: PresentOptions): { confidence_text: null | string; label: string; rationale: null | string; tag_key: string }[]
+presentView: function(decision: EvidenceViewDecision, pooling?: EvidencePooling | null | undefined, opts?: PresentOptions): ViewSummary
+presentWorkCard: function(card: EvidenceWorkCard, opts?: PresentOptions): WorkCardView
+presentWorkTags: function(tags: readonly EvidenceWorkTag[], opts?: PresentOptions): WorkTagRowView[]
+presentWorks: function(map: EvidenceMapData, opts?: PresentOptions): WorkRowView[]
+previewFrameChange: function(before: readonly EvidenceFrame[], after: readonly EvidenceFrame[]): EvidenceFrameChange[]
+publicWorkCard: function(card: EvidenceWorkCard): EvidenceWorkCard
+readCommunityExport: function(manifest: unknown, shards: readonly unknown[], extras?: { bindings?: unknown; concepts?: unknown; frames?: unknown }): ReadResult
+readCommunityShards: function(store: CommunityShardStore, opts: { tags: readonly string[] }): Promise<CommunityShardReadResult>
+reconcileRows: function(rows: readonly { decision: EvidenceCommunityDecision; input: { context: EvidenceRowContextInput; direction: "against" | "favours" | "not_applicable" | "unclear" | null; effect: EvidenceRowEffectInput | null; higher_is_better_reason?: null | string | undefined; kind: "row" } }[], policy?: EvidenceCommunityPolicy): void
+recordTagKeys: function(record: { tags?: null | readonly string[] | undefined }): string[]
+refreshCommunityExport: function(opts: CommunityRefreshOptions): Promise<CommunityRefreshResult>
+refreshCommunityShards: function(opts: CommunityShardRefreshOptions): Promise<CommunityShardRefreshResult>
+regularizedBeta: function(x: number, a: number, b: number): number
+resolveAnnotations: function(annotations: readonly EvidenceAnnotation[], policy?: EvidenceCommunityPolicy, opts?: { blocklist?: readonly string[] | undefined }): EvidenceCommunityDecision[]
+resolveConcepts: function(context: Partial<Pick<SynthesisContext, "comparison" | "outcome" | "population" | "timepoint">>, concepts: readonly EvidenceConcept[]): Partial<Record<"comparison" | "intervention" | "outcome" | "population" | "timepoint", string>>
+resolveTagBinding: function(input: { at?: string | undefined; curated?: EvidenceTagBinding | null | undefined; machine?: null | undefined | { display_name: string; kind: "matched"; topic_id: string } | { kind: "error" } | { kind: "no_match" }; policy?: "exact_only" | "first_hit" | "off" | undefined; tagKey: string }): BindingResolution
+resolveWorkTags: function(assertions: readonly EvidenceTagAssertion[], policy?: LedgerPolicy): EvidenceWorkTag[]
+resolveWorkTagsWithPending: function(assertions: readonly EvidenceTagAssertion[], policy?: LedgerPolicy): { pending: PendingWorkTag[]; tags: EvidenceWorkTag[] }
+robBand: function(rob: EvidenceRiskOfBias | null | undefined): "concerns" | "critical" | "high" | "low" | "unknown" | null
+runTagger: function(tagger: EvidenceTagger, input: EvidenceTaggerInput, opts?: { maxTags?: number | undefined; minConfidence?: number | undefined }): Promise<RunTaggerResult | null>
+safeHttpUrl: function(raw: unknown): null | string
+scopeFilter: function(level: EvidenceScaleLevel, externalId: string, scope: EvidenceCountScope): null | string
+scoreLabelAgreement: function(pairs: readonly { gold: string; predicted: string }[]): EvidenceLabelAgreement
+scoreTagSets: function(gold: readonly TagSetInput[], predicted: readonly TagSetInput[]): EvidenceTagQuality
+settingsReader: function(input: (() => unknown) | LiveSettings | Partial<EvidenceSettings> | Readonly<Record<string, unknown>> | null | undefined): (() => ValidatedSettings) | null
+shareReliability: function(k: number, n: number): ShareReliability
+splitTopicId: function(id: unknown): null | { external_id: string; source: string }
+studentTCdf: function(t: number, df: number): number
+studentTQuantile: function(p: number, df: number): number
+studyFrameFromCommunity: function(work: EvidenceCommunityWork, concepts: readonly EvidenceConcept[], opts?: ({ suggestions?: readonly { label: string }[] | undefined }) & StudyFrameOptions): EvidenceStudyFrame
+studyFrameOf: function(input: StudyFrameInput, concepts: readonly EvidenceConcept[], opts?: StudyFrameOptions): EvidenceStudyFrame
+summarizeFrames: function(table: SynthesisTable, meta?: { concepts?: readonly EvidenceConcept[] | undefined; locale?: string | undefined; tagsOf?: ((recordId: string) => readonly string[]) | undefined; topicsOf?: ((recordId: string) => readonly string[]) | undefined }): EvidenceFrame[]
+summarizeRiskOfBias: function(records: readonly EvidenceRecord[]): EvidenceRobSummary
+synthesisFrameKey: function(context: SynthesisContext | null, record: EvidenceRecord): string
+tagNameMatch: function(tagKey: string, displayName: string): "contains" | "exact" | "none"
+tau2DerSimonianLaird: function(studies: readonly PoolStudy[]): number
+tau2Reml: function(studies: readonly PoolStudy[], maxIter?: number, tol?: number): number
+validateSettings: function(input: unknown): ValidatedSettings
+validateTagContribution: function(raw: unknown, opts?: { maxItems?: number | undefined; maxTags?: number | undefined; minConfidence?: number | undefined; vocabulary?: null | readonly string[] | undefined }): ValidatedTagContribution
+viewLadderMatchesContract: function(): boolean
+wilsonInterval: function(k: number, n: number, z?: number): Interval | null
+withdrawChangeRequest: function(request: EvidenceTagChangeRequest, by: EvidenceTagActor, at: string): Result<EvidenceTagChangeRequest>
+workKeyOf: function(ref: EvidenceWorkRef | null | undefined): null | string
+workRefOfKey: function(key: unknown): EvidenceWorkRef | null"
 `;
 
 exports[`类型面 scholar-meta/client 导出的名字（值与类型） 1`] = `
-"EVIDENCE_CLIENT_ROUTES: const
-EvidenceClient: type
-EvidenceClientError: type
-EvidenceClientOptions: interface { baseUrl?, fetch?, headers? }
-EvidenceClientResult: type
-EvidenceResultClient: type
-createEvidenceClient: function(opts?)
-createEvidenceResultClient: function(opts?)"
+"EVIDENCE_CLIENT_ROUTES: const: { readonly counts: "/counts"; readonly map: "/map"; readonly tag_counts: "/tags/counts"; readonly tag_graph: "/tags/graph" }
+EvidenceClient: type = { getCounts: (level: "domain" | "field" | "subfield" | "topic", id: string, scope?: EvidenceCountScope) => Promise<EvidenceCountsData | null>; getNodeMap: (level: "domain" | "field" | "subfield" | "topic", id: string) => Promise<EvidenceMapData | null>; getTagCounts: (tag: string) => Promise<EvidenceOnsiteCounts | null>; getTagGraph: (q?: { focus?: null | string | undefined; maxNodes?: number | undefined; minSupport?: number | undefined }) => Promise<EvidenceTagGraph | null>; getTagMap: (tag: string) => Promise<EvidenceMapData | null> }
+EvidenceClientError: type = "http_error" | "internal" | "invalid_input" | "invalid_response" | "method_not_allowed" | "network" | "not_configured" | "not_found" | "unavailable"
+EvidenceClientOptions: type = { baseUrl?: string | undefined; fetch?: ((input: Request | URL | string, init?: RequestInit | undefined) => Promise<Response>) | undefined; headers?: Record<string, string> | undefined }
+EvidenceClientResult: type<T> = { data: T; ok: true; status: null | number } | { error: EvidenceClientError; ok: false; retryAfterSeconds: null | number; status: null | number }
+EvidenceResultClient: type = { getCounts: (level: "domain" | "field" | "subfield" | "topic", id: string, scope?: EvidenceCountScope) => Promise<EvidenceClientResult<EvidenceCountsData>>; getNodeMap: (level: "domain" | "field" | "subfield" | "topic", id: string) => Promise<EvidenceClientResult<EvidenceMapData>>; getTagCounts: (tag: string) => Promise<EvidenceClientResult<EvidenceOnsiteCounts>>; getTagGraph: (q?: { focus?: null | string | undefined; maxNodes?: number | undefined; minSupport?: number | undefined }) => Promise<EvidenceClientResult<EvidenceTagGraph>>; getTagMap: (tag: string) => Promise<EvidenceClientResult<EvidenceMapData>> }
+createEvidenceClient: function(opts?: EvidenceClientOptions): { getCounts: (level: "domain" | "field" | "subfield" | "topic", id: string, scope?: EvidenceCountScope) => Promise<EvidenceCountsData | null>; getNodeMap: (level: "domain" | "field" | "subfield" | "topic", id: string) => Promise<EvidenceMapData | null>; getTagCounts: (tag: string) => Promise<EvidenceOnsiteCounts | null>; getTagGraph: (q?: { focus?: null | string | undefined; maxNodes?: number | undefined; minSupport?: number | undefined }) => Promise<EvidenceTagGraph | null>; getTagMap: (tag: string) => Promise<EvidenceMapData | null> }
+createEvidenceResultClient: function(opts?: EvidenceClientOptions): { getCounts: (level: "domain" | "field" | "subfield" | "topic", id: string, scope?: EvidenceCountScope) => Promise<EvidenceClientResult<EvidenceCountsData>>; getNodeMap: (level: "domain" | "field" | "subfield" | "topic", id: string) => Promise<EvidenceClientResult<EvidenceMapData>>; getTagCounts: (tag: string) => Promise<EvidenceClientResult<EvidenceOnsiteCounts>>; getTagGraph: (q?: { focus?: null | string | undefined; maxNodes?: number | undefined; minSupport?: number | undefined }) => Promise<EvidenceClientResult<EvidenceTagGraph>>; getTagMap: (tag: string) => Promise<EvidenceClientResult<EvidenceMapData>> }"
 `;
 
 exports[`类型面 scholar-meta/http 导出的名字（值与类型） 1`] = `
-"EVIDENCE_ROUTES: const
-EvidenceHandlerOptions: interface { basePath?, cacheControl?, log? }
-EvidenceRoute: type
-createEvidenceHandler: function(service, opts?)"
+"EVIDENCE_ROUTES: const: { readonly counts: "/counts"; readonly map: "/map"; readonly tag_counts: "/tags/counts"; readonly tag_graph: "/tags/graph" }
+EvidenceHandlerOptions: type = { basePath?: string | undefined; cacheControl?: string | undefined; log?: ((message: string, detail: Record<string, unknown>) => void) | undefined }
+EvidenceRoute: type = "counts" | "map" | "tag_counts" | "tag_graph"
+createEvidenceHandler: function(service: EvidenceService, opts?: EvidenceHandlerOptions): (request: Request) => Promise<Response>"
 `;
 
 exports[`类型面 scholar-meta/openalex 导出的名字（值与类型） 1`] = `
-"OPENALEX_DOI_BATCH: const
-OPENALEX_PROVENANCE: const
-OPENALEX_WORKS_LIMIT: const
-OpenAlexClient: type
-OpenAlexCountResult: interface { credits, groups, query, retrieved_at, total }
-OpenAlexGroup: interface { count, key, label, sub? }
-OpenAlexLevel: type
-OpenAlexNodeBundle: interface { ancestors, node, partial?, siblings }
-OpenAlexNodeLevel: type
-OpenAlexNodeLookup: type
-OpenAlexOptions: interface { apiKey?, baseUrl?, dailyCreditBudget?, fetch?, log?, onCredits? }
-OpenAlexTopicBundle: interface { ancestors, siblings, topic }
-OpenAlexTopicCandidate: interface { display_name, external_id, works_count }
-OpenAlexWorkHit: interface { cited_by_count, doi, hint, id, title, year }
-PROVISIONAL_YEARS: const
-TagTopicResolution: type
-WorkCardResolution: type
-createOpenAlexClient: function(opts?, settings?)
-createOpenAlexSource: function(clientOrOptions?, settings?)
-fetchEvidenceCounts: function(client, level, externalId, scope, opts?)
-isFreeOpenAlexPath: function(path)
-workCardOf: function(raw)"
+"OPENALEX_DOI_BATCH: const: 50
+OPENALEX_PROVENANCE: const: { readonly license: "CC0 1.0"; readonly source_label: "OpenAlex" }
+OPENALEX_WORKS_LIMIT: const: 25
+OpenAlexClient: type = { autocompleteWorks: (q: string, limit?: number | undefined) => Promise<OpenAlexWorkHit[] | null>; countWorks: (filter: string) => Promise<Omit<OpenAlexCountResult, "groups"> | null>; creditsSpentToday: () => number; fetchNodeBundle: (level: OpenAlexNodeLevel, id: string) => Promise<OpenAlexNodeBundle | null>; fetchNodeChildren: (level: OpenAlexNodeLevel, id: string) => Promise<null | { children: EvidenceTopic[]; partial?: boolean | undefined }>; fetchPrimaryTopicsForDois: (dois: readonly string[]) => Promise<null | { doi: string; topic: OpenAlexTopicCandidate | null }[]>; fetchTopicBundle: (externalId: string) => Promise<OpenAlexTopicBundle | null>; fetchWorkCard: (ref: EvidenceWorkRef) => Promise<WorkCardResolution>; fetchWorksForNode: (level: OpenAlexNodeLevel, externalId: string, limit?: number | undefined) => Promise<EvidenceRecord[] | null>; fetchWorksForTopic: (externalId: string, limit?: number | undefined) => Promise<EvidenceRecord[] | null>; groupByWorks: (filter: string, groupBy: string) => Promise<OpenAlexCountResult | null>; lookupNode: (level: OpenAlexNodeLevel, id: string) => Promise<OpenAlexNodeLookup>; resolveTopicForTag: (tag: string) => Promise<TagTopicResolution>; suggestTopicsForTag: (tag: string, limit?: number | undefined) => Promise<OpenAlexTopicCandidate[] | null> }
+OpenAlexCountResult: type = { credits: number; groups: OpenAlexGroup[]; query: string; retrieved_at: string; total: number }
+OpenAlexGroup: type = { count: number; key: string; label: string; sub?: OpenAlexGroup[] | undefined }
+OpenAlexLevel: type = "domain" | "field" | "subfield" | "topic"
+OpenAlexNodeBundle: type = { ancestors: EvidenceTopic[]; node: EvidenceTopic; partial?: boolean | undefined; siblings: EvidenceTopic[] }
+OpenAlexNodeLevel: type = "domain" | "field" | "subfield" | "topic"
+OpenAlexNodeLookup: type = null | { bundle: OpenAlexNodeBundle; kind: "found" } | { kind: "not_found" }
+OpenAlexOptions: type = { apiKey?: (() => string | undefined) | string | undefined; baseUrl?: string | undefined; dailyCreditBudget?: (() => number | undefined) | number | undefined; fetch?: ((input: Request | URL | string, init?: RequestInit | undefined) => Promise<Response>) | undefined; log?: ((message: string, detail: Record<string, unknown>) => void) | undefined; onCredits?: ((credits: number) => void) | undefined }
+OpenAlexTopicBundle: type = { ancestors: EvidenceTopic[]; siblings: EvidenceTopic[]; topic: EvidenceTopic }
+OpenAlexTopicCandidate: type = { display_name: string; external_id: string; works_count: null | number }
+OpenAlexWorkHit: type = { cited_by_count: null | number; doi: null | string; hint: null | string; id: string; title: string; year: null | number }
+PROVISIONAL_YEARS: const: 2
+TagTopicResolution: type = { confidence: EvidenceTagBindingConfidence; display_name: string; external_id: string; kind: "matched"; works_count: null | number } | { kind: "error" } | { kind: "no_match" }
+WorkCardResolution: type = { card: EvidenceWorkCard; kind: "found" } | { kind: "error" } | { kind: "not_found" }
+createOpenAlexClient: function(opts?: OpenAlexOptions, settings?: (() => unknown) | LiveSettings | Partial<EvidenceSettings> | Readonly<Record<string, unknown>> | null | undefined): { autocompleteWorks: (q: string, limit?: number | undefined) => Promise<OpenAlexWorkHit[] | null>; countWorks: (filter: string) => Promise<Omit<OpenAlexCountResult, "groups"> | null>; creditsSpentToday: () => number; fetchNodeBundle: (level: OpenAlexNodeLevel, id: string) => Promise<OpenAlexNodeBundle | null>; fetchNodeChildren: (level: OpenAlexNodeLevel, id: string) => Promise<null | { children: EvidenceTopic[]; partial?: boolean | undefined }>; fetchPrimaryTopicsForDois: (dois: readonly string[]) => Promise<null | { doi: string; topic: OpenAlexTopicCandidate | null }[]>; fetchTopicBundle: (externalId: string) => Promise<OpenAlexTopicBundle | null>; fetchWorkCard: (ref: EvidenceWorkRef) => Promise<WorkCardResolution>; fetchWorksForNode: (level: OpenAlexNodeLevel, externalId: string, limit?: number | undefined) => Promise<EvidenceRecord[] | null>; fetchWorksForTopic: (externalId: string, limit?: number | undefined) => Promise<EvidenceRecord[] | null>; groupByWorks: (filter: string, groupBy: string) => Promise<OpenAlexCountResult | null>; lookupNode: (level: OpenAlexNodeLevel, id: string) => Promise<OpenAlexNodeLookup>; resolveTopicForTag: (tag: string) => Promise<TagTopicResolution>; suggestTopicsForTag: (tag: string, limit?: number | undefined) => Promise<OpenAlexTopicCandidate[] | null> }
+createOpenAlexSource: function(clientOrOptions?: ({ autocompleteWorks: (q: string, limit?: number | undefined) => Promise<OpenAlexWorkHit[] | null>; countWorks: (filter: string) => Promise<Omit<OpenAlexCountResult, "groups"> | null>; creditsSpentToday: () => number; fetchNodeBundle: (level: OpenAlexNodeLevel, id: string) => Promise<OpenAlexNodeBundle | null>; fetchNodeChildren: (level: OpenAlexNodeLevel, id: string) => Promise<null | { children: EvidenceTopic[]; partial?: boolean | undefined }>; fetchPrimaryTopicsForDois: (dois: readonly string[]) => Promise<null | { doi: string; topic: OpenAlexTopicCandidate | null }[]>; fetchTopicBundle: (externalId: string) => Promise<OpenAlexTopicBundle | null>; fetchWorkCard: (ref: EvidenceWorkRef) => Promise<WorkCardResolution>; fetchWorksForNode: (level: OpenAlexNodeLevel, externalId: string, limit?: number | undefined) => Promise<EvidenceRecord[] | null>; fetchWorksForTopic: (externalId: string, limit?: number | undefined) => Promise<EvidenceRecord[] | null>; groupByWorks: (filter: string, groupBy: string) => Promise<OpenAlexCountResult | null>; lookupNode: (level: OpenAlexNodeLevel, id: string) => Promise<OpenAlexNodeLookup>; resolveTopicForTag: (tag: string) => Promise<TagTopicResolution>; suggestTopicsForTag: (tag: string, limit?: number | undefined) => Promise<OpenAlexTopicCandidate[] | null> }) | OpenAlexOptions, settings?: (() => unknown) | LiveSettings | Partial<EvidenceSettings> | Readonly<Record<string, unknown>> | null | undefined): ExternalEvidenceSource
+fetchEvidenceCounts: function(client: { autocompleteWorks: (q: string, limit?: number | undefined) => Promise<OpenAlexWorkHit[] | null>; countWorks: (filter: string) => Promise<Omit<OpenAlexCountResult, "groups"> | null>; creditsSpentToday: () => number; fetchNodeBundle: (level: OpenAlexNodeLevel, id: string) => Promise<OpenAlexNodeBundle | null>; fetchNodeChildren: (level: OpenAlexNodeLevel, id: string) => Promise<null | { children: EvidenceTopic[]; partial?: boolean | undefined }>; fetchPrimaryTopicsForDois: (dois: readonly string[]) => Promise<null | { doi: string; topic: OpenAlexTopicCandidate | null }[]>; fetchTopicBundle: (externalId: string) => Promise<OpenAlexTopicBundle | null>; fetchWorkCard: (ref: EvidenceWorkRef) => Promise<WorkCardResolution>; fetchWorksForNode: (level: OpenAlexNodeLevel, externalId: string, limit?: number | undefined) => Promise<EvidenceRecord[] | null>; fetchWorksForTopic: (externalId: string, limit?: number | undefined) => Promise<EvidenceRecord[] | null>; groupByWorks: (filter: string, groupBy: string) => Promise<OpenAlexCountResult | null>; lookupNode: (level: OpenAlexNodeLevel, id: string) => Promise<OpenAlexNodeLookup>; resolveTopicForTag: (tag: string) => Promise<TagTopicResolution>; suggestTopicsForTag: (tag: string, limit?: number | undefined) => Promise<OpenAlexTopicCandidate[] | null> }, level: OpenAlexNodeLevel, externalId: string, scope: EvidenceCountScope, opts?: FetchCountsOptions): Promise<EvidenceCountsData | null>
+isFreeOpenAlexPath: function(path: string): boolean
+workCardOf: function(raw: unknown): EvidenceWorkCard | null"
 `;
 
 exports[`类型面 scholar-meta/service 导出的名字（值与类型） 1`] = `
-"CertaintySource: interface { forScope }
-CurateInput: interface { by, note?, tag, topic_id }
-DEFAULT_TTL: const
-EXTERNAL_LEVELS: const
-EvidenceCache: interface { delete?, get, set }
-EvidenceService: interface { bindingQueue, curate, getCounts, getNodeMap, getTagCounts, getTagGraph, getTagMap, intake, settings, suggestBindings }
-EvidenceServiceOptions: interface { allowNode?, bindings?, cache?, certainty?, community?, external?, externalGate?, log?, machineBinding?, maxReferenceDois?, now?, onsite, onsiteLabel?, onsiteLicense?, sampleSize?, settings?, ttl?, workTags? }
-ExternalEvidenceSource: interface { children?, counts?, id, nodeBundle, nodeLookup?, sampleWorks, suggestTopics, topicsForDois? }
-ExternalLevel: type
-ExternalNodeBundle: interface { ancestors, node, partial?, siblings }
-ExternalTopicCandidate: interface { display_name, topic_id, works_count }
-OnsiteArticleSource: interface { listArticles }
-ServiceError: type
-ServiceResult: type
-TagBindingStore: interface { get, getMany?, listByTopic, put }
-TagGraphQuery: interface { focus?, maxNodes?, minSupport? }
-WorkTagSource: interface { forWorks }
-createEvidenceService: function(opts)
-createMemoryBindingStore: function(initial?)
-createMemoryCache: function(opts?)
-createMemoryCertaintySource: function(entries)
-createMemoryOnsiteSource: function(articles)
-isValidNodeId: function(level, externalId)"
+"CertaintySource: type = { forScope: (scope: { id: string; level: EvidenceScaleLevel }) => Promise<null | readonly unknown[]> }
+CurateInput: type = { by: null | string; note?: null | string | undefined; tag: string; topic_id: null | string }
+DEFAULT_TTL: const: { readonly bundle: number; readonly counts: number; readonly dois: number; readonly onsite: 300; readonly resolve: number; readonly sample: number; readonly suggest: 86400 }
+EXTERNAL_LEVELS: const: readonly ["topic", "subfield", "field", "domain"]
+EvidenceCache: type = { delete?: ((key: string) => Promise<void>) | undefined; get: (key: string) => Promise<unknown>; set: (key: string, value: unknown, ttlSeconds: number) => Promise<void> }
+EvidenceService: type = { bindingQueue: (opts?: undefined | { limit?: number | undefined; minArticles?: number | undefined }) => Promise<ServiceResult<EvidenceBindingQueueItem[]>>; curate: (input: CurateInput) => Promise<ServiceResult<EvidenceTagBinding>>; getCounts: (level: ExternalLevel, externalId: string, scope?: "primary_topic" | "topics" | undefined) => Promise<ServiceResult<EvidenceCountsData>>; getNodeMap: (level: ExternalLevel, externalId: string) => Promise<ServiceResult<EvidenceMapData>>; getTagCounts: (tag: string) => Promise<ServiceResult<EvidenceOnsiteCounts>>; getTagGraph: (query?: TagGraphQuery | undefined) => Promise<ServiceResult<EvidenceTagGraph>>; getTagMap: (tag: string) => Promise<ServiceResult<EvidenceMapData>>; intake: (article: unknown) => IntakeResult; settings: () => Promise<EvidenceSettings>; suggestBindings: (tag: string, opts?: undefined | { limit?: number | undefined }) => Promise<ServiceResult<EvidenceBindingSuggestion[]>> }
+EvidenceServiceOptions: type = { allowNode?: ((level: ExternalLevel, externalId: string) => Promise<boolean> | boolean) | undefined; bindings?: TagBindingStore | null | undefined; cache?: EvidenceCache | null | undefined; certainty?: CertaintySource | null | undefined; community?: ({ label?: string | undefined; license?: string | undefined }) & OnsiteArticleSource | null | undefined; external?: ExternalEvidenceSource | null | undefined; externalGate?: "any" | "onsite_tags_only" | undefined; log?: ((message: string, detail: Record<string, unknown>) => void) | undefined; machineBinding?: "exact_only" | "first_hit" | "off" | undefined; maxReferenceDois?: number | undefined; now?: (() => Date) | undefined; onsite: OnsiteArticleSource; onsiteLabel?: string | undefined; onsiteLicense?: string | undefined; sampleSize?: number | undefined; settings?: (() => unknown) | LiveSettings | Partial<EvidenceSettings> | Readonly<Record<string, unknown>> | null | undefined; ttl?: Partial<Record<"bundle" | "counts" | "dois" | "onsite" | "resolve" | "sample" | "suggest", number>> | undefined; workTags?: WorkTagSource | null | undefined }
+ExternalEvidenceSource: type = { children?: ((level: ExternalLevel, externalId: string) => Promise<null | { children: EvidenceTopic[]; partial?: boolean | undefined }>) | undefined; counts?: ((level: ExternalLevel, externalId: string, scope: EvidenceCountScope, displayName?: string | undefined) => Promise<EvidenceCountsData | null>) | undefined; nodeBundle: (level: ExternalLevel, externalId: string) => Promise<ExternalNodeBundle | null>; nodeLookup?: ((level: ExternalLevel, externalId: string) => Promise<null | { bundle: ExternalNodeBundle; kind: "found" } | { kind: "not_found" }>) | undefined; readonly id: EvidenceSourceId; sampleWorks: (level: ExternalLevel, externalId: string, limit: number) => Promise<EvidenceRecord[] | null>; suggestTopics: (tag: string, limit: number) => Promise<ExternalTopicCandidate[] | null>; topicsForDois?: ((dois: readonly string[]) => Promise<null | { doi: string; topic: ExternalTopicCandidate | null }[]>) | undefined }
+ExternalLevel: type = "domain" | "field" | "subfield" | "topic"
+ExternalNodeBundle: type = { ancestors: EvidenceTopic[]; node: EvidenceTopic; partial?: boolean | undefined; siblings: EvidenceTopic[] }
+ExternalTopicCandidate: type = { display_name: string; topic_id: string; works_count: null | number }
+OnsiteArticleSource: type = { listArticles: (query: { tagKeys?: readonly string[] | undefined }) => Promise<readonly unknown[]> }
+ServiceError: type = "invalid_input" | "not_configured" | "not_found" | "unavailable"
+ServiceResult: type<T> = { data: T; ok: true } | { error: ServiceError; ok: false }
+TagBindingStore: type = { get: (tagKey: string) => Promise<EvidenceTagBinding | null>; getMany?: ((tagKeys: readonly string[]) => Promise<Map<string, EvidenceTagBinding>>) | undefined; listByTopic: (topicId: string) => Promise<EvidenceTagBinding[]>; put: (binding: EvidenceTagBinding) => Promise<void> }
+TagGraphQuery: type = { focus?: null | string | undefined; maxNodes?: number | undefined; minSupport?: number | undefined }
+WorkTagSource: type = { forWorks: (workIds: readonly string[]) => Promise<ReadonlyMap<string, readonly EvidenceWorkTag[]>> }
+createEvidenceService: function(opts: EvidenceServiceOptions): EvidenceService
+createMemoryBindingStore: function(initial?: readonly EvidenceTagBinding[]): ({ all: () => EvidenceTagBinding[] }) & TagBindingStore
+createMemoryCache: function(opts?: { maxEntries?: number | undefined; now?: (() => number) | undefined }): ({ clear: () => void; size: () => number }) & EvidenceCache
+createMemoryCertaintySource: function(entries: readonly { certainty: EvidenceCertainty; scope: { id: string; level: EvidenceScaleLevel } }[]): CertaintySource
+createMemoryOnsiteSource: function(articles: (() => Promise<readonly unknown[]> | readonly unknown[]) | readonly unknown[]): OnsiteArticleSource
+isValidNodeId: function(level: string, externalId: string): level is ExternalLevel"
 `;

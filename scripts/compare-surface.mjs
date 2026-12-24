@@ -5,8 +5,14 @@
 //   node scripts/compare-surface.mjs --print [仓根]      印这棵树的类型面（JSON，一个入口一组行）
 //   node scripts/compare-surface.mjs <提交甲> [提交乙]   比两个提交；不写乙就拿工作区比。有差异时退出码 1
 //
-// 类型面的一行＝一个导出名 + 它是什么 + 一层文字：函数印参数名，接口与对象类型印成员名（按名字排），别的只印种类。
-// 只印这一层：参数与成员的类型、返回类型、联合的成员都不印，免得等价的改写也算差异。
+// 类型面的一行＝一个导出名 + 它展开一层之后的样子，按结构印，不按声明的写法印：
+//   · 能调用的值（function 声明，或赋了函数的 const）印完整签名：类型参数、参数名与类型、返回类型；
+//   · 别的值印它的类型（`as const` 的表印出每个字面量）；
+//   · 类型（interface 与 type 一样看待）印展开后的内容：对象类型印「成员: 类型」（按名字排），联合印成员（按文字排）。
+// 成员里提到的别的有名字的类型只印名字，不再往下展开——它自己那一行会印。
+// 所以不红的改写有：interface 与等价的对象类型别名互换、function 与等价的箭头函数 const 互换、联合成员换次序、
+// 声明换文件或换先后。会红的：参数或成员的类型变了、返回类型变了、联合多了少了成员、丢了 as const、泛型的约束或缺省变了。
+// 认不出的（照样会红，尽管对接入方等价）：把成员的类型从一个有名字的类型换成逐字相同的匿名写法，或反过来；可选成员写不写 `| undefined`。
 // 词典的整串＝JSON.stringify(EVIDENCE_MESSAGES)：键、键序、文字都在里面。
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -34,26 +40,98 @@ export function typeSurface(root) {
     lib: ['lib.dom.d.ts', 'lib.es2022.d.ts'],
   })
   const checker = program.getTypeChecker()
-  const F = ts.SymbolFlags
-  const members = (type) => checker.getPropertiesOfType(type).map((p) => p.name + (p.flags & F.Optional ? '?' : '')).sort()
-  const params = (sig) => sig.parameters.map((p) => {
-    const d = p.valueDeclaration
-    return (d && d.dotDotDotToken ? '...' : '') + p.name + (d && (d.questionToken || d.initializer) ? '?' : '')
-  }).join(', ')
+  const F = ts.SymbolFlags, T = ts.TypeFlags, O = ts.ObjectFlags
+  const FORMAT = ts.TypeFormatFlags.NoTruncation
+  const plain = (type) => checker.typeToString(type, undefined, FORMAT)
+  const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+  const typeParams = (list) => (list?.length ? `<${list.map((tp) => {
+    const c = tp.getConstraint(), d = tp.getDefault()
+    return tp.symbol.name + (c ? ` extends ${print(c)}` : '') + (d ? ` = ${print(d)}` : '')
+  }).join(', ')}>` : '')
+  /** 一个调用签名：类型参数、参数（名字、可选、类型）、返回类型（类型谓词照原样） */
+  const signature = (sig, arrow = ' => ') => {
+    const ps = sig.parameters.map((p) => {
+      const d = p.valueDeclaration
+      return (d && d.dotDotDotToken ? '...' : '') + p.name + (d && (d.questionToken || d.initializer) ? '?' : '') + ': ' + print(checker.getTypeOfSymbol(p))
+    })
+    const pred = checker.getTypePredicateOfSignature(sig)
+    const asserts = pred && (pred.kind === ts.TypePredicateKind.AssertsThis || pred.kind === ts.TypePredicateKind.AssertsIdentifier)
+    const ret = pred
+      ? `${asserts ? 'asserts ' : ''}${pred.parameterName ?? 'this'}${pred.type ? ` is ${print(pred.type)}` : ''}`
+      : print(checker.getReturnTypeOfSignature(sig))
+    return `${typeParams(sig.typeParameters)}(${ps.join(', ')})${arrow}${ret}`
+  }
+  /** 对象类型的成员：调用签名、构造签名、索引签名、属性（按名字排）。方法与函数类型的属性印成一样 */
+  const memberLines = (type) => {
+    const lines = []
+    for (const s of checker.getSignaturesOfType(type, ts.SignatureKind.Call)) lines.push(signature(s, ': '))
+    for (const s of checker.getSignaturesOfType(type, ts.SignatureKind.Construct)) lines.push(`new ${signature(s, ': ')}`)
+    for (const info of checker.getIndexInfosOfType(type)) lines.push(`${info.isReadonly ? 'readonly ' : ''}[${print(info.keyType)}]: ${print(info.type)}`)
+    const props = checker.getPropertiesOfType(type).map((p) => {
+      // `as const` 出来的只读不写在声明上，记在编译器给这个成员的标记里（8 ＝ 只读）
+      const readonly = p.declarations?.some((d) => ts.getCombinedModifierFlags(d) & ts.ModifierFlags.Readonly) || ((p.links?.checkFlags ?? p.checkFlags ?? 0) & 8)
+      return `${readonly ? 'readonly ' : ''}${p.name}${p.flags & F.Optional ? '?' : ''}: ${print(checker.getTypeOfSymbol(p))}`
+    })
+    return [...lines, ...props.sort(byText)]
+  }
+  const stack = new Set()
+  /**
+   * 把一个类型印成文字。联合与交叉的成员按文字排序（编译器内部的次序会随「先查到谁」变，搬文件不该让它变）；
+   * 有名字的类型（接口、类、类型别名）只印名字与类型实参，不展开——它自己那一行会印；top 为真时展开这一层。
+   */
+  function print(type, top = false) {
+    if (!top && type.aliasSymbol) return type.aliasSymbol.name + (type.aliasTypeArguments?.length ? `<${type.aliasTypeArguments.map((t) => print(t)).join(', ')}>` : '')
+    if (type.flags & (T.Boolean | T.EnumLike)) return plain(type)
+    if (type.isUnion()) {
+      let parts = [...new Set(type.types.map((t) => print(t)))]
+      if (parts.includes('true') && parts.includes('false')) parts = [...parts.filter((x) => x !== 'true' && x !== 'false'), 'boolean']
+      return parts.map((x) => (x.includes(' => ') ? `(${x})` : x)).sort(byText).join(' | ')
+    }
+    if (type.isIntersection()) return type.types.map((t) => print(t)).map((x) => (x.includes(' | ') || x.includes(' => ') ? `(${x})` : x)).sort(byText).join(' & ')
+    if (!(type.flags & T.Object)) return plain(type)
+    if (checker.isArrayType(type)) {
+      const el = print(checker.getTypeArguments(type)[0])
+      const name = type.symbol?.name === 'ReadonlyArray' ? 'readonly ' : ''
+      return `${name}${/[ |&]/.test(el) && !el.startsWith('{') ? `(${el})` : el}[]`
+    }
+    if (checker.isTupleType(type)) return plain(type)
+    const named = type.symbol && type.symbol.flags & (F.Interface | F.Class)
+    if (named && !top) {
+      const args = type.objectFlags & O.Reference ? checker.getTypeArguments(type) : []
+      return type.symbol.name + (args.length ? `<${args.map((t) => print(t)).join(', ')}>` : '')
+    }
+    if (type.objectFlags & O.Mapped || stack.has(type)) return plain(type)
+    stack.add(type)
+    try {
+      const lines = memberLines(type)
+      const calls = checker.getSignaturesOfType(type, ts.SignatureKind.Call)
+      if (calls.length === 1 && lines.length === 1) return signature(calls[0])
+      return lines.length ? `{ ${lines.join('; ')} }` : '{}'
+    } finally { stack.delete(type) }
+  }
+  /** 声明上写的类型参数（接口与类型别名） */
+  const declaredParams = (sym) => {
+    const decl = sym.declarations?.find((d) => (ts.isInterfaceDeclaration(d) || ts.isTypeAliasDeclaration(d) || ts.isClassDeclaration(d)) && d.typeParameters)
+    return typeParams(decl?.typeParameters?.map((n) => checker.getTypeAtLocation(n)))
+  }
   const describe = (exported) => {
     const sym = exported.flags & F.Alias ? checker.getAliasedSymbol(exported) : exported
     const parts = []
-    if (sym.flags & F.Function) parts.push(checker.getSignaturesOfType(checker.getTypeOfSymbol(sym), ts.SignatureKind.Call).map((s) => `function(${params(s)})`).join(' | '))
-    if (sym.flags & F.Class) parts.push('class')
-    if (sym.flags & F.Enum) parts.push('enum')
-    if (sym.flags & F.Variable) parts.push('const')
-    if (sym.flags & F.Interface) parts.push(`interface { ${members(checker.getDeclaredTypeOfSymbol(sym)).join(', ')} }`)
-    if (sym.flags & F.TypeAlias) {
-      const type = checker.getDeclaredTypeOfSymbol(sym)
-      const literal = sym.declarations?.some((d) => ts.isTypeAliasDeclaration(d) && ts.isTypeLiteralNode(d.type))
-      parts.push(literal ? `type { ${members(type).join(', ')} }` : 'type')
+    if (sym.flags & F.Class) {
+      const statics = checker.getTypeOfSymbol(sym)
+      parts.push(`class${declaredParams(sym)} { ${[...memberLines(statics).map((l) => `static ${l}`), ...memberLines(checker.getDeclaredTypeOfSymbol(sym))].join('; ')} }`)
+    } else if (sym.flags & F.Enum) {
+      parts.push(`enum { ${[...(sym.exports?.values() ?? [])].map((m) => `${m.name} = ${JSON.stringify(checker.getConstantValue(m.valueDeclaration))}`).join(', ')} }`)
+    } else if (sym.flags & (F.Function | F.Variable)) {
+      // 值：能调用的（function 声明，或赋了函数的 const）印签名；别的印它的类型。按结构认，不按声明的写法认
+      const type = checker.getTypeOfSymbol(sym)
+      const calls = checker.getSignaturesOfType(type, ts.SignatureKind.Call)
+      if (calls.length && checker.getPropertiesOfType(type).length === 0) parts.push(calls.map((s) => `function${signature(s, ': ')}`).join(' | '))
+      else parts.push(`const: ${print(type, true)}`)
     }
-    if (sym.flags & F.Module) parts.push('namespace')
+    // 类型：接口与类型别名一样看待，印展开一层之后的样子（对象类型印成员，联合印成员，别的印文字）
+    if (sym.flags & (F.Interface | F.TypeAlias)) parts.push(`type${declaredParams(sym)} = ${print(checker.getDeclaredTypeOfSymbol(sym), true)}`)
+    if (sym.flags & F.Module && !(sym.flags & F.Enum)) parts.push('namespace')
     return `${exported.name}: ${parts.join(' + ') || '?'}`
   }
   const out = {}
@@ -61,7 +139,8 @@ export function typeSurface(root) {
     const source = program.getSourceFile(file)
     const mod = source && checker.getSymbolAtLocation(source)
     if (!mod) throw new Error(`读不到入口 ${file}`)
-    out[name] = checker.getExportsOfModule(mod).map(describe).sort()
+    // 先按名字排好再逐个印：编译器给类型编号的先后只跟这个次序有关，不跟文件放在哪有关
+    out[name] = checker.getExportsOfModule(mod).sort((a, b) => byText(a.name, b.name)).map(describe).sort()
   }
   return out
 }

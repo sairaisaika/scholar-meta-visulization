@@ -4036,6 +4036,13 @@
      "reason": "预算与实测逐条比：超了失败，比预算小了也失败"
     },
     {
+     "id": "baseline",
+     "path": "scripts/check-structure.mjs",
+     "needle": "const BASE_REF",
+     "role": "implementation",
+     "reason": "预算与基线提交里的那一份逐项比：变大、多出条目、删了重量都失败；搬家的项按 moved 登记找旧条目"
+    },
+    {
      "id": "budget",
      "path": "scripts/structure/budget.json",
      "needle": "\"functions\"",

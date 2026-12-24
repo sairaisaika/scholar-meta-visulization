@@ -162,6 +162,35 @@ describe('边界闸：认子目录与名字前缀，不靠人补名单', () => {
     }).status).toBe(0)
   })
 
+  // @spec SMV-HYGIENE-015
+  it('运行时引用换个写法照样认：花括号里的注释带引号、动态 import()、require()、混着类型的花括号 ⇒ 失败', () => {
+    const chain = 'src/doi.ts → src/service.ts'
+    expectFails(withLine('src/doi.ts', "import {\n  createEvidenceService, // don't drop \"this\"\n} from './service'\nexport const svc = createEvidenceService"), chain)
+    expectFails(withLine('src/doi.ts', "export const lazy = () => import('./service')"), chain)
+    expectFails(withLine('src/doi.ts', "export const old = () => require('./service')"), chain)
+    expectFails(withLine('src/doi.ts', "import { type EvidenceService, createEvidenceService } from './service'\nexport const svc2 = createEvidenceService"), chain)
+    expectFails(withLine('src/doi.ts', "export * from './service'"), chain)
+  })
+
+  // @spec SMV-HYGIENE-015
+  it('对照：只引类型的语句挨着别的语句、换个写法，都不当成运行时引用', () => {
+    // 前一条语句里没有引号，后一条只引类型：两条不该被连成一条
+    expect(withLine('src/doi.ts', "export const N_FILLER = 5\nexport type { EvidenceService } from './service'").status).toBe(0)
+    expect(withLine('src/doi.ts', "export function filler() { return 5 }\nimport type { EvidenceService } from './service'\nexport type Svc = EvidenceService").status).toBe(0)
+    expect(withLine('src/doi.ts', "import  type { EvidenceService } from './service'\nexport type Svc = EvidenceService").status).toBe(0)
+    expect(withLine('src/doi.ts', "import { type EvidenceService } from './service'\nexport type Svc = EvidenceService").status).toBe(0)
+    expect(withLine('src/doi.ts', "export { type EvidenceService } from './service'").status).toBe(0)
+    expect(withLine('src/doi.ts', "export type Lazy = typeof import('./service')\n// import('./service') 与 from './service' 写在注释里\nexport const text = \"import('./service')\"").status).toBe(0)
+  })
+
+  // @spec SMV-HYGIENE-016
+  it('对照：常量后面跟着只引类型的转出，不算环；换成运行时的转出才算', () => {
+    const b = "import { A } from './a'\nexport const B = A\nexport interface BT { b: 1 }"
+    expect(withFiles({ 'src/sub/a.ts': "export const A = 1\nexport type { BT } from './b'", 'src/sub/b.ts': b }).status).toBe(0)
+    expectFails(withFiles({ 'src/sub/a.ts': "export const A = 1\nexport { B } from './b'", 'src/sub/b.ts': b }),
+      '运行时循环引用', 'src/sub/a.ts → src/sub/b.ts → src/sub/a.ts')
+  })
+
   // @spec SMV-HYGIENE-017
   it('子目录里放 index.ts ⇒ 失败并点出这个文件；顶层的主入口不受影响', () => {
     expectFails(withFiles({ 'src/sub/index.ts': 'export const one = 1' }), '子目录里不放 index.ts', 'src/sub/index.ts')

@@ -5512,8 +5512,8 @@
           "needle": "export function typeSurface",
           "role": "implementation",
           "reason": "类型面一行印什么的规则只在这里；测试与两个提交的对比都用它",
-          "line": 29,
-          "sha256": "cd94403ea87e4977d0dda548829ecb85009c81923cb6c8977d7cae0ccf957eba"
+          "line": 35,
+          "sha256": "c41989f637a4bbf7c121c6092b5184c23e8a2f94b55752a9f1ba5996e05ad467"
         },
         {
           "id": "messages",
@@ -5521,8 +5521,8 @@
           "needle": "export function messagesString",
           "role": "implementation",
           "reason": "取一个提交的词典整串，对比两个提交时用",
-          "line": 70,
-          "sha256": "cd94403ea87e4977d0dda548829ecb85009c81923cb6c8977d7cae0ccf957eba"
+          "line": 149,
+          "sha256": "c41989f637a4bbf7c121c6092b5184c23e8a2f94b55752a9f1ba5996e05ad467"
         },
         {
           "id": "type-test",
@@ -5530,8 +5530,8 @@
           "needle": "describe('类型面'",
           "role": "consumer",
           "reason": "把工作区的类型面钉进快照",
-          "line": 17,
-          "sha256": "57503a2dd8927b99991374eca9712d30883d253c42024fac55710395a755bf62"
+          "line": 20,
+          "sha256": "4e781e7d32d79c106a8069f3b26b3ecc971457bcb005c14823c617a3701776e0"
         },
         {
           "id": "messages-test",
@@ -5587,6 +5587,13 @@
           "needle": "function compare(",
           "role": "implementation",
           "reason": "预算与实测逐条比：超了失败，比预算小了也失败"
+        },
+        {
+          "id": "baseline",
+          "path": "scripts/check-structure.mjs",
+          "needle": "const BASE_REF",
+          "role": "implementation",
+          "reason": "预算与基线提交里的那一份逐项比：变大、多出条目、删了重量都失败；搬家的项按 moved 登记找旧条目"
         },
         {
           "id": "budget",
@@ -5712,8 +5719,8 @@
           "needle": "const MAX_FUNCTION_LINES",
           "role": "declaration",
           "reason": "三个上限（函数行数、文件代码行数、列宽）与不计入的契约文件都在这一段",
-          "line": 31,
-          "sha256": "49ddcb5cd935bc48e317654b0b02c712820ded9a2be5b8d3d4f5f6ccc34cd72b"
+          "line": 44,
+          "sha256": "af9685abecf09c1b7dedcdf2d9e748010b2177a25e8ac54f54dd7c33da7dde76"
         },
         {
           "id": "rules",
@@ -5721,8 +5728,8 @@
           "needle": "const RULES = [",
           "role": "declaration",
           "reason": "只许定义一处的规则按这里登记的写法认；加一条规则就加一行",
-          "line": 42,
-          "sha256": "49ddcb5cd935bc48e317654b0b02c712820ded9a2be5b8d3d4f5f6ccc34cd72b"
+          "line": 55,
+          "sha256": "af9685abecf09c1b7dedcdf2d9e748010b2177a25e8ac54f54dd7c33da7dde76"
         },
         {
           "id": "measure",
@@ -5730,8 +5737,8 @@
           "needle": "function measure(file)",
           "role": "implementation",
           "reason": "一个文件怎么量：函数从哪行算到哪行、哪些行算代码、怎么去掉注释",
-          "line": 83,
-          "sha256": "49ddcb5cd935bc48e317654b0b02c712820ded9a2be5b8d3d4f5f6ccc34cd72b"
+          "line": 96,
+          "sha256": "af9685abecf09c1b7dedcdf2d9e748010b2177a25e8ac54f54dd7c33da7dde76"
         },
         {
           "id": "ratchet",
@@ -5739,8 +5746,17 @@
           "needle": "function compare(",
           "role": "implementation",
           "reason": "预算与实测逐条比：超了失败，比预算小了也失败",
-          "line": 175,
-          "sha256": "49ddcb5cd935bc48e317654b0b02c712820ded9a2be5b8d3d4f5f6ccc34cd72b"
+          "line": 220,
+          "sha256": "af9685abecf09c1b7dedcdf2d9e748010b2177a25e8ac54f54dd7c33da7dde76"
+        },
+        {
+          "id": "baseline",
+          "path": "scripts/check-structure.mjs",
+          "needle": "const BASE_REF",
+          "role": "implementation",
+          "reason": "预算与基线提交里的那一份逐项比：变大、多出条目、删了重量都失败；搬家的项按 moved 登记找旧条目",
+          "line": 186,
+          "sha256": "af9685abecf09c1b7dedcdf2d9e748010b2177a25e8ac54f54dd7c33da7dde76"
         },
         {
           "id": "budget",
@@ -5749,7 +5765,7 @@
           "role": "declaration",
           "reason": "今天超标的欠账；拆短之后回来删或改小",
           "line": 3,
-          "sha256": "4925a2aa623e84d7b5d9fdb0f92056e4e3b7b1a3af9ffb4247ab910037d1aee0"
+          "sha256": "f018952d52e9c12be2eee1f5afeb6020d42776dc9699f549a7ba354b6c0407c3"
         },
         {
           "id": "gate-test",
@@ -5757,8 +5773,8 @@
           "needle": "describe('结构闸：喂违规样本，闸失败'",
           "role": "consumer",
           "reason": "喂样本目录确认闸会失败；改闸的规则时这里跟着改",
-          "line": 56,
-          "sha256": "c574dcd6feda96694c54607b9b775a03208d463845c5f0dee71eae8c8a017c33"
+          "line": 75,
+          "sha256": "fdea50ae43e26d625c3e635369510f9ff2b1c4c198a61bf92e741c699780cbb2"
         }
       ]
     }

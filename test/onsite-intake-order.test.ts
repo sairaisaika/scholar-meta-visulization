@@ -237,10 +237,25 @@ describe('特征：入库验形的问题清单与先后', () => {
     expect(year({ published_at: 20200501 })).toEqual({ year: null, issues: [cleared('invalid_year', 'published_at')] })
     expect(year({ published_at: new Date(NaN) })).toEqual({ year: null, issues: [cleared('invalid_year', 'published_at')] })
     expect(year({ published_at: '3000-01-01' })).toEqual({ year: null, issues: [cleared('invalid_year', 'published_at')] })
-    // 不给上限：按当前年份加一
-    const next = new Date().getUTCFullYear() + 1
-    expect(year({ year: next }, undefined)).toEqual({ year: next, issues: [] })
-    expect(year({ year: next + 1 }, undefined)).toEqual({ year: null, issues: [cleared('invalid_year', 'year')] })
+    // 不给上限：按当前年份加一。把时钟钉在年中，测试与实现读到的是同一年
+    jest.useFakeTimers().setSystemTime(new Date('2026-06-15T00:00:00Z'))
+    try {
+      expect(year({ year: 2027 }, undefined)).toEqual({ year: 2027, issues: [] })
+      expect(year({ year: 2028 }, undefined)).toEqual({ year: null, issues: [cleared('invalid_year', 'year')] })
+    } finally { jest.useRealTimers() }
+  })
+
+  it('⑦ 标签原文太长：归一后不超长也不收——原文去掉首尾空白后超过 200 个字符就算坏标签', () => {
+    // 一长串分隔符归一后折成一个空格：键只有三个字符，原文却很长
+    const padded = (length: number) => `a${'-'.repeat(length - 2)}b`
+    const tags = (list: unknown[]) => {
+      const r = intakeArticle({ id: 'a1', title: 'T', tags: list }, { retrieved_at: at })
+      return { tags: r.record!.tags, issues: r.issues }
+    }
+    expect(tags([padded(200)])).toEqual({ tags: [padded(200)], issues: [] })
+    expect(tags([`  ${padded(200)}  `])).toEqual({ tags: [padded(200)], issues: [] })
+    expect(tags([padded(201)])).toEqual({ tags: [], issues: [cleared('tag_invalid', 'tags')] })
+    expect(tags([padded(300), 'adhd'])).toEqual({ tags: ['adhd'], issues: [cleared('tag_invalid', 'tags')] })
   })
 
   it('⑦ 参考文献：不成形的条目跳过不报；同一个 DOI 只留一次；最多 500 条', () => {

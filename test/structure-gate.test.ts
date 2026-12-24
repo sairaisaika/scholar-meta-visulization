@@ -18,8 +18,9 @@ type Budget = Partial<{
   functions: Record<string, Record<string, number>>
   files: Record<string, number>
   wideLines: Record<string, number>
-  facades: string[]
+  facades: Record<string, number>
   rules: Record<string, number>
+  moved: Record<string, string>
 }>
 /** 摆一个样本仓：files 是「路径 → 内容」；budget 不给就不放预算文件（等于空预算） */
 const sample = (files: Record<string, string>, budget?: Budget) => {
@@ -35,6 +36,24 @@ const run = (root: string, ...flags: string[]) => {
   const r = spawnSync('node', [gate, root, ...flags], { encoding: 'utf8' })
   return { status: r.status, out: `${r.stdout}${r.stderr}` }
 }
+/** 同 run，但拿样本仓自己的上一个提交当基线 */
+const runAgainstHead = (root: string, ...flags: string[]) => {
+  const r = spawnSync('node', [gate, root, ...flags], { encoding: 'utf8', env: { ...process.env, STRUCTURE_BASE: 'HEAD' } })
+  return { status: r.status, out: `${r.stdout}${r.stderr}` }
+}
+/** 把样本目录变成一个 git 仓并提交现状：之后的改动就有「上一版」可比 */
+const commit = (root: string) => {
+  const git = (...a: string[]) => {
+    const r = spawnSync('git', ['-C', root, '-c', 'user.name=sample', '-c', 'user.email=sample@example.invalid', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' })
+    if (r.status !== 0) throw new Error(`git ${a.join(' ')}: ${r.stderr}`)
+  }
+  git('init', '-q')
+  git('add', '-A')
+  git('commit', '-q', '--no-verify', '-m', 'sample')
+  return root
+}
+const put = (root: string, file: string, text: string) => writeFileSync(join(root, file), text)
+const putBudget = (root: string, budget: Budget) => put(root, BUDGET, JSON.stringify(budget))
 const check = (files: Record<string, string>, budget?: Budget) => run(sample(files, budget))
 const expectPasses = (r: { status: number | null; out: string }) => {
   expect(r.out).toContain('✅ 结构闸通过')
@@ -54,7 +73,8 @@ const code = (n: number, prefix = 'a') => Array.from({ length: n }, (_, i) => `e
 const wide = (ch: string, width: number) => `export const w = '${ch.repeat(width - 19)}'\n`
 
 describe('结构闸：喂违规样本，闸失败', () => {
-  it('对照：本仓现状通过，预算与实测一致', () => {
+  it('对照：本仓现状通过，预算与实测一致；预算文件在', () => {
+    expect(existsSync(join(repo, BUDGET))).toBe(true)
     expectPasses(run(repo))
   })
 
@@ -145,7 +165,8 @@ describe('结构闸：喂违规样本，闸失败', () => {
       ['文件变小了但还超标', { 'src/big.ts': code(420) }, { files: { 'src/big.ts': 450 } }, 'src/big.ts 现在 420 行代码，预算还写着 450；把预算改成 420'],
       ['超宽的行折掉了一行', { 'src/a.ts': wide('x', 170) }, { wideLines: { 'src/a.ts': 2 } }, '超过 160 列的行现在 1 行，预算还写着 2；把预算改成 1'],
       ['重复的规则已经收成一处', { 'src/a.ts': 'export const MIN_N_FOR_SHARE = 30\n' }, { rules: { 'share-threshold': 2 } }, '（share-threshold）现在 1 处，预算还写着 2；把这一条删掉'],
-      ['门面已经只剩逐名转出', { 'src/present.ts': "export { a0 } from './a'\n", 'src/a.ts': code(1) }, { facades: ['src/present.ts'] }, '门面文件 src/present.ts 已经只剩逐名转出或不在了'],
+      ['门面已经只剩逐名转出', { 'src/present.ts': "export { a0 } from './a'\n", 'src/a.ts': code(1) }, { facades: { 'src/present.ts': 1 } }, '门面文件 src/present.ts 已经只剩逐名转出或不在了'],
+      ['门面里别的语句少了一条', { 'src/present.ts': code(2), 'src/a.ts': code(1) }, { facades: { 'src/present.ts': 3 } }, '门面文件 src/present.ts 里别的语句现在 2 条，预算还写着 3；把预算改成 2'],
       ['预算里有没登记的规则', { 'src/a.ts': code(1) }, { rules: { 'no-such-rule': 2 } }, '没登记的规则 no-such-rule'],
     ])('%s，预算没跟着改：失败', (_name, files, budget, message) => {
       expectFails(check(files, budget), message, '清单只许变短')
@@ -160,7 +181,7 @@ describe('结构闸：喂违规样本，闸失败', () => {
       expect(run(root).status).toBe(1)
       expect(run(root, '--write')).toMatchObject({ status: 0, out: expect.stringContaining('收紧了 3 处') })
       const after = JSON.parse(readFileSync(join(root, BUDGET), 'utf8'))
-      expect(after).toMatchObject({ functions: { 'src/a.ts': { shorter: 85 } }, files: {}, wideLines: {}, facades: [], rules: {} })
+      expect(after).toMatchObject({ functions: { 'src/a.ts': { shorter: 85 } }, files: {}, wideLines: {}, facades: {}, rules: {} })
       expect(after.functions['src/a.ts']).toEqual({ shorter: 85 })
       expectPasses(run(root))
     })
@@ -179,12 +200,120 @@ describe('结构闸：喂违规样本，闸失败', () => {
       expectFails(run(root), '读不成 JSON')
     })
 
-    it('第一次量基线：没有预算文件时，写命令按实测新建一份，随后通过', () => {
+    it('第一次量基线：没有预算文件时，--init 按实测新建一份，随后通过；收紧命令不新建', () => {
       const root = sample({ 'src/a.ts': fn('legacy', 90) })
       expect(existsSync(join(root, BUDGET))).toBe(false)
-      expect(run(root, '--write').status).toBe(0)
+      expectFails(run(root, '--write'), '第一次量基线用 --init')
+      expect(existsSync(join(root, BUDGET))).toBe(false)
+      expect(run(root, '--init').status).toBe(0)
       expect(JSON.parse(readFileSync(join(root, BUDGET), 'utf8')).functions).toEqual({ 'src/a.ts': { legacy: 90 } })
       expectPasses(run(root))
+    })
+
+    // @spec SMV-READABILITY-009
+    it('预算已经在：--init 拒绝，预算文件一个字不变', () => {
+      const root = sample({ 'src/a.ts': fn('legacy', 91) }, { functions: { 'src/a.ts': { legacy: 90 } } })
+      const before = readFileSync(join(root, BUDGET), 'utf8')
+      expectFails(run(root, '--init'), '已经在了')
+      expect(readFileSync(join(root, BUDGET), 'utf8')).toBe(before)
+    })
+
+    // @spec SMV-READABILITY-003
+    it('重名的超长函数按先后编号，短的不占号：前面加一个短回调，预算的键不挪位', () => {
+      const body = Array.from({ length: 80 }, (_, i) => `    void ${i}`).join('\n')
+      const callbacks = `  ;[1].forEach(() => {\n${body}\n  })\n  ;[2].forEach(() => {\n${body}\n  })\n`
+      const budget = { functions: { 'src/a.ts': { outer: 166, 'outer > <匿名>': 82, 'outer > <匿名> #2': 82 } } }
+      expectPasses(check({ 'src/a.ts': `export function outer() {\n${callbacks}}\n` }, budget))
+      const shifted = check({ 'src/a.ts': `export function outer() {\n  ;[0].map(() => 1)\n${callbacks}}\n` }, budget)
+      expectFails(shifted, '函数 outer 有 167 行，比预算的 166 多了')
+      expect(shifted.out).not.toContain('<匿名>')
+    })
+  })
+
+  describe('预算不许比上一版宽', () => {
+    const legacy = () => commit(sample({ 'src/a.ts': fn('legacy', 90), 'src/w.ts': wide('x', 170).repeat(3) },
+      { functions: { 'src/a.ts': { legacy: 90 } }, wideLines: { 'src/w.ts': 3 } }))
+
+    // @spec SMV-READABILITY-009
+    it('对照：没改过、或只收紧过的预算通过，并说明与哪一版比过', () => {
+      const root = legacy()
+      const same = runAgainstHead(root)
+      expectPasses(same)
+      expect(same.out).toContain('预算与基线（HEAD）逐项比过，没有放宽')
+      put(root, 'src/a.ts', fn('legacy', 85))
+      putBudget(root, { functions: { 'src/a.ts': { legacy: 85 } }, wideLines: { 'src/w.ts': 3 } })
+      expectPasses(runAgainstHead(root))
+      // 没有上一版可比的样本目录照常查，并说明没比
+      expect(check({ 'src/a.ts': code(1) }).out).toContain('预算没有与基线比')
+    })
+
+    // @spec SMV-READABILITY-009
+    it('手改预算把数字调大（代码也跟着变长）⇒ 失败并点出比上一版大了多少', () => {
+      const root = legacy()
+      put(root, 'src/a.ts', fn('legacy', 95))
+      putBudget(root, { functions: { 'src/a.ts': { legacy: 95 } }, wideLines: { 'src/w.ts': 3 } })
+      expectFails(runAgainstHead(root), '预算里的函数 src/a.ts#legacy 记着 95 行，比基线（HEAD）的 src/a.ts#legacy（90 行）大', '预算不许放宽')
+    })
+
+    // @spec SMV-READABILITY-009
+    it.each<[string, Record<string, string>, Budget, string]>([
+      ['超长函数', { 'src/b.ts': fn('fresh', 302) }, { functions: { 'src/a.ts': { legacy: 90 }, 'src/b.ts': { fresh: 302 } } }, '预算里的函数 src/b.ts#fresh（302 行）在基线（HEAD）里没有'],
+      ['超长文件', { 'src/big.ts': code(401) }, { files: { 'src/big.ts': 401 } }, '预算里的文件 src/big.ts（401 行代码）在基线（HEAD）里没有'],
+      ['超宽的行', { 'src/w2.ts': wide('x', 170) }, { wideLines: { 'src/w.ts': 3, 'src/w2.ts': 1 } }, '预算里 src/w2.ts 的超宽行（1 行）在基线（HEAD）里没有'],
+      ['没拆的门面', { 'src/present.ts': code(2) }, { facades: { 'src/present.ts': 2 } }, '预算的 facades 里的 src/present.ts 在基线（HEAD）里没有'],
+      ['不止一处的规则', { 'src/r.ts': 'export const MIN_N_FOR_SHARE = 30\nexport const SMALL_CORPUS = 30\n' }, { rules: { 'share-threshold': 2 } }, '预算的 rules 里的 share-threshold 在基线（HEAD）里没有'],
+    ])('手改预算加一条新的%s ⇒ 失败', (_name, files, extra, message) => {
+      const root = legacy()
+      for (const [file, text] of Object.entries(files)) put(root, file, text)
+      putBudget(root, { functions: { 'src/a.ts': { legacy: 90 } }, wideLines: { 'src/w.ts': 3 }, ...extra })
+      expectFails(runAgainstHead(root), message)
+    })
+
+    // @spec SMV-READABILITY-009
+    it('删了预算重新量 ⇒ 查、收紧、新建三条命令都拒绝，预算没有被重建', () => {
+      const root = legacy()
+      put(root, 'src/a.ts', fn('legacy', 95))
+      rmSync(join(root, BUDGET))
+      for (const flags of [[], ['--write'], ['--init']]) {
+        expectFails(runAgainstHead(root, ...flags), 'git 里记着有')
+        expect(existsSync(join(root, BUDGET))).toBe(false)
+      }
+    })
+
+    // @spec SMV-READABILITY-009
+    it('搬家或改名的超长函数登记「新 → 旧」：不比旧的大就通过，大了或没登记就失败；达标后登记也要删', () => {
+      const root = legacy()
+      rmSync(join(root, 'src/a.ts'))
+      put(root, 'src/b.ts', fn('renamed', 90))
+      const budget = (n: number, moved?: Record<string, string>): Budget => ({ functions: { 'src/b.ts': { renamed: n } }, wideLines: { 'src/w.ts': 3 }, ...(moved ? { moved } : {}) })
+      putBudget(root, budget(90))
+      expectFails(runAgainstHead(root), '预算里的函数 src/b.ts#renamed（90 行）在基线（HEAD）里没有', 'moved 里登记')
+      putBudget(root, budget(90, { 'src/b.ts#renamed': 'src/a.ts#legacy' }))
+      expectPasses(runAgainstHead(root))
+      put(root, 'src/b.ts', fn('renamed', 91))
+      putBudget(root, budget(91, { 'src/b.ts#renamed': 'src/a.ts#legacy' }))
+      expectFails(runAgainstHead(root), '记着 91 行，比基线（HEAD）的 src/a.ts#legacy（90 行）大')
+      // 拆到上限以内：预算里那一条与搬家登记都要删，收紧命令一并删
+      put(root, 'src/b.ts', fn('renamed', 80))
+      putBudget(root, budget(90, { 'src/b.ts#renamed': 'src/a.ts#legacy' }))
+      expect(runAgainstHead(root).status).toBe(1)
+      expect(runAgainstHead(root, '--write').status).toBe(0)
+      expect(JSON.parse(readFileSync(join(root, BUDGET), 'utf8'))).not.toHaveProperty('moved')
+      putBudget(root, { wideLines: { 'src/w.ts': 3 }, moved: { 'src/b.ts#renamed': 'src/a.ts#legacy' } })
+      expectFails(runAgainstHead(root), 'moved 里登记了 src/b.ts#renamed，可预算里已经没有这一条')
+    })
+
+    // @spec SMV-READABILITY-009
+    it('一个文件拆成两个：超宽的行合起来不许比原来多', () => {
+      const root = legacy()
+      const moved = { 'src/w2.ts': 'src/w.ts' }
+      put(root, 'src/w.ts', wide('x', 170).repeat(2))
+      put(root, 'src/w2.ts', wide('x', 170))
+      putBudget(root, { functions: { 'src/a.ts': { legacy: 90 } }, wideLines: { 'src/w.ts': 2, 'src/w2.ts': 1 }, moved })
+      expectPasses(runAgainstHead(root))
+      put(root, 'src/w2.ts', wide('x', 170).repeat(2))
+      putBudget(root, { functions: { 'src/a.ts': { legacy: 90 } }, wideLines: { 'src/w.ts': 2, 'src/w2.ts': 2 }, moved })
+      expectFails(runAgainstHead(root), '超宽行合计 4 行，比基线（HEAD）的 src/w.ts（3 行）多')
     })
   })
 
@@ -244,8 +373,15 @@ describe('结构闸：喂违规样本，闸失败', () => {
 
     // @spec SMV-READABILITY-008
     it('还没拆的门面登记在预算里：通过；不是门面的文件里有声明不管', () => {
-      expectPasses(check({ ...leaf, 'src/present.ts': 'export const stillBig = 1\n' }, { facades: ['src/present.ts'] }))
+      expectPasses(check({ ...leaf, 'src/present.ts': 'export const stillBig = 1\n' }, { facades: { 'src/present.ts': 1 } }))
       expectPasses(check(leaf))
+    })
+
+    // @spec SMV-READABILITY-008
+    it('登记过的门面里再加一条声明：失败，哪怕文件还很小', () => {
+      const r = check({ ...leaf, 'src/present.ts': 'export const stillBig = 1\nexport const sneaky = 2\n' }, { facades: { 'src/present.ts': 1 } })
+      expectFails(r, '门面文件 src/present.ts 里只许有 export { … } from，现在有 2 条别的语句，比预算的 1 多了')
+      expectFails(check({ ...leaf, 'src/present.ts': 'export const stillBig = 1\n' }, { facades: ['src/present.ts'] as never }), 'facades 要写成')
     })
   })
 })

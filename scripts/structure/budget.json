@@ -1,5 +1,5 @@
 {
-  "说明": "结构闸的预算：今天超标的函数、文件、超宽行、还没拆的门面、不止一处的规则。只许变短变小，见 scripts/check-structure.mjs 顶上的说明。",
+  "说明": "结构闸的预算：今天超标的函数、文件、超宽行、还没拆的门面（还有几条别的语句）、不止一处的规则。只许变短变小；moved 登记搬家或改名的条目「新键 → 基线里的旧键」。见 scripts/check-structure.mjs 顶上的说明。",
   "functions": {
     "src/community.ts": {
       "decideSubject": 146,
@@ -50,12 +50,12 @@
     "src/settings.ts": 10,
     "src/synthesis.ts": 5
   },
-  "facades": [
-    "src/community.ts",
-    "src/messages.ts",
-    "src/onsite.ts",
-    "src/present.ts"
-  ],
+  "facades": {
+    "src/community.ts": 98,
+    "src/messages.ts": 21,
+    "src/onsite.ts": 46,
+    "src/present.ts": 124
+  },
   "rules": {
     "share-threshold": 2,
     "small-corpus-caveat": 2,

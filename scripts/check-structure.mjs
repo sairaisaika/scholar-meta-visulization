@@ -10,21 +10,34 @@
 // 超了失败；比预算小了也失败，要把预算改小或把那一条删掉——所以清单只会变短，数字只会变小（棘轮）。
 // 不在预算里的一律按上限算，新写的函数与文件没有豁免。
 //
+// 预算自己也有人看着：闸拿它与基线（缺省是 origin/main 上的那一份，环境变量 STRUCTURE_BASE 可以换一个提交）逐项比，
+// 任何一项比基线大、或基线里没有的条目，都失败——手改预算、删了预算重新量，都过不去。
+// 搬家或改名的超长项在预算的 moved 里登记「新键 → 基线里的旧键」（函数的键是「文件#函数名」，文件与超宽行的键是文件路径），
+// 新的一条不许比旧的大；几个文件从同一个旧文件分出来的，超宽行合起来不许比旧的多。
+// 没有可比的基线时（不是 git 仓、基线提交取不到、基线里还没有预算）这一步跳过，通过的那一行会说明。
+// 推送到主干之后 CI 里的 origin/main 就是刚推上去的提交，自己比自己；所以这一步要在推送之前的本机 `pnpm check` 里拦。
+//
+// 量法：函数按起止行（中间的注释与空行都算），文件按代码行（空行与纯注释行不算）——两样量法不同。
+// 重名的超长函数（多半是匿名回调）在预算里按先后编号（`<匿名> #2`）；只给超长的编号，短的不占号，
+// 所以在前面加一个短回调不会让编号挪位。超长的匿名函数最好先起个名字再进预算。
+//
 // 闸查不了的（靠评审）：
-//   · 搬家或改名的超长函数要在预算里换一条——新的一条不许比旧的大，闸分不出「搬来的」与「新写的」；
+//   · moved 里写的「从哪搬来」是不是真的——闸只核数字不变大；
 //   · 「同一规则」是按下面登记的写法（正则）认的，换一种写法抄第二份认不出来；
 //   · 行数达标不等于好读。
 //
-// 用法：node scripts/check-structure.mjs [仓根] [--write]
+// 用法：node scripts/check-structure.mjs [仓根] [--write | --init]
 //   不带参数查本仓。--write 按实测把预算改小（删掉已达标的、调小变短了的）；实测比预算大或要加新条目时拒绝写。
-//   预算文件不存在时 --write 按实测新建一份（只在第一次量基线时用）。
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+//   --init 在还没有预算文件的仓里按实测新建一份（只在第一次量基线时用）；预算已经在、或 git 里记着有过，就拒绝。
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 const args = process.argv.slice(2)
 const write = args.includes('--write')
+const init = args.includes('--init')
 const root = resolve(args.find(a => !a.startsWith('--')) ?? join(dirname(fileURLToPath(import.meta.url)), '..'))
 const BUDGET = 'scripts/structure/budget.json'
 
@@ -33,7 +46,7 @@ const MAX_FILE_LINES = 400
 const MAX_LINE_WIDTH = 160
 /** 不计入文件行数与行宽的文件 */
 const CONTRACT = new Set(['src/types.ts'])
-/** 门面文件：拆完之后只剩逐名转出。还没拆的记在预算的 facades 里。 */
+/** 门面文件：拆完之后只剩逐名转出。还没拆的记在预算的 facades 里（文件 → 还有几条别的语句，只许减）。 */
 const FACADES = ['src/community.ts', 'src/messages.ts', 'src/onsite.ts', 'src/present.ts']
 /**
  * 只许定义一处的规则。pattern 在去掉注释之后的源码上找；per: 'file' 数「有几个文件出现」，缺省数「出现几处」。
@@ -103,13 +116,14 @@ function measure(file) {
     for (const c of children) visit(c, inner)
   }
   visit(sf, [])
-  // 同一个文件里重名的（多半是匿名回调）按出现的先后编号，好让预算的键不撞
+  // 同一个文件里重名的超长函数（多半是匿名回调）按出现的先后编号，好让预算的键不撞；短的不占号
   const seen = new Map()
   const long = {}
   for (const f of functions) {
+    if (f.lines <= MAX_FUNCTION_LINES) continue
     const n = (seen.get(f.name) ?? 0) + 1
     seen.set(f.name, n)
-    if (f.lines > MAX_FUNCTION_LINES) long[n === 1 ? f.name : `${f.name} #${n}`] = f.lines
+    long[n === 1 ? f.name : `${f.name} #${n}`] = f.lines
   }
   const facadeViolations = sf.statements.filter(s =>
     !(ts.isExportDeclaration(s) && s.moduleSpecifier && s.exportClause && ts.isNamedExports(s.exportClause))).length
@@ -126,13 +140,13 @@ const files = sources()
 const measured = new Map(files.map(f => [f, measure(f)]))
 
 // ── 实测：与预算同一个形状 ─────────────────────────────────────────────
-const actual = { functions: {}, files: {}, wideLines: {}, facades: [], rules: {} }
+const actual = { functions: {}, files: {}, wideLines: {}, facades: {}, rules: {} }
 for (const [file, m] of measured) {
   if (Object.keys(m.long).length) actual.functions[file] = m.long
   if (!CONTRACT.has(file) && m.fileLines > MAX_FILE_LINES) actual.files[file] = m.fileLines
   if (!CONTRACT.has(file) && m.wide > 0) actual.wideLines[file] = m.wide
 }
-actual.facades = FACADES.filter(f => measured.has(f) && measured.get(f).facadeViolations > 0)
+for (const f of FACADES) if (measured.has(f) && measured.get(f).facadeViolations > 0) actual.facades[f] = measured.get(f).facadeViolations
 const ruleSites = new Map()
 for (const rule of RULES) {
   const sites = []
@@ -149,22 +163,53 @@ for (const rule of RULES) {
 
 // ── 预算 ─────────────────────────────────────────────────────────────
 const budgetPath = join(root, BUDGET)
-const NOTE = '结构闸的预算：今天超标的函数、文件、超宽行、还没拆的门面、不止一处的规则。只许变短变小，见 scripts/check-structure.mjs 顶上的说明。'
-const serialize = b => `${JSON.stringify({ 说明: NOTE, functions: b.functions, files: b.files, wideLines: b.wideLines, facades: b.facades, rules: b.rules }, null, 2)}\n`
-const empty = { functions: {}, files: {}, wideLines: {}, facades: [], rules: {} }
-let budget = empty
-if (existsSync(budgetPath)) {
-  try {
-    budget = { ...empty, ...JSON.parse(readFileSync(budgetPath, 'utf8')) }
-  } catch (e) {
-    console.log(`❌ ${BUDGET} 读不成 JSON：${e.message}`)
-    process.exit(1)
-  }
-} else if (write) {
+const NOTE = '结构闸的预算：今天超标的函数、文件、超宽行、还没拆的门面（还有几条别的语句）、不止一处的规则。只许变短变小；'
+  + 'moved 登记搬家或改名的条目「新键 → 基线里的旧键」。见 scripts/check-structure.mjs 顶上的说明。'
+const serialize = b => `${JSON.stringify({
+  说明: NOTE, functions: b.functions, files: b.files, wideLines: b.wideLines, facades: b.facades, rules: b.rules,
+  ...(Object.keys(b.moved ?? {}).length ? { moved: b.moved } : {}),
+}, null, 2)}\n`
+const empty = { functions: {}, files: {}, wideLines: {}, facades: {}, rules: {}, moved: {} }
+const stop = message => { console.log(`❌ ${message}`); process.exit(1) }
+const parseBudget = (text, where) => {
+  let parsed
+  try { parsed = JSON.parse(text) } catch (e) { stop(`${where} 读不成 JSON：${e.message}`) }
+  return { ...empty, ...parsed }
+}
+
+// git 里记着的：HEAD 里有没有预算、基线提交里的预算。root 不是 git 仓的顶层（样本目录、解开的包）时都当没有。
+const git = (...a) => spawnSync('git', ['-C', root, ...a], { encoding: 'utf8' })
+const isRepoTop = (() => {
+  const top = git('rev-parse', '--show-toplevel')
+  return top.status === 0 && realpathSync(top.stdout.trim()) === realpathSync(root)
+})()
+const BASE_REF = process.env.STRUCTURE_BASE || 'origin/main'
+const inHead = isRepoTop && git('cat-file', '-e', `HEAD:${BUDGET}`).status === 0
+/** 基线里的预算：{ budget } 或 { skipped: 为什么没得比 } */
+const base = (() => {
+  if (!isRepoTop) return { skipped: '不是 git 仓的顶层' }
+  if (git('rev-parse', '--verify', '--quiet', `${BASE_REF}^{commit}`).status !== 0) return { skipped: `取不到基线提交 ${BASE_REF}` }
+  const shown = git('show', `${BASE_REF}:${BUDGET}`)
+  if (shown.status !== 0) return { skipped: `基线 ${BASE_REF} 里还没有预算` }
+  return { budget: parseBudget(shown.stdout, `基线 ${BASE_REF} 里的 ${BUDGET}`) }
+})()
+
+if (init) {
+  if (existsSync(budgetPath)) stop(`${BUDGET} 已经在了，--init 只在第一次量基线时用；要收紧用 --write`)
+  if (inHead || base.budget) stop(`${BUDGET} 在 git 里记着有过（${inHead ? 'HEAD' : BASE_REF}），不许删了重新量；用 git 把它取回来`)
   mkdirSync(dirname(budgetPath), { recursive: true })
   writeFileSync(budgetPath, serialize(actual))
   console.log(`✅ 新建了 ${BUDGET}（按今天的实测）`)
   process.exit(0)
+}
+let budget = empty
+if (existsSync(budgetPath)) {
+  budget = parseBudget(readFileSync(budgetPath, 'utf8'), BUDGET)
+  if (Array.isArray(budget.facades)) stop(`${BUDGET} 的 facades 要写成「文件 → 还有几条别的语句」，不是一列文件名`)
+} else if (inHead || base.budget) {
+  stop(`${BUDGET} 不见了，而 git 里记着有（${inHead ? 'HEAD' : BASE_REF}）；预算不许删了重新量，用 git 把它取回来`)
+} else if (write) {
+  stop(`还没有 ${BUDGET}；第一次量基线用 --init，--write 只收紧已有的预算`)
 }
 
 // ── 逐条比 ───────────────────────────────────────────────────────────
@@ -187,11 +232,14 @@ for (const file of new Set([...Object.keys(budget.functions), ...Object.keys(act
 }
 compare(budget.files, actual.files, file => `${file} `, `${MAX_FILE_LINES} 行`, '行代码', '把它拆开')
 compare(budget.wideLines, actual.wideLines, file => `${file} 超过 ${MAX_LINE_WIDTH} 列的行`, '0 行', '行', '把长行折短')
-for (const file of actual.facades) {
-  if (!budget.facades.includes(file)) over.push(`门面文件 ${file} 里只许有 export { … } from，现在有 ${measured.get(file).facadeViolations} 条别的语句（声明、import 或 export *）`)
-}
-for (const file of budget.facades) {
-  if (!actual.facades.includes(file)) slack.push(`门面文件 ${file} 已经只剩逐名转出或不在了，预算的 facades 里还留着；把这一条删掉（${RATCHET}）`)
+for (const file of new Set([...Object.keys(budget.facades), ...Object.keys(actual.facades)])) {
+  const b = budget.facades[file]
+  const a = actual.facades[file]
+  const rule = `门面文件 ${file} 里只许有 export { … } from`
+  if (a !== undefined && b === undefined) over.push(`${rule}，现在有 ${a} 条别的语句（声明、import 或 export *）`)
+  else if (a !== undefined && a > b) over.push(`${rule}，现在有 ${a} 条别的语句，比预算的 ${b} 多了；新的声明写到别的文件里`)
+  else if (a !== undefined && a < b) slack.push(`门面文件 ${file} 里别的语句现在 ${a} 条，预算还写着 ${b}；把预算改成 ${a}（${RATCHET}）`)
+  else if (a === undefined) slack.push(`门面文件 ${file} 已经只剩逐名转出或不在了，预算的 facades 里还留着；把这一条删掉（${RATCHET}）`)
 }
 for (const rule of RULES) {
   const sites = ruleSites.get(rule.id)
@@ -204,13 +252,70 @@ for (const id of Object.keys(budget.rules)) {
   if (!RULES.some(r => r.id === id)) slack.push(`预算的 rules 里有没登记的规则 ${id}；把这一条删掉（${RATCHET}）`)
 }
 
+// ── 预算与基线比：不许比上一版宽 ─────────────────────────────────────
+/** 预算里搬家登记还用得着的那些：键得是预算里现有的条目 */
+const liveKeys = b => new Set([
+  ...Object.entries(b.functions).flatMap(([file, fns]) => Object.keys(fns).map(name => `${file}#${name}`)),
+  ...Object.keys(b.files), ...Object.keys(b.wideLines),
+])
+for (const key of Object.keys(budget.moved)) {
+  if (!liveKeys(budget).has(key)) slack.push(`预算的 moved 里登记了 ${key}，可预算里已经没有这一条；把这一条登记删掉（${RATCHET}）`)
+}
+if (base.budget) {
+  const old = base.budget
+  const than = `基线（${BASE_REF}）`
+  const HOW = '搬来或改名的，在预算的 moved 里登记「新键 → 基线里的旧键」；新写的不收'
+  /** 在基线的一张表里找这一条：先按原键找，再按 moved 登记的旧键找。回 [旧键, 旧值]，找不到回 null */
+  const origin = (table, key) => {
+    if (table[key] !== undefined) return [key, table[key]]
+    const from = budget.moved[key]
+    return from !== undefined && table[from] !== undefined ? [from, table[from]] : null
+  }
+  const oldFunctions = Object.fromEntries(Object.entries(old.functions).flatMap(([file, fns]) => Object.entries(fns).map(([name, n]) => [`${file}#${name}`, n])))
+  for (const [file, fns] of Object.entries(budget.functions)) for (const [name, n] of Object.entries(fns)) {
+    const was = origin(oldFunctions, `${file}#${name}`)
+    if (!was) over.push(`预算里的函数 ${file}#${name}（${n} 行）在${than}里没有；${HOW}`)
+    else if (n > was[1]) over.push(`预算里的函数 ${file}#${name} 记着 ${n} 行，比${than}的 ${was[0]}（${was[1]} 行）大；预算不许放宽`)
+  }
+  for (const [file, n] of Object.entries(budget.files)) {
+    const was = origin(old.files, file)
+    if (!was) over.push(`预算里的文件 ${file}（${n} 行代码）在${than}里没有；${HOW}`)
+    else if (n > was[1]) over.push(`预算里的文件 ${file} 记着 ${n} 行代码，比${than}的 ${was[0]}（${was[1]} 行）大；预算不许放宽`)
+  }
+  // 超宽行按「来自同一个旧文件」的合起来比：一个文件拆成几个，各自的超宽行加起来不许比原来多
+  const wideByOrigin = new Map()
+  for (const [file, n] of Object.entries(budget.wideLines)) {
+    const was = origin(old.wideLines, file)
+    if (!was) { over.push(`预算里 ${file} 的超宽行（${n} 行）在${than}里没有；${HOW}`); continue }
+    const group = wideByOrigin.get(was[0]) ?? { limit: was[1], total: 0, files: [] }
+    group.total += n
+    group.files.push(file)
+    wideByOrigin.set(was[0], group)
+  }
+  for (const [from, g] of wideByOrigin) {
+    if (g.total > g.limit) over.push(`预算里 ${g.files.join('、')} 的超宽行合计 ${g.total} 行，比${than}的 ${from}（${g.limit} 行）多；预算不许放宽`)
+  }
+  for (const [file, n] of Object.entries(budget.facades)) {
+    // 基线还是旧写法（一列文件名）时只核在不在
+    const was = Array.isArray(old.facades) ? (old.facades.includes(file) ? Infinity : undefined) : old.facades[file]
+    if (was === undefined) over.push(`预算的 facades 里的 ${file} 在${than}里没有；预算不收新条目`)
+    else if (n > was) over.push(`预算的 facades 里 ${file} 记着 ${n} 条，比${than}的 ${was} 条多；预算不许放宽`)
+  }
+  for (const [id, n] of Object.entries(budget.rules)) {
+    const was = old.rules[id]
+    if (was === undefined) over.push(`预算的 rules 里的 ${id} 在${than}里没有；预算不收新条目`)
+    else if (n > was) over.push(`预算的 rules 里 ${id} 记着 ${n} 处，比${than}的 ${was} 处多；预算不许放宽`)
+  }
+}
+
 if (write) {
   if (over.length) {
     for (const line of over) console.log(`❌ ${line}`)
     console.log(`❌ 实测比预算大，--write 不放宽预算；先改代码`)
     process.exit(1)
   }
-  if (slack.length) writeFileSync(budgetPath, serialize(actual))
+  const live = liveKeys(actual)
+  if (slack.length) writeFileSync(budgetPath, serialize({ ...actual, moved: Object.fromEntries(Object.entries(budget.moved).filter(([key]) => live.has(key))) }))
   console.log(slack.length ? `✅ ${BUDGET} 收紧了 ${slack.length} 处` : `✅ ${BUDGET} 已经与实测一致`)
   process.exit(0)
 }
@@ -224,4 +329,5 @@ const count = o => Object.values(o).length
 const functionCount = Object.values(actual.functions).reduce((n, f) => n + count(f), 0)
 const wideCount = Object.values(actual.wideLines).reduce((n, w) => n + w, 0)
 console.log(`✅ 结构闸通过（${files.length} 个文件）。预算里还欠着：超长函数 ${functionCount} 个、超长文件 ${count(actual.files)} 个、` +
-  `超宽行 ${wideCount} 行（${count(actual.wideLines)} 个文件）、没拆的门面 ${actual.facades.length} 个、不止一处的规则 ${count(actual.rules)} 条`)
+  `超宽行 ${wideCount} 行（${count(actual.wideLines)} 个文件）、没拆的门面 ${count(actual.facades)} 个、不止一处的规则 ${count(actual.rules)} 条`)
+console.log(base.budget ? `   预算与基线（${BASE_REF}）逐项比过，没有放宽` : `   预算没有与基线比（${base.skipped}）`)

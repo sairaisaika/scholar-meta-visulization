@@ -89,26 +89,30 @@
   这些检查只看文件在不在、链没链上、登没登记，不看内容对不对，也不查锚点与外部链接。发版时改了 `package.json` 的版本，状态页里的包版本要一起改，再跑 `pnpm wiki` 重建路由索引，否则检查会失败（CONTRIBUTING 第七节的发版步骤已补上这一步）。
 - 路由清单加了一条 `repo-hygiene`（指向仓库地图与上面的测试）。
 - 新增内部检查（`spec/readability.feature` 的 `SMV-READABILITY-001`、`SMV-READABILITY-002`），为之后整理 `src/` 先钉住现状，不改导出、不改行为：
-  `test/type-surface.test.ts` 把五个入口导出的每个名字钉进快照，运行时的值与只在类型里有的名字都算（共 534 个；原有的公开接口快照只看得见运行时的值），一行印名字、种类与一层文字——函数的参数名、接口与对象类型的成员名；参数与成员的类型、返回类型不印。
+  `test/type-surface.test.ts` 把五个入口导出的每个名字钉进快照，运行时的值与只在类型里有的名字都算（共 534 个；原有的公开接口快照只看得见运行时的值），一行印名字与它展开一层之后的样子，按结构印：能调用的值印完整签名（参数名、参数类型、返回类型），别的值印类型（常量表印出每个字面量），类型印展开后的内容（对象类型印「成员: 类型」，联合印成员；`interface` 与 `type` 一样看待）。所以参数或成员的类型变了、联合多了少了成员、常量表丢了 `as const` 都会红；`interface` 与等价的对象类型别名互换、`function` 与等价的箭头函数互换、联合成员换次序、声明换文件不红。认不出的等价改写有两种（照样红）：成员的类型从有名字的类型换成逐字相同的匿名写法；可选成员写不写 `| undefined`。
   `test/messages-order.test.ts` 把中英两本词典的键、键序与每一句话钉进快照（共 1220 句）。
   这两份快照变了，等于公开接口或文字变了，与另外两份快照一样要在这里写明。
   新脚本 `scripts/compare-surface.mjs` 比两个提交（或一个提交与工作区）的类型面与词典，搬文件时手动跑，不进 `pnpm check`；路由清单加了一条 `surface-pin`。
+  另一份手动脚本 `scripts/compare-test-names.mjs` 比用例全名：先 `--write <文件>` 录一份基线，之后拿基线比，基线里有的用例少一条就失败（按名字比，不含文件路径）。
 - 两道边界闸改成跟着源码长（`SMV-HYGIENE-014` – `SMV-HYGIENE-017`），不改 `src/`、不改原有报错文字：
   `scripts/check-boundary.sh` 查 `fetch` 时查整个 `src/`（原先只看顶层一层），允许名单仍只有 `src/openalex.ts` 与 `src/client.ts`，子目录里同名的文件不算；
   `scripts/check-entry-graph.mjs` 的服务端模块改成按文件名认（`service`、`openalex`、`http` 三个入口，加名字以 `service-`、`openalex-`、`http-` 开头的文件，放在哪一层都算），原先是写死的五个文件，认出来的还是那五个；
   另加两样检查：`src/` 里不许有运行时循环引用（只引类型的不算），子目录里不放 `index.ts`。现在的 `src/` 两样都没有。
+  这道闸认引用改成从语法树里取，不再用正则：动态 `import()`、`require()`、花括号里的注释带引号的写法都认得出；`import type`、`export type … from`、花括号里每个名字都带 `type` 的不算运行时引用，挨着别的语句也不会认错。`import { A } from` 而 `A` 其实只当类型用的，仍按运行时算（偏严）。
   把 `src/` 原样拷走、并自己跑这两道闸的接入方：新文件起名以这三个前缀开头就会被当成服务端模块，浏览器入口引到它闸会失败。
-- 新增结构闸 `scripts/check-structure.mjs`（`SMV-READABILITY-003` – `SMV-READABILITY-008`），接进 `pnpm check`（单跑 `pnpm check:structure`），不改 `src/`：
+- 新增结构闸 `scripts/check-structure.mjs`（`SMV-READABILITY-003` – `SMV-READABILITY-009`），接进 `pnpm check`（单跑 `pnpm check:structure`），不改 `src/`：
   `src/` 里的函数不超过 80 行、文件的代码行（空行与纯注释行不算）不超过 400 行、没有超过 160 列的行（按字符数，一个汉字算一列）；契约文件 `src/types.ts` 不计入后两样。
   今天超标的记在预算 `scripts/structure/budget.json` 里：超长函数 9 个、超长文件 7 个、超宽行 159 行（14 个文件）。预算必须与实测完全一致——超了失败，拆短之后不把预算改小也失败，所以清单只会变短；`--write` 只收紧、不放宽。
   另查两样：登记过的六条规则（比例的最小分母、「记录太少」由谁判、两条表态谁更晚、表态的人怎么拼成键、读口路径的字面量、外部节点编号的格式）各只许定义一处，今天都不止一处，处数记在预算里只许减；
-  定为门面的四个文件（`present`、`messages`、`community`、`onsite`）拆完后只许有 `export { … } from`，今天都还没拆，登记在预算里。
-  闸按登记的写法认「同一规则」，换一种写法抄第二份认不出来；搬家或改名的超长函数要在预算里换一条，新旧谁长闸分不出，靠评审。路由清单加了一条 `structure-gate`。
+  定为门面的四个文件（`present`、`messages`、`community`、`onsite`）拆完后只许有 `export { … } from`，今天都还没拆；预算里记着每个文件还有几条别的语句，只许减。
+  预算自己也不许放宽：闸拿它与基线（缺省是 `origin/main` 上的那一份，环境变量 `STRUCTURE_BASE` 可以换一个提交）逐项比，哪一项变大、多出基线里没有的条目、或把预算删了重新量，都失败；新建预算要带 `--init`，仓里已经有过预算就拒绝。搬家或改名的超长项在预算的 `moved` 里登记「新键 → 基线里的旧键」，新的不许比旧的大。没有基线可比时（不是 git 仓、取不到那个提交、基线里还没有预算）这一步跳过并在输出里说明；推上主干之后 CI 里的 `origin/main` 就是刚推的提交，所以这一步靠推送前的本机 `pnpm check` 拦。
+  闸按登记的写法认「同一规则」，换一种写法抄第二份认不出来；`moved` 里写的「从哪搬来」是不是真的，闸只核数字不变大，靠评审。路由清单加了一条 `structure-gate`。
   把 `src/` 原样拷走的接入方不受影响（闸不在安装包里）；在本仓提交代码的人：新写的函数、文件与行没有豁免。
 - 只加测试，不改 `src/`、不加场景：给之后要拆的几段长函数补了特征测试（138 例，钉的是现在的行为，其中 9 处看着不像本意的也照样钉住，注以「现状：」开头）——
   入库验形问题清单的先后（`test/onsite-intake-order.test.ts`）、社区裁决里一个 subject 怎么判（`test/community-decide.test.ts`）、读社区导出时对不成形输入的处理（`test/community-read.test.ts`）、
   分片增量刷新各段的先后与服务缓存的键、时长、先后（加在 `test/community-shards.test.ts`、`test/service.test.ts` 里），以及 `src/effects.ts`、`src/url.ts`、`src/orthography.ts`、`src/community-records.ts`、`bindingBadge` 的直接测试。
   标签账本（`src/ledger.ts`）的 36 个用例从 `test/tagging.test.ts`、`test/community.test.ts` 整块搬到新文件 `test/ledger.test.ts`，块内没有改；追溯表里这些场景的「文件」一栏跟着变了，路由清单里账本那几条的测试命令改指新文件。
+  评审做行为变异后漏掉的两处各补一例（策略不写独立性门槛时仍只收编辑层；标签原文超过 200 个字符时归一后再短也不收）；`test/openalex.test.ts` 里一个用例的名字原先带当次运行的时刻，改成写死的标签，用例全名每次运行都相同。
 
 ## 0.6.15（2026-12-23）
 
