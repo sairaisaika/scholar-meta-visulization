@@ -930,6 +930,25 @@ describe('特征：refreshCommunityShards 各段的先后与没走到的分支',
     expect(await ids(w.store)).toEqual([1, 2, 3, 4, 5].map(id))
   })
 
+  it('上次写到一半的键这次没删掉，又有新的一片要写：那个键一直留在 pending 里，先后两次写索引都带着它', async () => {
+    const s = site(v1())
+    const w = watched()
+    await refresh(s, w.store)
+    const ghost = 'works/09.jsonl@dead'
+    await w.inner.writeIndex({ ...(await w.inner.readIndex())!, pending: [ghost] })
+    s.publish({ ...v1(), [B]: [mk(3, ['Insomnia', 'Diet'])] })
+    const seen: string[][] = []
+    const writeIndex = w.store.writeIndex.bind(w.store)
+    w.store.writeIndex = async (index) => { seen.push([...index.pending]); return writeIndex(index) }
+    w.failWhen = (op) => op === 'deleteShard'
+    w.calls.length = 0
+    expect(await refresh(s, w.store, LATER)).toMatchObject({ status: 'updated', cleaned: 0, cleanup_failed: 1, shards: { downloaded: 1, reused: 2, removed: 0 } })
+    // 三次写索引：清理之后写回（还留着没删掉的）、动手写分片之前（再加上要写的新键）、最后换索引（新键生效了，从 pending 里出去）
+    expect(seen).toEqual([[ghost], [ghost, s.key(B)], [ghost]])
+    expect(w.writes()).toEqual([`deleteShard ${ghost}`, 'writeIndex', 'writeIndex', `writeShard ${s.key(B)}`, 'writeIndex'])
+    expect((await w.inner.readIndex())!.pending).toEqual([ghost])
+  })
+
   it('不传时钟：用当前时间', async () => {
     const s = site(v1())
     const w = watched()

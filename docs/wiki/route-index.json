@@ -1781,7 +1781,7 @@
           "role": "implementation",
           "reason": "「每人只算最新一条」的定义处：两条谁更晚、同一时刻怎么分先后；裁决前先经它收成每人一条",
           "line": 13,
-          "sha256": "e76648c6ea409cfff859a88c30aa0d3ac4d447ff4a8d87228cd04cbf6c1e0920"
+          "sha256": "0ed9fbbec1ee65833cd89a409c55a89729b6961d8eff77b16329a234b41226bb"
         },
         {
           "id": "actor-key",
@@ -1790,7 +1790,7 @@
           "role": "implementation",
           "reason": "「同一个人怎么认」的定义处：身份种类与编号拼成的键",
           "line": 7,
-          "sha256": "e76648c6ea409cfff859a88c30aa0d3ac4d447ff4a8d87228cd04cbf6c1e0920"
+          "sha256": "0ed9fbbec1ee65833cd89a409c55a89729b6961d8eff77b16329a234b41226bb"
         }
       ]
     },
@@ -3562,7 +3562,12 @@
         "previewFrameChange",
         "阶梯差距",
         "frame 预览",
-        "community.ts"
+        "community.ts",
+        "community-decide.ts",
+        "community-export.ts",
+        "community-ports.ts",
+        "裁决的六段",
+        "导出读取表"
       ],
       "sources": [
         {
@@ -3588,21 +3593,21 @@
         },
         {
           "id": "resolve",
-          "path": "src/community.ts",
+          "path": "src/community-decide.ts",
           "needle": "export function resolveAnnotations",
           "role": "implementation",
           "reason": "全部断言种类的裁决（标签 / 分面单选 / 结果行整行原子）"
         },
         {
           "id": "read",
-          "path": "src/community.ts",
+          "path": "src/community-export.ts",
           "needle": "export function readCommunityExport",
           "role": "implementation",
           "reason": "导出验形：契约主次版本、摘要置空、坏条目逐条报"
         },
         {
           "id": "ports",
-          "path": "src/community.ts",
+          "path": "src/community-ports.ts",
           "needle": "export function createCommunityPorts",
           "role": "implementation",
           "reason": "把导出装成文章 / 账本 / 绑定端口与结果行、记录"
@@ -3644,11 +3649,13 @@
         "test/ledger.test.ts",
         "test/community-decide.test.ts",
         "test/community-read.test.ts",
-        "test/community-records.test.ts"
+        "test/community-records.test.ts",
+        "test/community-structure.test.ts",
+        "test/community-ports.test.ts"
       ],
       "checks": [
         {
-          "command": "pnpm exec jest --runInBand test/community.test.ts test/ledger.test.ts test/community-decide.test.ts test/community-read.test.ts test/community-records.test.ts test/community-service.test.ts test/regression.test.ts test/workref.test.ts",
+          "command": "pnpm exec jest --runInBand test/community.test.ts test/ledger.test.ts test/community-decide.test.ts test/community-read.test.ts test/community-records.test.ts test/community-structure.test.ts test/community-ports.test.ts test/community-service.test.ts test/regression.test.ts test/workref.test.ts",
           "scope": "离线：比例裁决与独立参考值对表、断言裁决、导出读回、端口、服务并入；不含真实平台 Action 与页面"
         }
       ],
@@ -3775,30 +3782,30 @@
         },
         {
           "id": "resolve",
-          "path": "src/community.ts",
+          "path": "src/community-decide.ts",
           "needle": "export function resolveAnnotations",
           "role": "implementation",
           "reason": "全部断言种类的裁决（标签 / 分面单选 / 结果行整行原子）",
-          "line": 115,
-          "sha256": "7f34a4c6cd3418420e65a51afc8416450dafa4202de4f6203d54a194bddd7d83"
+          "line": 88,
+          "sha256": "441b5ee3657418809f63da43a7342dc29c6f79b01971da1056b7bc45399101ad"
         },
         {
           "id": "read",
-          "path": "src/community.ts",
+          "path": "src/community-export.ts",
           "needle": "export function readCommunityExport",
           "role": "implementation",
           "reason": "导出验形：契约主次版本、摘要置空、坏条目逐条报",
-          "line": 507,
-          "sha256": "7f34a4c6cd3418420e65a51afc8416450dafa4202de4f6203d54a194bddd7d83"
+          "line": 309,
+          "sha256": "a9155e53d6a46b3e6ffb09930a2b90be69cf616223bb2f7802e9131b99d4e81b"
         },
         {
           "id": "ports",
-          "path": "src/community.ts",
+          "path": "src/community-ports.ts",
           "needle": "export function createCommunityPorts",
           "role": "implementation",
           "reason": "把导出装成文章 / 账本 / 绑定端口与结果行、记录",
-          "line": 638,
-          "sha256": "7f34a4c6cd3418420e65a51afc8416450dafa4202de4f6203d54a194bddd7d83"
+          "line": 194,
+          "sha256": "0caa6ab8d40ff33dcf7f1f2f5d537e226f3601b95a9bee76cc58a18b50474c5c"
         },
         {
           "id": "service",
@@ -3825,7 +3832,7 @@
           "role": "implementation",
           "reason": "「每人只算最新一条」与「同一个人怎么认」的定义处；社区裁决与账本裁决调的是同一份",
           "line": 13,
-          "sha256": "e76648c6ea409cfff859a88c30aa0d3ac4d447ff4a8d87228cd04cbf6c1e0920"
+          "sha256": "0ed9fbbec1ee65833cd89a409c55a89729b6961d8eff77b16329a234b41226bb"
         }
       ]
     },
@@ -3861,7 +3868,7 @@
         },
         {
           "id": "export-reader",
-          "path": "src/community.ts",
+          "path": "src/community-export.ts",
           "needle": "export function readCommunityExport",
           "role": "contract",
           "reason": "导出读回自检与宿主读取共用的验形"
@@ -3998,12 +4005,12 @@
         },
         {
           "id": "export-reader",
-          "path": "src/community.ts",
+          "path": "src/community-export.ts",
           "needle": "export function readCommunityExport",
           "role": "contract",
           "reason": "导出读回自检与宿主读取共用的验形",
-          "line": 507,
-          "sha256": "7f34a4c6cd3418420e65a51afc8416450dafa4202de4f6203d54a194bddd7d83"
+          "line": 309,
+          "sha256": "a9155e53d6a46b3e6ffb09930a2b90be69cf616223bb2f7802e9131b99d4e81b"
         }
       ]
     },
@@ -4217,17 +4224,17 @@
         },
         {
           "id": "snapshot-refresh",
-          "path": "src/community.ts",
+          "path": "src/community-refresh.ts",
           "needle": "export async function refreshCommunityExport",
           "role": "contract",
           "reason": "现有整份快照的刷新；分片存储是它的增量版本，旧接口保留"
         },
         {
           "id": "shard-refresh",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export async function refreshCommunityShards",
           "role": "contract",
-          "reason": "分片存储的增量刷新：按内容寻址、先记 pending 再写分片、最后换索引；读取与合并在同一文件"
+          "reason": "分片存储的增量刷新：按内容寻址、先记 pending 再写分片、最后换索引；读取、体检与分片版的合并在同一文件"
         }
       ],
       "docs": [
@@ -4376,21 +4383,21 @@
         },
         {
           "id": "snapshot-refresh",
-          "path": "src/community.ts",
+          "path": "src/community-refresh.ts",
           "needle": "export async function refreshCommunityExport",
           "role": "contract",
           "reason": "现有整份快照的刷新；分片存储是它的增量版本，旧接口保留",
-          "line": 807,
-          "sha256": "7f34a4c6cd3418420e65a51afc8416450dafa4202de4f6203d54a194bddd7d83"
+          "line": 72,
+          "sha256": "21bbb8f432acfb4a88e634d7e8bad5aa67aa0968ce887e10c78a13b09cae3403"
         },
         {
           "id": "shard-refresh",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export async function refreshCommunityShards",
           "role": "contract",
-          "reason": "分片存储的增量刷新：按内容寻址、先记 pending 再写分片、最后换索引；读取与合并在同一文件",
-          "line": 1093,
-          "sha256": "7f34a4c6cd3418420e65a51afc8416450dafa4202de4f6203d54a194bddd7d83"
+          "reason": "分片存储的增量刷新：按内容寻址、先记 pending 再写分片、最后换索引；读取、体检与分片版的合并在同一文件",
+          "line": 140,
+          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
         }
       ]
     },
@@ -4416,21 +4423,21 @@
       "sources": [
         {
           "id": "port",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export interface CommunityShardStore",
           "role": "declaration",
           "reason": "宿主实现的存储端口：读 / 写索引，读 / 写 / 删一个分片"
         },
         {
           "id": "index",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export interface CommunityShardIndex",
           "role": "declaration",
           "reason": "索引：生效的分片清单、附带文件、两张待清理的键清单"
         },
         {
           "id": "refresh",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export async function refreshCommunityShards",
           "role": "implementation",
           "reason": "增量刷新：按内容寻址、先记 pending 再写分片、最后换索引",
@@ -4438,7 +4445,7 @@
         },
         {
           "id": "read",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export async function readCommunityShards",
           "role": "implementation",
           "reason": "按标签键只读相关分片，跨片去重，读不到如实报",
@@ -4446,14 +4453,14 @@
         },
         {
           "id": "merge",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export async function mergeCommunityRecordsFromShards",
           "role": "consumer",
           "reason": "与整份快照的合并共用同一段代码；读不成返回原因，不抛"
         },
         {
           "id": "memory",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export function createMemoryShardStore",
           "role": "implementation",
           "reason": "端口的内存参考实现（测试与示例）",
@@ -4569,60 +4576,60 @@
       "locations": [
         {
           "id": "port",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export interface CommunityShardStore",
           "role": "declaration",
           "reason": "宿主实现的存储端口：读 / 写索引，读 / 写 / 删一个分片",
-          "line": 1019,
-          "sha256": "7f34a4c6cd3418420e65a51afc8416450dafa4202de4f6203d54a194bddd7d83"
+          "line": 66,
+          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
         },
         {
           "id": "index",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export interface CommunityShardIndex",
           "role": "declaration",
           "reason": "索引：生效的分片清单、附带文件、两张待清理的键清单",
-          "line": 993,
-          "sha256": "7f34a4c6cd3418420e65a51afc8416450dafa4202de4f6203d54a194bddd7d83"
+          "line": 40,
+          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
         },
         {
           "id": "refresh",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export async function refreshCommunityShards",
           "role": "implementation",
           "reason": "增量刷新：按内容寻址、先记 pending 再写分片、最后换索引",
           "visibility": "public",
-          "line": 1093,
-          "sha256": "7f34a4c6cd3418420e65a51afc8416450dafa4202de4f6203d54a194bddd7d83"
+          "line": 140,
+          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
         },
         {
           "id": "read",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export async function readCommunityShards",
           "role": "implementation",
           "reason": "按标签键只读相关分片，跨片去重，读不到如实报",
           "visibility": "public",
-          "line": 1255,
-          "sha256": "7f34a4c6cd3418420e65a51afc8416450dafa4202de4f6203d54a194bddd7d83"
+          "line": 368,
+          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
         },
         {
           "id": "merge",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export async function mergeCommunityRecordsFromShards",
           "role": "consumer",
           "reason": "与整份快照的合并共用同一段代码；读不成返回原因，不抛",
-          "line": 1373,
-          "sha256": "7f34a4c6cd3418420e65a51afc8416450dafa4202de4f6203d54a194bddd7d83"
+          "line": 486,
+          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
         },
         {
           "id": "memory",
-          "path": "src/community.ts",
+          "path": "src/community-shards.ts",
           "needle": "export function createMemoryShardStore",
           "role": "implementation",
           "reason": "端口的内存参考实现（测试与示例）",
           "visibility": "public",
-          "line": 1395,
-          "sha256": "7f34a4c6cd3418420e65a51afc8416450dafa4202de4f6203d54a194bddd7d83"
+          "line": 510,
+          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
         }
       ]
     },
@@ -6112,7 +6119,7 @@
           "role": "declaration",
           "reason": "今天超标的欠账；拆短之后回来删或改小",
           "line": 3,
-          "sha256": "4502f5fb382f2f77ff8d37bcc8e772f5604ce03ef693ae96c6b84d69c5d6fa18"
+          "sha256": "2adce7f1446bc74e201204794934596da7b29d07c339671847ef666856f8aaec"
         },
         {
           "id": "gate-test",
@@ -6139,7 +6146,7 @@
           "role": "implementation",
           "reason": "「每人只算最新一条」唯一一份：人怎么拼成键、两条谁更晚；账本与社区裁决都调它",
           "line": 13,
-          "sha256": "e76648c6ea409cfff859a88c30aa0d3ac4d447ff4a8d87228cd04cbf6c1e0920"
+          "sha256": "0ed9fbbec1ee65833cd89a409c55a89729b6961d8eff77b16329a234b41226bb"
         },
         {
           "id": "rule-effect-traits",

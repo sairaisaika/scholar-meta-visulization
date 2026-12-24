@@ -118,7 +118,7 @@ stateDiagram-v2
   accepted --> removed: 编辑 / 维护者说「没有」
 ```
 
-**图表来源**：`src/stats.ts::wilsonInterval / normalQuantile`（区间）、`src/ledger.ts::resolveWorkTags`（层级规则）；比例规则与状态词表在 0.6.0 加入 `src/ledger.ts::assessQuorum` 与 `src/community.ts::resolveAnnotations`。
+**图表来源**：`src/stats.ts::wilsonInterval / normalQuantile`（区间）、`src/ledger.ts::resolveWorkTags`（层级规则）；比例规则与状态词表在 0.6.0 加入 `src/ledger.ts::assessQuorum` 与 `src/community-decide.ts::resolveAnnotations`（经 `src/community.ts` 转出）。
 
 ## 入库、导出与工作流
 

@@ -1,11 +1,6 @@
 {
   "说明": "结构闸的预算：今天超标的函数、文件、超宽行、还没拆的门面（还有几条别的语句）、不止一处的规则。只许变短变小；moved 登记搬家或改名的条目「新键 → 基线里的旧键」。见 scripts/check-structure.mjs 顶上的说明。",
   "functions": {
-    "src/community.ts": {
-      "decideSubject": 144,
-      "createCommunityPorts": 92,
-      "refreshShardsOnce": 136
-    },
     "src/frames.ts": {
       "alignSeed": 102
     },
@@ -17,7 +12,6 @@
     }
   },
   "files": {
-    "src/community.ts": 1123,
     "src/frames.ts": 431,
     "src/onsite.ts": 597,
     "src/present.ts": 1276
@@ -25,7 +19,6 @@
   "wideLines": {
     "src/client.ts": 1,
     "src/community-records.ts": 1,
-    "src/community.ts": 21,
     "src/dimensions.ts": 8,
     "src/frames.ts": 17,
     "src/ladder.ts": 1,
@@ -47,7 +40,6 @@
     "src/synthesis.ts": 3
   },
   "facades": {
-    "src/community.ts": 97,
     "src/onsite.ts": 45,
     "src/present.ts": 124
   },

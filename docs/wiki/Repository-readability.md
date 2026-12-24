@@ -65,7 +65,7 @@
 | 引擎 | `src/present.ts 与 src/present/{context,series,view,appraisal,binding,map,works,citation,tag-graph,settings,ledger,community,quality,frames}.ts` | present.ts 只逐名转出 74 个名字；每个文件一类界面，视图类型与视图函数放一起；context 是共用底座。 |
 | 引擎 | `src/service-{api,config,cache,context,records,external,read,bindings}.ts` | 服务门面的平铺拆分：对外类型与常量、配置合成、缓存与并发合并、上下文（类型、建法、各方法共用的兜底）、站内记录装配、向外部源取数、读者用的方法、编辑与作者用的方法。按前缀自动算服务端模块。 |
 | 引擎 | `src/routes.ts、src/http-routes.ts` | routes 是中性路由表（不引任何别的文件），http 与 client 各以原来的公开名字转出；http-routes 是以路由名为键的分发表（开关、验参数、调服务），按前缀自动算服务端模块。 |
-| 引擎 | `src/community.ts 与 src/community-{decide,export,ports,refresh,shards}.ts、src/community-records.ts` | community.ts 只逐名转出；五个文件分别是裁决规则、导出读取与按字段的读取表、宿主端口、整包拉取与合并、分片存储。 |
+| 引擎 | `src/community.ts 与 src/community-{decide,export,ports,refresh,shards}.ts、src/community-shared.ts、src/community-records.ts` | community.ts 只逐名转出；五个文件分别是裁决规则、导出读取与按字段的读取表、宿主端口、整包拉取与合并、分片存储；shared 是这几个文件共用的四个小件（不回头引它们）。 |
 | 引擎 | `src/onsite.ts 与 src/onsite-{article,intake,counts}.ts` | onsite.ts 只逐名转出；输入形状、验形与审阅门（有序检查表）、计数与共现图与记录边。 |
 | 引擎 | `src/openalex-{types,meta,taxonomy,candidates,works,group-by,counts,client,source}.ts` | 外部源的共用类型与小工具、各组业务查询（把传输当参数收）、客户端的方法表、客户端到外部源端口的对接；都不调 fetch。 |
 | 引擎 | `src/ledger.ts、ledger-store.ts、frames.ts、frames-vocabulary.ts` | 账本规则与存储分开；研究框架的对齐与词表校验分开。 |
@@ -99,7 +99,7 @@
 | P0-7 | 引擎 | 视图按界面拆开，present.ts 只剩逐名转出 | P0-5、P0-6 | 中 | 没开始 |
 | P0-8 | 引擎 | 服务门面：闭包拆成显式上下文加平铺文件 | P0-2、P0-3、P0-4 | 高 | 测试过了 |
 | P0-9 | 引擎 | 路由表合一，http 改成分发表 | P0-1、P0-2、P0-4、P0-8 | 中 | 测试过了 |
-| P0-10 | 引擎 | 社区模块：五件事分五个文件，再拆裁决与分片刷新 | P0-3、P0-4、P0-5 | 高 | 没开始 |
+| P0-10 | 引擎 | 社区模块：五件事分五个文件，再拆裁决与分片刷新 | P0-3、P0-4、P0-5 | 高 | 测试过了 |
 | P0-11 | 引擎 | 站内入库：四件事分开，intakeArticle 改成有序检查表 | P0-3、P0-4、P0-5 | 中 | 没开始 |
 | P0-12 | 引擎 | 外部源：传输留在入口，业务查询平铺拆开 | P0-2、P0-4 | 中 | 测试过了 |
 | P0-13 | 引擎 | 账本与研究框架：规则与存储分开、规则与优化分开 | P0-3、P0-4、P0-5 | 中 | 没开始 |
@@ -325,6 +325,18 @@
 **实现**：四类提交：1) 纯搬家成 community-decide、community-export、community-ports、community-refresh、community-shards 五个平铺文件，community.ts 变纯转出口，共用小件放叶子文件避免成环；2) decideSubject 拆六段，主函数按原顺序调；3) readWork / readDecision / readManifest 改成按字段的读取表，带类型约束；4) refreshShardsOnce 的三段各成具名函数，中间状态收进一个有类型的对象；createCommunityPorts 的三个端口各提成顶层函数。
 
 **怎么算做完**：四个社区测试文件不改断言全过；三份快照零差异；分片基准脚本前后对比不慢超过一成；平台仓装上本地打的包跑它自己的全部测试，裁决结果与导出逐字节不变；预算少五条以上。
+
+**实测（做完这一项时量的）**：场景是 `SMV-READABILITY-017`（给社区导出的类型加了字段却没写怎么读，类型检查失败）与 `SMV-READABILITY-018`（裁决的六段各是一个有名字的函数）。先红的检查：从预算里删掉 `src/community.ts` 的五条（三个超长函数、超长文件、没拆的门面），结构闸对着没改的代码红在 `decideSubject` 144 行、`createCommunityPorts` 92 行、`refreshShardsOnce` 136 行、文件 1123 行代码、门面里 97 条别的语句。拆完：`src/community.ts` 17 行代码（原 1123 行；含注释与空行是 31 行，原 1406 行），只有逐名转出；六个新文件按代码行是 decide 332、export 306、ports 197、refresh 168、shards 380、shared 5，合计 1388 行。函数：`decideSubject` 144 → 46 行（六段是 `screenEligibility` 12、`latestStances` 10、`compareReExtractions` 25、`countVotes` 22 加定值的 `pickValue` 26、`decideState` 21、`attachIssues` 23）；`createCommunityPorts` 92 → 24 行（三个端口 `articlesPort`、`workTagsPort`、`bindingsPort` 与 `workLookup`、`outcomeRows`、`exportRecords` 都是顶层函数）；`refreshShardsOnce` 136 → 41 行（四段 `cleanLeftovers` 28、`readShardPlan` 25、`gatherShards` 38、`commitShards` 39，各段的结果是有名字的类型 `Leftovers`、`ShardPlan`、`Gathered`、`ShardCommit`）；`readWork` 66 → 6 行、`readManifest` 51 → 4 行、`readDecision` 23 → 4 行（字段的读法在三张读取表 `WORK_FIELDS`、`MANIFEST_FIELDS`、`DECISION_FIELDS` 里）。这几个文件里现在最长的函数是整份快照的 `refreshOnce` 57 行（原样搬的）。预算：超长函数 6 → 3、超长文件 4 → 3、没拆的门面 3 → 2、超宽行 128 → 107（22 个文件 → 21 个），一共少六条（计划写「少五条以上」）。四份快照零差异，`src/types.ts` 没动，原有的社区测试一个断言没改全过；jest 从 1220 个用例到 1243 个，用例全名只增不减，每个场景编号的处数不减（标记从 304 处到 311 处）。
+
+怎么核的「没变」。一是搬：第一步按行号把原文件切成六份，机器核过原文件的每一行代码都逐字在新文件里（只有十几个要跨文件用的声明前面多了 `export`），这一步之后七个社区测试文件就是绿的。二是改写之后拿拆之前打出来的包与现在的包做差分：同一批随机输入（随机的断言批次与策略、随机弄坏的清单 / 分片 / 附带文件、端口的每个方法、五轮分片刷新连同随机的存储故障与坏文件、整份快照刷新与两种合并）共十一万多组，输出按 JSON 逐字节比、存储端口与取文件的调用先后也比，零差异；把现在的包故意改两处再比，三百轮里有一百多组不同，说明这套差分是敏感的。提交之前从拆之前的提交重新打包、换一个人又跑了一遍（八万多组），仍是零差异。差分脚本没有进仓（它要一份拆之前的产物）。三是对改写过的地方做了 28 处临时改动跑社区测试与行为快照：25 处有测试变红，漏的 3 处各补了特征测试（对着没改的代码也是绿的）——取数时间用装端口时给的那个、给每篇作品取结果行时是按作品键查的（`test/community-ports.test.ts`，4 例）、上次没删掉的待清理键在两次写索引里都带着（加在 `test/community-shards.test.ts`）。
+
+基准：机器上同时有别的任务在跑，单跑一遍的数上下能差两成，所以把拆之前与现在的产物交替各跑五遍 `scripts/bench-community-shards.mjs`。21 个耗时格子的中位数之和 6896 ms → 6955 ms（+0.9%），最小值之和 5863 ms → 5774 ms（−1.5%）；全量刷新两行的中位数是 811 → 771 ms 与 986 → 919 ms。单看格子有涨有落（没动过的合并那几行也是），在噪声里。单独量读导出这一步（2 万篇，交替各 25 遍）：读取表比原来的手写对象慢一成上下（最小值 68 → 74 ms，两次量是 +8.5% 与 +14%），一次全量刷新里是几毫秒；裁决（6 万条断言）与出记录没有差别。
+
+与计划不同的几处。一是多一个文件 `src/community-shared.ts`（五行：非空字符串、普通对象、核验档的先后、哪些状态算成立），计划里叫「共用小件放叶子文件」，没给名字。二是「合并」那一段（`mergeCommunityRecords` 与两条路共用的 `mergePlan`、`mergeExportRecords`）放在 `community-refresh.ts`，分片存储从它引；`publicWorkCard` 放在 `community-export.ts`，`resolveConcepts` 放在 `community-decide.ts`。三是计票里定「值」的那一段（分面单选、标签取哪一条）另成一个函数 `pickValue`，所以裁决是六段加一个小段。四是「整条不要」的检查跟着它查的那个字段进了读取表（清单的契约版本、导出版本、许可；裁决的 subject、kind、状态；作品的名片），读法回一个记号表示整条不要；作品键与「是不是对象」仍在进表之前查。名片、标签、待定、分面、结果行各自的读法从 `readWork` 里原样搬成顶层函数，名片内部没有再改成表（`EvidenceWorkCard` 的字段都是必填的，漏写本来就编不过）。五是分片刷新拆成四段不是三段（清理、读清单、逐片收集、写存储），附带文件那一步留在主函数里。六是 18 处超过 160 列的行在搬的时候折开了（只加换行与缩进），所以新文件里没有超宽的行、预算不用登记搬家。七是没有分四次提交：搬与改写在同一次提交里，靠上面的逐行核对与差分兜着。八是「平台仓装上本地打的包跑它自己的全部测试」没有做——平台仓当时有人在改，没有去动它；用上面的差分顶替，平台那一步留到 P0-14 之前补。
+
+逐字之外的改动：裁决各段之间原先靠同一个函数里的局部变量传，现在靠三个有名字的对象（`Standing`、`Tally`、`Verdict`）传，`attachIssues` 直接改 `Verdict` 里的状态与问题清单（先后与原来一样：复录冲突 → 还要复录 → 缺出处）；读取表按表里的先后逐个字段读，读出来的对象里键的先后与原来的对象字面量相同（测试钉着），可选字段没有就不出现；`createCommunityPorts` 里来源名与许可仍在装端口时取一次；分片刷新各段不成时回「原因加文件」，由主函数在原来的位置拼成失败结果（进度计数是同一个对象，所以数与原来一样）。
+
+搬的时候看到、没有修的（交维护者，已记进下面的疑似缺陷表）：`records()` 给每篇作品取结果行时按作品键去查，键被排在前面的另一篇记成别名时查到的是那一篇，这一篇的结果行就不进记录与语境。
 
 **风险**：高。裁决算错一票，平台已出的结论就变。验形改成表时，问题清单的先后、遇错是跳过整条还是只丢字段，必须逐条对上。
 
@@ -625,7 +637,7 @@
 
 | 仓 | 在哪 | 现在怎样 | 为什么可疑 |
 |---|---|---|---|
-| 引擎 | 社区裁决，分面一段（`src/community.ts` 的 `decideSubject`） | 最高一层没有人带值表态时，这条分面裁决整条不出现。贡献者已经通过的研究设计，编辑来一条不带值的认可或一条反对，裁决就没了；贡献者全是反对时也是消失，不是「已否决」 | 标签在同样情形下会给出「已确认」或「已移除」，两种对象的行为不一致；已有的结论凭空消失 |
+| 引擎 | 社区裁决，分面一段（`src/community-decide.ts` 的 `pickValue`，原先在 `decideSubject` 里） | 最高一层没有人带值表态时，这条分面裁决整条不出现。贡献者已经通过的研究设计，编辑来一条不带值的认可或一条反对，裁决就没了；贡献者全是反对时也是消失，不是「已否决」 | 标签在同样情形下会给出「已确认」或「已移除」，两种对象的行为不一致；已有的结论凭空消失 |
 | 引擎 | 同上 | 分面平票时按字母序取胜出的值；不带值的认可算给当时胜出的值。两个值一比一时，再来一条没说认可哪个的认可，字母序靠前的那个就以二比一通过 | 胜负由字母序定，不是由表态定 |
 | 引擎 | 社区裁决，标签一段 | 标签裁决的 `value` 取输入里最先出现的那个人的最新立场；那条若是不带标签的认可或评议式的反对，`value` 就是空，状态却照样可以是通过或否决 | 结果随输入的次序变 |
 | 引擎 | 同上 | 标签裁决的 `effective_id` 可以是一条认可（评议）的编号 | 代码注释写的是「标签是最新的 add」，与实际不符 |
@@ -637,7 +649,8 @@
 | 引擎 | 同上 | 裁决的种类与问题码不对词表，任何非空字符串都收 | 读口对同一份导出里别的字段是对词表的 |
 | 引擎 | 读社区导出（`readWork`） | 数值字段只查是不是数：「不确定」的人数为负、年份带小数、被引数为负，都原样读回；标签条目缺键时报的是「状态不对」 | 不合理的数没拦；报的问题码与实际问题对不上 |
 | 引擎 | 站内入库验形（`src/onsite.ts` 的 `intakeArticle`） | 年份填了但不合法时，不拿发表时间兜底（只在年份没填时才看）；参考文献满 500 条就停，后面条目的引用用途写错不报 | 兜底只管「没填」不管「填错」；超出上限的部分有错也不提 |
-| 引擎 | 社区分片刷新（`refreshShardsOnce`） | 上次清理后索引没写回时，下次再删一遍已经不存在的键，清理计数照样加一；清单里大写的 sha256 在存储键里转成小写，读回的清单里保留大写 | 计数多算；同一个值两处大小写不一 |
+| 引擎 | 社区分片刷新（`src/community-shards.ts` 的 `cleanLeftovers` 与 `readShardPlan`，原先都在 `refreshShardsOnce` 里） | 上次清理后索引没写回时，下次再删一遍已经不存在的键，清理计数照样加一；清单里大写的 sha256 在存储键里转成小写，读回的清单里保留大写 | 计数多算；同一个值两处大小写不一 |
+| 引擎 | 社区端口出记录（`src/community-ports.ts`，`createCommunityPorts(...).records`） | 一篇作品的键若被排在它前面的另一篇记成了别名，给它取结果行时按键查到的是前面那一篇：它自己的结果行不进记录、也不进语境，只按整篇出一条记录 | 别名本来只用来认同一篇；这里让后一篇抄来的数字悄悄少了，而且没有任何问题码 |
 | 引擎 | 认同一篇（`src/community-records.ts` 的 `dropExternalDuplicates`） | 社区记录的主键是 DOI 形式、但 DOI 字段为空时，认不出是同一篇；传进来的别名必须已经归一，否则对不上 | 没有核实调用的地方是否总是先归一 |
 | 引擎 | 链接检查（`src/url.ts` 的 `safeHttpUrl`） | 只查形状：端口 99999 收，IPv6 主机不收 | 不合法的端口放行，合法的地址被拒 |
 | 引擎 | 合成表（`src/synthesis.ts` 的 `buildSynthesisTable`，经 `src/ladder.ts` 的 `assessPooling`） | 记录的效应量度量不在注册表里时（接入方自己拼的记录，没走入库验形），这一行先被判了 `unsupported_kind_metric`，随后判断能不能汇总时抛 `TypeError`，出不了表 | 同一个文件里方向判断对不认识的度量回空、不抛；这里一条坏记录让整张表出不来 |

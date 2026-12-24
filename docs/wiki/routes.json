@@ -2380,7 +2380,12 @@
     "previewFrameChange",
     "阶梯差距",
     "frame 预览",
-    "community.ts"
+    "community.ts",
+    "community-decide.ts",
+    "community-export.ts",
+    "community-ports.ts",
+    "裁决的六段",
+    "导出读取表"
    ],
    "sources": [
     {
@@ -2406,21 +2411,21 @@
     },
     {
      "id": "resolve",
-     "path": "src/community.ts",
+     "path": "src/community-decide.ts",
      "needle": "export function resolveAnnotations",
      "role": "implementation",
      "reason": "全部断言种类的裁决（标签 / 分面单选 / 结果行整行原子）"
     },
     {
      "id": "read",
-     "path": "src/community.ts",
+     "path": "src/community-export.ts",
      "needle": "export function readCommunityExport",
      "role": "implementation",
      "reason": "导出验形：契约主次版本、摘要置空、坏条目逐条报"
     },
     {
      "id": "ports",
-     "path": "src/community.ts",
+     "path": "src/community-ports.ts",
      "needle": "export function createCommunityPorts",
      "role": "implementation",
      "reason": "把导出装成文章 / 账本 / 绑定端口与结果行、记录"
@@ -2462,11 +2467,13 @@
     "test/ledger.test.ts",
     "test/community-decide.test.ts",
     "test/community-read.test.ts",
-    "test/community-records.test.ts"
+    "test/community-records.test.ts",
+    "test/community-structure.test.ts",
+    "test/community-ports.test.ts"
    ],
    "checks": [
     {
-     "command": "pnpm exec jest --runInBand test/community.test.ts test/ledger.test.ts test/community-decide.test.ts test/community-read.test.ts test/community-records.test.ts test/community-service.test.ts test/regression.test.ts test/workref.test.ts",
+     "command": "pnpm exec jest --runInBand test/community.test.ts test/ledger.test.ts test/community-decide.test.ts test/community-read.test.ts test/community-records.test.ts test/community-structure.test.ts test/community-ports.test.ts test/community-service.test.ts test/regression.test.ts test/workref.test.ts",
      "scope": "离线：比例裁决与独立参考值对表、断言裁决、导出读回、端口、服务并入；不含真实平台 Action 与页面"
     }
    ],
@@ -2596,7 +2603,7 @@
     },
     {
      "id": "export-reader",
-     "path": "src/community.ts",
+     "path": "src/community-export.ts",
      "needle": "export function readCommunityExport",
      "role": "contract",
      "reason": "导出读回自检与宿主读取共用的验形"
@@ -2892,17 +2899,17 @@
     },
     {
      "id": "snapshot-refresh",
-     "path": "src/community.ts",
+     "path": "src/community-refresh.ts",
      "needle": "export async function refreshCommunityExport",
      "role": "contract",
      "reason": "现有整份快照的刷新；分片存储是它的增量版本，旧接口保留"
     },
     {
      "id": "shard-refresh",
-     "path": "src/community.ts",
+     "path": "src/community-shards.ts",
      "needle": "export async function refreshCommunityShards",
      "role": "contract",
-     "reason": "分片存储的增量刷新：按内容寻址、先记 pending 再写分片、最后换索引；读取与合并在同一文件"
+     "reason": "分片存储的增量刷新：按内容寻址、先记 pending 再写分片、最后换索引；读取、体检与分片版的合并在同一文件"
     }
    ],
    "docs": [
@@ -3053,21 +3060,21 @@
    "sources": [
     {
      "id": "port",
-     "path": "src/community.ts",
+     "path": "src/community-shards.ts",
      "needle": "export interface CommunityShardStore",
      "role": "declaration",
      "reason": "宿主实现的存储端口：读 / 写索引，读 / 写 / 删一个分片"
     },
     {
      "id": "index",
-     "path": "src/community.ts",
+     "path": "src/community-shards.ts",
      "needle": "export interface CommunityShardIndex",
      "role": "declaration",
      "reason": "索引：生效的分片清单、附带文件、两张待清理的键清单"
     },
     {
      "id": "refresh",
-     "path": "src/community.ts",
+     "path": "src/community-shards.ts",
      "needle": "export async function refreshCommunityShards",
      "role": "implementation",
      "reason": "增量刷新：按内容寻址、先记 pending 再写分片、最后换索引",
@@ -3075,7 +3082,7 @@
     },
     {
      "id": "read",
-     "path": "src/community.ts",
+     "path": "src/community-shards.ts",
      "needle": "export async function readCommunityShards",
      "role": "implementation",
      "reason": "按标签键只读相关分片，跨片去重，读不到如实报",
@@ -3083,14 +3090,14 @@
     },
     {
      "id": "merge",
-     "path": "src/community.ts",
+     "path": "src/community-shards.ts",
      "needle": "export async function mergeCommunityRecordsFromShards",
      "role": "consumer",
      "reason": "与整份快照的合并共用同一段代码；读不成返回原因，不抛"
     },
     {
      "id": "memory",
-     "path": "src/community.ts",
+     "path": "src/community-shards.ts",
      "needle": "export function createMemoryShardStore",
      "role": "implementation",
      "reason": "端口的内存参考实现（测试与示例）",
