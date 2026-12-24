@@ -9,7 +9,7 @@ import type { EvidenceManifestDiff, EvidencePluginManifest } from './types'
 import { EVIDENCE_CONTRACT_VERSION } from './types'
 import { EVIDENCE_MESSAGES } from './messages'
 import { EVIDENCE_FEATURES } from './features'
-import { EVIDENCE_CLIENT_ROUTES } from './client'
+import { EVIDENCE_ROUTES } from './routes'
 import { EVIDENCE_PLUGIN_SECRETS, EVIDENCE_SETTINGS } from './settings'
 
 export const PLUGIN_REPOSITORY = 'https://github.com/sairaisaika/scholar-meta-visulization'
@@ -25,7 +25,7 @@ export function buildPluginManifest(input: { version: string; repository?: strin
     repository,
     changelog: 'CHANGELOG.md',
     entries: ['scholar-meta', 'scholar-meta/client', 'scholar-meta/service', 'scholar-meta/http', 'scholar-meta/openalex'],
-    routes: { ...EVIDENCE_CLIENT_ROUTES },
+    routes: { ...EVIDENCE_ROUTES },
     features: EVIDENCE_FEATURES.map((f) => ({ id: f.id, audience: f.audience, route: f.route })),
     settings: EVIDENCE_SETTINGS.map((d) => {
       const zh = EVIDENCE_MESSAGES.zh.setting[d.key]

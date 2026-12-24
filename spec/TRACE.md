@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 165 个：已实现 164，计划 1。
+场景 167 个：已实现 166，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -153,6 +153,8 @@
 | SMV-READABILITY-009 | 欠账清单比上一版放宽，检查失败 | 已实现 | `test/structure-gate.test.ts` ×7 |
 | SMV-READABILITY-007 | 登记过的规则出现第二处定义，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
 | SMV-READABILITY-010 | 契约加了一种效应量却没填它的内部性质，类型检查失败 | 已实现 | `test/effects.test.ts` |
+| SMV-READABILITY-015 | 路由表加了一条读口，却没写它怎么分发、回来的东西怎么验形，类型检查失败 | 已实现 | `test/routes.test.ts` ×5 |
+| SMV-READABILITY-016 | 读口路径的字面量写在路由表文件之外，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
 | SMV-READABILITY-008 | 只做转出的文件里出现别的语句，检查失败 | 已实现 | `test/structure-gate.test.ts` ×4 |
 | SMV-READABILITY-013 | 改缓存规则或配置的合成规则，不用把整个服务装起来就能测 | 已实现 | `test/service-cache.test.ts` ×14、`test/service-config.test.ts` ×10 |
 | SMV-READABILITY-014 | 服务的每个方法只收一个写明类型的上下文，不靠外层函数里的变量 | 已实现 | `test/service-context.test.ts` ×6 |
@@ -256,7 +258,7 @@
 
 ## 还没挂到任何场景的测试文件
 
-这些文件里的测试照常在跑，只是还没有对应的场景（22 个）——补场景时从这里挑：
+这些文件里的测试照常在跑，只是还没有对应的场景（23 个）——补场景时从这里挑：
 
 - `test/appraisal.test.ts`
 - `test/charts.test.ts`
@@ -268,6 +270,7 @@
 - `test/docs.test.ts`
 - `test/doi.test.ts`
 - `test/filters.test.ts`
+- `test/http-dispatch.test.ts`
 - `test/onsite-intake-order.test.ts`
 - `test/openalex-counts.test.ts`
 - `test/openalex-paging.test.ts`

@@ -23,7 +23,7 @@
     "src/present.ts": 1276
   },
   "wideLines": {
-    "src/client.ts": 2,
+    "src/client.ts": 1,
     "src/community-records.ts": 1,
     "src/community.ts": 21,
     "src/dimensions.ts": 8,
@@ -52,7 +52,6 @@
     "src/present.ts": 124
   },
   "rules": {
-    "route-paths": 2,
     "node-id-shape": 3
   },
   "moved": {

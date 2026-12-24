@@ -3,7 +3,7 @@
 //   2. 文件的代码行不超过 400 行（有代码的行才算，空行与纯注释行不算）；
 //   3. 没有超过 160 列的行（按字符数，一个汉字算一列）；
 //   4. 门面文件里只有 `export { … } from`，没有声明、没有 `export *`；
-//   5. 登记过的规则在 src/ 里只定义一处；
+//   5. 登记过的规则在 src/ 里只定义一处；其中读口路径的字面量只许写在 src/routes.ts（写在别的文件里，只有一处也不行）；
 //   6. 词典目录 src/messages/ 里每个文件的代码行不超过 250；其中 sections/ 与 text/ 下的每个文件是「词典的一片」：
 //      导出的每个常量都写成 `{ zh: …, en: … }`（中文在上、英文紧跟在下，中间不夹别的键），而且至少导出一个；
 //      zh 与 en 的值要么直接写成对象，要么是本文件里写成对象的常量，除了 `import type` 不许引别的文件
@@ -63,13 +63,17 @@ const FACADES = ['src/community.ts', 'src/messages.ts', 'src/onsite.ts', 'src/pr
 /**
  * 只许定义一处的规则。pattern 在去掉注释之后的源码上找；per: 'file' 数「有几个文件出现」，缺省数「出现几处」。
  * 今天不止一处的，处数记在预算的 rules 里。
+ * only 写明「这一处只许是哪个文件」：出现在别的文件里就失败，哪怕全仓只有那一处；这一条没有预算。
  */
 const RULES = [
   { id: 'share-threshold', what: '比例的最小分母（少于它不印百分比）', pattern: /\bconst\s+(?:MIN_N_FOR_SHARE|SMALL_CORPUS)\s*=\s*\d/g },
   { id: 'small-corpus-caveat', what: '「记录太少」这条限定由谁判', pattern: /'small_corpus'/g, skip: ['src/types.ts'] },
   { id: 'latest-order', what: '同一个人的两条表态谁更晚', pattern: /\b(?:const|function)\s+later\b/g },
   { id: 'actor-key', what: '表态的人怎么拼成一个键', pattern: /\b(?:const|function)\s+actorKey\b/g },
-  { id: 'route-paths', what: '读口路径的字面量', pattern: /^[ \t]*\w+:[ \t]*'\/[a-z][a-z/_-]*',?[ \t]*$/gm, per: 'file' },
+  {
+    id: 'route-paths', what: '读口路径的字面量', pattern: /^[ \t]*\w+:[ \t]*'\/[a-z][a-z/_-]*',?[ \t]*$/gm, per: 'file',
+    only: 'src/routes.ts',
+  },
   { id: 'node-id-shape', what: '外部节点编号的格式', pattern: /\/\^T\\d[^/\n]*\$\//g },
 ]
 
@@ -315,6 +319,8 @@ for (const rule of RULES) {
   const where = rule.per === 'file' ? `${sites.length} 个文件` : `${sites.length} 处`
   if (sites.length > (b ?? 1)) over.push(`规则「${rule.what}」（${rule.id}）只许定义一处，现在有 ${where}${b ? `（预算 ${b}）` : ''}：${sites.join('、')}`)
   else if (b !== undefined && sites.length < b) slack.push(`规则「${rule.what}」（${rule.id}）现在 ${where}，预算还写着 ${b}；${sites.length > 1 ? `把预算改成 ${sites.length}` : '把这一条删掉'}（${RATCHET}）`)
+  const elsewhere = rule.only ? sites.filter(site => site !== rule.only && !site.startsWith(`${rule.only}:`)) : []
+  if (elsewhere.length) over.push(`规则「${rule.what}」（${rule.id}）只许写在 ${rule.only}，现在还出现在：${elsewhere.join('、')}（这一条没有预算）`)
 }
 for (const id of Object.keys(budget.rules)) {
   if (!RULES.some(r => r.id === id)) slack.push(`预算的 rules 里有没登记的规则 ${id}；把这一条删掉（${RATCHET}）`)

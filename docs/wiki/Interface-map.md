@@ -68,14 +68,14 @@ sequenceDiagram
 
 **图表来源**：public-api 路由的 service、handler、client 声明与实现；图只概括分层，具体失败路径见[交互时序](System-views.md#sequence)。
 
-声明：`src/service-api.ts::EvidenceService`、`ServiceResult`、`ServiceError`（由 `src/service.ts` 逐名转出）。HTTP 实现：`src/http.ts::EVIDENCE_ROUTES`、`createEvidenceHandler`。客户端：`src/client.ts::EVIDENCE_CLIENT_ROUTES`、`createEvidenceClient`；验形在 `src/guards.ts`。
+声明：`src/service-api.ts::EvidenceService`、`ServiceResult`、`ServiceError`（由 `src/service.ts` 逐名转出）。路由表：`src/routes.ts::EVIDENCE_ROUTES`（唯一的定义处；`src/http.ts` 以 `EVIDENCE_ROUTES`、`src/client.ts` 以 `EVIDENCE_CLIENT_ROUTES` 转出同一份）。HTTP 实现：`src/http.ts::createEvidenceHandler` 管方法、地址、设置、缓存头与兜底；每条读口由哪个开关管、怎么验参数、调服务的哪个方法在 `src/http-routes.ts::READ_ROUTES`（以路由名为键的分发表）。客户端：`src/client.ts::createEvidenceClient`；验形函数在 `src/guards.ts`，客户端按路由名取（`client.ts` 里的 `ROUTE_GUARDS`）。加一条读口＝路由表加一行、分发表加一行加一个处理函数、验形表加一行，漏了后两样类型检查不过。
 
 精确返回和参数见[接入指南](../integration.md)第 3、4、11 节。规则：服务 data/error 联合、HTTP 数据正文与状态、旧客户端 data/null 是三种不同边界；四个公共读口不承载编辑写入。改错误模型必须检查三层，并保持现有调用者兼容；不能只改类型或把全部失败变成“零研究”。
 
-检查：`pnpm exec jest --runInBand test/http.test.ts test/integration.test.ts test/features.test.ts test/api-surface.test.ts`。package 检查另验证安装后链路。客户端 guard 验形通过不等于真实第三方数据已核实。
+检查：`pnpm exec jest --runInBand test/http.test.ts test/integration.test.ts test/features.test.ts test/api-surface.test.ts`；只动路由表或分发表时另跑 `test/routes.test.ts` 与 `test/http-dispatch.test.ts`。package 检查另验证安装后链路。客户端 guard 验形通过不等于真实第三方数据已核实。
 
 
-**章节来源**（`public-api`）：`src/service.ts :: export interface EvidenceService {`、`src/service.ts :: export type ServiceResult<`、`src/service.ts :: export type ServiceError =`、`src/http.ts :: export function createEvidenceHandler`、`src/http.ts :: export const EVIDENCE_ROUTES =`、`src/client.ts :: export function createEvidenceClient`、`src/client.ts :: export const EVIDENCE_CLIENT_ROUTES =`。当前行号见[生成索引](route-index.md)，失败分类和未知项见 `routes.json` 对应契约。
+**章节来源**（`public-api`）：`src/service.ts :: export interface EvidenceService {`、`src/service.ts :: export type ServiceResult<`、`src/service.ts :: export type ServiceError =`、`src/http.ts :: export function createEvidenceHandler`、`src/routes.ts :: export const EVIDENCE_ROUTES =`、`src/http-routes.ts :: export const READ_ROUTES:`、`src/client.ts :: export function createEvidenceClient`、`src/client.ts :: EVIDENCE_ROUTES as EVIDENCE_CLIENT_ROUTES`。当前行号见[生成索引](route-index.md)，失败分类和未知项见 `routes.json` 对应契约。
 
 <a id="tag-normalization"></a>
 ## 标签键与主题绑定

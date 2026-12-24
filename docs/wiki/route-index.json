@@ -832,11 +832,19 @@
           "reason": "export function createEvidenceHandler"
         },
         {
-          "path": "src/http.ts",
+          "path": "src/routes.ts",
           "needle": "export const EVIDENCE_ROUTES =",
           "id": "s5",
           "role": "implementation",
-          "reason": "export const EVIDENCE_ROUTES ="
+          "reason": "读口路由表唯一的定义处；http与client各以原名转出"
+        },
+        {
+          "id": "dispatch",
+          "path": "src/http-routes.ts",
+          "needle": "export const READ_ROUTES:",
+          "role": "implementation",
+          "reason": "读口分发表：加读口、改参数验形或开关都在这里",
+          "visibility": "internal"
         },
         {
           "path": "src/client.ts",
@@ -847,15 +855,15 @@
         },
         {
           "path": "src/client.ts",
-          "needle": "export const EVIDENCE_CLIENT_ROUTES =",
+          "needle": "EVIDENCE_ROUTES as EVIDENCE_CLIENT_ROUTES",
           "id": "s7",
           "role": "implementation",
-          "reason": "export const EVIDENCE_CLIENT_ROUTES ="
+          "reason": "客户端以原名转出同一份路由表"
         },
         {
           "id": "sdk-request",
           "path": "src/client.ts",
-          "needle": "const get = async <T>",
+          "needle": "const get = async <R",
           "role": "implementation",
           "reason": "SDK请求、状态及验形失败返回null",
           "edit_for": [
@@ -893,6 +901,8 @@
       ],
       "tests": [
         "test/http.test.ts",
+        "test/http-dispatch.test.ts",
+        "test/routes.test.ts",
         "test/integration.test.ts",
         "test/features.test.ts",
         "test/api-surface.test.ts",
@@ -1003,17 +1013,27 @@
           "id": "s4",
           "role": "implementation",
           "reason": "export function createEvidenceHandler",
-          "line": 73,
-          "sha256": "8ba5f2005f65b82f5be34bac96fb711b015695d45f2e0a19e959e41f944df156"
+          "line": 58,
+          "sha256": "2bae2b25adf54d02983d969fbd7cff52fc166854ba6b5eac7ac363c2451f45a1"
         },
         {
-          "path": "src/http.ts",
+          "path": "src/routes.ts",
           "needle": "export const EVIDENCE_ROUTES =",
           "id": "s5",
           "role": "implementation",
-          "reason": "export const EVIDENCE_ROUTES =",
-          "line": 25,
-          "sha256": "8ba5f2005f65b82f5be34bac96fb711b015695d45f2e0a19e959e41f944df156"
+          "reason": "读口路由表唯一的定义处；http与client各以原名转出",
+          "line": 6,
+          "sha256": "12135d6821ace478bb591df9c489ace0a1b5a2ac4be5ada657f39347c92209b5"
+        },
+        {
+          "id": "dispatch",
+          "path": "src/http-routes.ts",
+          "needle": "export const READ_ROUTES:",
+          "role": "implementation",
+          "reason": "读口分发表：加读口、改参数验形或开关都在这里",
+          "visibility": "internal",
+          "line": 76,
+          "sha256": "801000da5385ab3bc2668ec5a3345094d6620512da884dd33e70e404ee4a2b4f"
         },
         {
           "path": "src/client.ts",
@@ -1021,30 +1041,30 @@
           "id": "s6",
           "role": "consumer",
           "reason": "export function createEvidenceClient",
-          "line": 104,
-          "sha256": "b154c540a27a08a8b98767882bf821f5a6b536310249adf3c2c632443e86c475"
+          "line": 120,
+          "sha256": "bdd58cf90e4c91ef070b664b0649b85780f98450a0585a2696795b5887f2490b"
         },
         {
           "path": "src/client.ts",
-          "needle": "export const EVIDENCE_CLIENT_ROUTES =",
+          "needle": "EVIDENCE_ROUTES as EVIDENCE_CLIENT_ROUTES",
           "id": "s7",
           "role": "implementation",
-          "reason": "export const EVIDENCE_CLIENT_ROUTES =",
-          "line": 9,
-          "sha256": "b154c540a27a08a8b98767882bf821f5a6b536310249adf3c2c632443e86c475"
+          "reason": "客户端以原名转出同一份路由表",
+          "line": 11,
+          "sha256": "bdd58cf90e4c91ef070b664b0649b85780f98450a0585a2696795b5887f2490b"
         },
         {
           "id": "sdk-request",
           "path": "src/client.ts",
-          "needle": "const get = async <T>",
+          "needle": "const get = async <R",
           "role": "implementation",
           "reason": "SDK请求、状态及验形失败返回null",
           "edit_for": [
             "SDK请求、状态及验形失败返回null"
           ],
           "visibility": "internal",
-          "line": 55,
-          "sha256": "b154c540a27a08a8b98767882bf821f5a6b536310249adf3c2c632443e86c475"
+          "line": 67,
+          "sha256": "bdd58cf90e4c91ef070b664b0649b85780f98450a0585a2696795b5887f2490b"
         },
         {
           "id": "response",
@@ -1056,8 +1076,8 @@
             "服务结果转换为HTTP状态、正文和缓存头"
           ],
           "visibility": "internal",
-          "line": 99,
-          "sha256": "8ba5f2005f65b82f5be34bac96fb711b015695d45f2e0a19e959e41f944df156"
+          "line": 79,
+          "sha256": "2bae2b25adf54d02983d969fbd7cff52fc166854ba6b5eac7ac363c2451f45a1"
         },
         {
           "id": "service-guard",
@@ -2176,7 +2196,7 @@
           "role": "implementation",
           "reason": "export function buildPluginManifest",
           "line": 18,
-          "sha256": "74d1c4748e94cb5ca048fc446563dc4da0b49daf2909c5190f74e304f11d1a86"
+          "sha256": "865611482aa5f4d96cef75ffb1f73fe2fd00a258d445c8f66f8cd4cc425433fc"
         },
         {
           "path": "src/service.ts",
@@ -2345,8 +2365,8 @@
           "id": "s2",
           "role": "implementation",
           "reason": "export const EVIDENCE_FEATURES",
-          "line": 41,
-          "sha256": "2bb0bd5759924adbf1c3da449c95d6ff4c6bbbfbaffefa981564bd7267bc0be8"
+          "line": 42,
+          "sha256": "d9ef2f25f60cee967edfb2cad53116b4bd8eba781be67049afa354e39a83538a"
         },
         {
           "id": "consumer",
@@ -2728,8 +2748,8 @@
           "needle": "export function createEvidenceHandler",
           "role": "implementation",
           "reason": "六视图的当前边界和行为定位",
-          "line": 73,
-          "sha256": "8ba5f2005f65b82f5be34bac96fb711b015695d45f2e0a19e959e41f944df156"
+          "line": 58,
+          "sha256": "2bae2b25adf54d02983d969fbd7cff52fc166854ba6b5eac7ac363c2451f45a1"
         },
         {
           "id": "client",
@@ -2737,8 +2757,8 @@
           "needle": "export function createEvidenceClient",
           "role": "consumer",
           "reason": "六视图的当前边界和行为定位",
-          "line": 104,
-          "sha256": "b154c540a27a08a8b98767882bf821f5a6b536310249adf3c2c632443e86c475"
+          "line": 120,
+          "sha256": "bdd58cf90e4c91ef070b664b0649b85780f98450a0585a2696795b5887f2490b"
         },
         {
           "id": "ledger",
@@ -2960,7 +2980,7 @@
         {
           "id": "request-core",
           "path": "src/client.ts",
-          "needle": "const get = async <T>",
+          "needle": "const get = async <R",
           "role": "implementation",
           "visibility": "internal",
           "reason": "新旧工厂共用的请求、错误分类与验形实现"
@@ -3054,8 +3074,8 @@
           "role": "implementation",
           "visibility": "public",
           "reason": "新增五方法结果式客户端",
-          "line": 97,
-          "sha256": "b154c540a27a08a8b98767882bf821f5a6b536310249adf3c2c632443e86c475"
+          "line": 113,
+          "sha256": "bdd58cf90e4c91ef070b664b0649b85780f98450a0585a2696795b5887f2490b"
         },
         {
           "id": "result",
@@ -3063,8 +3083,8 @@
           "needle": "export type EvidenceClientResult<T>",
           "role": "declaration",
           "reason": "结果判别联合与状态、等待字段",
-          "line": 27,
-          "sha256": "b154c540a27a08a8b98767882bf821f5a6b536310249adf3c2c632443e86c475"
+          "line": 39,
+          "sha256": "bdd58cf90e4c91ef070b664b0649b85780f98450a0585a2696795b5887f2490b"
         },
         {
           "id": "retry-policy",
@@ -3076,8 +3096,8 @@
           "edit_for": [
             "调整 Retry-After 秒数和日期解析"
           ],
-          "line": 37,
-          "sha256": "b154c540a27a08a8b98767882bf821f5a6b536310249adf3c2c632443e86c475"
+          "line": 49,
+          "sha256": "bdd58cf90e4c91ef070b664b0649b85780f98450a0585a2696795b5887f2490b"
         },
         {
           "id": "legacy",
@@ -3085,18 +3105,18 @@
           "needle": "export function createEvidenceClient",
           "role": "consumer",
           "reason": "旧 data/null 包装复用新实现",
-          "line": 104,
-          "sha256": "b154c540a27a08a8b98767882bf821f5a6b536310249adf3c2c632443e86c475"
+          "line": 120,
+          "sha256": "bdd58cf90e4c91ef070b664b0649b85780f98450a0585a2696795b5887f2490b"
         },
         {
           "id": "request-core",
           "path": "src/client.ts",
-          "needle": "const get = async <T>",
+          "needle": "const get = async <R",
           "role": "implementation",
           "visibility": "internal",
           "reason": "新旧工厂共用的请求、错误分类与验形实现",
-          "line": 55,
-          "sha256": "b154c540a27a08a8b98767882bf821f5a6b536310249adf3c2c632443e86c475"
+          "line": 67,
+          "sha256": "bdd58cf90e4c91ef070b664b0649b85780f98450a0585a2696795b5887f2490b"
         }
       ]
     },
@@ -6047,7 +6067,7 @@
           "role": "declaration",
           "reason": "三个上限（函数行数、文件代码行数、列宽）与不计入的契约文件都在这一段",
           "line": 52,
-          "sha256": "06cf6760267c0d4231675fc22e10a2a62e843ef487ca388f53be7cb62ef7c3cc"
+          "sha256": "d78d39a65397ca3f7acceaf65944470ebc969a2afc933a5ecdfdc26f19ee2a6b"
         },
         {
           "id": "rules",
@@ -6055,8 +6075,8 @@
           "needle": "const RULES = [",
           "role": "declaration",
           "reason": "只许定义一处的规则按这里登记的写法认；加一条规则就加一行",
-          "line": 67,
-          "sha256": "06cf6760267c0d4231675fc22e10a2a62e843ef487ca388f53be7cb62ef7c3cc"
+          "line": 68,
+          "sha256": "d78d39a65397ca3f7acceaf65944470ebc969a2afc933a5ecdfdc26f19ee2a6b"
         },
         {
           "id": "measure",
@@ -6064,8 +6084,8 @@
           "needle": "function measure(file)",
           "role": "implementation",
           "reason": "一个文件怎么量：函数从哪行算到哪行、哪些行算代码、怎么去掉注释",
-          "line": 162,
-          "sha256": "06cf6760267c0d4231675fc22e10a2a62e843ef487ca388f53be7cb62ef7c3cc"
+          "line": 166,
+          "sha256": "d78d39a65397ca3f7acceaf65944470ebc969a2afc933a5ecdfdc26f19ee2a6b"
         },
         {
           "id": "ratchet",
@@ -6073,8 +6093,8 @@
           "needle": "function compare(",
           "role": "implementation",
           "reason": "预算与实测逐条比：超了失败，比预算小了也失败",
-          "line": 288,
-          "sha256": "06cf6760267c0d4231675fc22e10a2a62e843ef487ca388f53be7cb62ef7c3cc"
+          "line": 292,
+          "sha256": "d78d39a65397ca3f7acceaf65944470ebc969a2afc933a5ecdfdc26f19ee2a6b"
         },
         {
           "id": "baseline",
@@ -6082,8 +6102,8 @@
           "needle": "const BASE_REF",
           "role": "implementation",
           "reason": "预算与基线提交里的那一份逐项比：变大、多出条目、删了重量都失败；搬家的项按 moved 登记找旧条目",
-          "line": 254,
-          "sha256": "06cf6760267c0d4231675fc22e10a2a62e843ef487ca388f53be7cb62ef7c3cc"
+          "line": 258,
+          "sha256": "d78d39a65397ca3f7acceaf65944470ebc969a2afc933a5ecdfdc26f19ee2a6b"
         },
         {
           "id": "budget",
@@ -6092,7 +6112,7 @@
           "role": "declaration",
           "reason": "今天超标的欠账；拆短之后回来删或改小",
           "line": 3,
-          "sha256": "0746fe6fb91faf5e80a074a03acc10af24b06adef85ffe8736fa8cb16e54688d"
+          "sha256": "4502f5fb382f2f77ff8d37bcc8e772f5604ce03ef693ae96c6b84d69c5d6fa18"
         },
         {
           "id": "gate-test",
@@ -6101,7 +6121,7 @@
           "role": "consumer",
           "reason": "喂样本目录确认闸会失败；改闸的规则时这里跟着改",
           "line": 75,
-          "sha256": "9efed9e9b1ab67826fa6543b9713470c3629cf8fbea54765d28829b40bb582dd"
+          "sha256": "47e71253a7c24dee1577fefbc48920ad0b0f3da2b368a2933d0daaedc3706ad6"
         },
         {
           "id": "rule-small-corpus",
@@ -6136,8 +6156,8 @@
           "needle": "function sliceProblem(sf)",
           "role": "implementation",
           "reason": "词典的一片怎么才算合规矩：导出的每个常量都是中文在上、英文紧跟在下的一对；词典目录每个文件的行数上限在它上面那几个常量里",
-          "line": 108,
-          "sha256": "06cf6760267c0d4231675fc22e10a2a62e843ef487ca388f53be7cb62ef7c3cc"
+          "line": 112,
+          "sha256": "d78d39a65397ca3f7acceaf65944470ebc969a2afc933a5ecdfdc26f19ee2a6b"
         },
         {
           "id": "dictionary-assembly",

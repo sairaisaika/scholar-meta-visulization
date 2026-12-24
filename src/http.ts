@@ -14,21 +14,14 @@
  * 安全与隐私：只收 GET / HEAD；参数逐个验形、有长度上限；错误只回错误码，不回显输入；
  * 不读 cookie、不读任何读者标识、日志里只有路由名与错误信息。响应与读者无关，所以可以放心走 CDN 缓存。
  */
-import type { EvidenceCountScope, EvidenceSettings } from './types'
+import type { EvidenceSettings } from './types'
 import { defaultSettings } from './settings'
-import { EVIDENCE_COUNT_SCOPES } from './types'
 import type { EvidenceService, ServiceError, ServiceResult } from './service'
-import { EXTERNAL_LEVELS } from './ports'
-import type { ExternalLevel } from './ports'
+import { isRouteClosed, readRouteAt } from './http-routes'
 
-/** 读口路由表（客户端与功能登记表共用这一份）。 */
-export const EVIDENCE_ROUTES = {
-  map: '/map',
-  counts: '/counts',
-  tag_counts: '/tags/counts',
-  tag_graph: '/tags/graph',
-} as const
-export type EvidenceRoute = keyof typeof EVIDENCE_ROUTES
+/** 读口路由表（客户端与功能登记表共用这一份；定义在 routes.ts，每条路由怎么验参数、调哪个方法在 http-routes.ts）。 */
+export { EVIDENCE_ROUTES } from './routes'
+export type { EvidenceRoute } from './routes'
 
 export interface EvidenceHandlerOptions {
   /** 挂载前缀，缺省 `/api/evidence` */
@@ -44,20 +37,12 @@ export interface EvidenceHandlerOptions {
 }
 
 const STATUS: Record<ServiceError, number> = { invalid_input: 400, not_found: 404, unavailable: 503, not_configured: 501 }
-const MAX_TAG = 200
 
 const json = (status: number, body: unknown, headers: Record<string, string>, head: boolean): Response =>
   new Response(head ? null : JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff', ...headers },
   })
-
-const intParam = (v: string | null, min: number, max: number): number | undefined | null => {
-  if (v === null || v === '') return undefined
-  if (!/^\d{1,4}$/.test(v)) return null
-  const n = Number(v)
-  return n >= min && n <= max ? n : null
-}
 
 /**
  * 一份成功的结果里有没有「这次没取到」的部分：外部那一层没问成（`external_match: 'unavailable'`）、
@@ -88,49 +73,18 @@ export function createEvidenceHandler(service: EvidenceService, opts: EvidenceHa
     let settings: EvidenceSettings
     try { settings = await service.settings() } catch { settings = defaultSettings() }
     const cacheControl = opts.cacheControl ?? `public, max-age=${settings['http.cacheMaxAge']}, stale-while-revalidate=86400`
-    const enabled: Record<string, boolean> = {
-      [EVIDENCE_ROUTES.map]: settings['http.route.map'],
-      [EVIDENCE_ROUTES.counts]: settings['http.route.counts'],
-      [EVIDENCE_ROUTES.tag_counts]: settings['http.route.tagCounts'],
-      [EVIDENCE_ROUTES.tag_graph]: settings['http.route.tagGraph'],
-    }
-    if (route !== null && enabled[route] === false) return json(404, { error: 'not_found' }, { 'cache-control': 'no-store' }, head)
+    const target = readRouteAt(route)
+    if (target !== null && isRouteClosed(target, settings)) return json(404, { error: 'not_found' }, { 'cache-control': 'no-store' }, head)
     // 成功结果里带着「这次没取到」的部分时不许缓存：「没问成」不能被 CDN 或浏览器留给下一位读者
     const done = <T>(r: ServiceResult<T>): Response => r.ok
       ? json(200, r.data, { 'cache-control': missedSomething(r.data) ? 'no-store' : cacheControl }, head)
       : json(STATUS[r.error], { error: r.error }, { 'cache-control': 'no-store', ...(r.error === 'unavailable' ? { 'retry-after': '60' } : {}) }, head)
     const bad = () => json(400, { error: 'invalid_input' }, { 'cache-control': 'no-store' }, head)
-    const tagParam = () => { const t = q.get('tag'); return t !== null && t.length > 0 && t.length <= MAX_TAG ? t : null }
-    const levelParam = () => { const l = q.get('level'); return l && (EXTERNAL_LEVELS as readonly string[]).includes(l) ? (l as ExternalLevel) : null }
-    const idParam = () => { const id = q.get('id'); return id && /^[A-Za-z0-9]{1,16}$/.test(id) ? id : null }
 
     try {
-      switch (route) {
-        case EVIDENCE_ROUTES.map: {
-          if (q.has('tag')) { const t = tagParam(); return t ? done(await service.getTagMap(t)) : bad() }
-          const level = levelParam(); const id = idParam()
-          return level && id ? done(await service.getNodeMap(level, id)) : bad()
-        }
-        case EVIDENCE_ROUTES.counts: {
-          const level = levelParam(); const id = idParam()
-          const scope = (q.get('scope') ?? 'primary_topic') as EvidenceCountScope
-          if (!level || !id || !(EVIDENCE_COUNT_SCOPES as readonly string[]).includes(scope)) return bad()
-          return done(await service.getCounts(level, id, scope))
-        }
-        case EVIDENCE_ROUTES.tag_counts: {
-          const t = tagParam()
-          return t ? done(await service.getTagCounts(t)) : bad()
-        }
-        case EVIDENCE_ROUTES.tag_graph: {
-          const focus = q.get('focus')
-          const minSupport = intParam(q.get('min_support'), 1, 50)
-          const maxNodes = intParam(q.get('max_nodes'), 1, 200)
-          if (minSupport === null || maxNodes === null || (focus !== null && focus.length > MAX_TAG)) return bad()
-          return done(await service.getTagGraph({ focus: focus || null, minSupport, maxNodes }))
-        }
-        default:
-          return json(404, { error: 'not_found' }, { 'cache-control': 'no-store' }, head)
-      }
+      if (target === null) return json(404, { error: 'not_found' }, { 'cache-control': 'no-store' }, head)
+      // 这里要等它做完再回：处理函数里抛的错才落得进下面的兜底
+      return await target.handle({ q, service, done, bad })
     } catch (e) {
       log('[evidence.http] handler failed', { route, error: e instanceof Error ? e.message : String(e) })
       return json(500, { error: 'internal' }, { 'cache-control': 'no-store' }, head)

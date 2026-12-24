@@ -10,6 +10,7 @@
  * 生产端＝从原始输入（记录、格子、外部源、编辑操作）算出 payload 的那段代码（服务端）；
  * 消费端＝把 payload 变成读者 / 作者 / 编辑能看的东西的那段代码（present.ts 的视图模型，浏览器里跑）。
  */
+import type { EvidenceRoute } from './routes'
 
 export type EvidenceEntry = 'scholar-meta' | 'scholar-meta/openalex' | 'scholar-meta/service' | 'scholar-meta/http' | 'scholar-meta/client'
 
@@ -31,7 +32,7 @@ export interface EvidenceFeature {
   producer: EvidenceFeatureEnd
   consumer: EvidenceFeatureEnd
   /** 走哪个公开读口；作者 / 编辑侧的功能不经公开读口，为 null */
-  route: 'map' | 'counts' | 'tag_counts' | 'tag_graph' | null
+  route: EvidenceRoute | null
   audience: 'reader' | 'author' | 'editor'
 }
 

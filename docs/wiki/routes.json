@@ -544,11 +544,19 @@
      "reason": "export function createEvidenceHandler"
     },
     {
-     "path": "src/http.ts",
+     "path": "src/routes.ts",
      "needle": "export const EVIDENCE_ROUTES =",
      "id": "s5",
      "role": "implementation",
-     "reason": "export const EVIDENCE_ROUTES ="
+     "reason": "读口路由表唯一的定义处；http与client各以原名转出"
+    },
+    {
+     "id": "dispatch",
+     "path": "src/http-routes.ts",
+     "needle": "export const READ_ROUTES:",
+     "role": "implementation",
+     "reason": "读口分发表：加读口、改参数验形或开关都在这里",
+     "visibility": "internal"
     },
     {
      "path": "src/client.ts",
@@ -559,15 +567,15 @@
     },
     {
      "path": "src/client.ts",
-     "needle": "export const EVIDENCE_CLIENT_ROUTES =",
+     "needle": "EVIDENCE_ROUTES as EVIDENCE_CLIENT_ROUTES",
      "id": "s7",
      "role": "implementation",
-     "reason": "export const EVIDENCE_CLIENT_ROUTES ="
+     "reason": "客户端以原名转出同一份路由表"
     },
     {
      "id": "sdk-request",
      "path": "src/client.ts",
-     "needle": "const get = async <T>",
+     "needle": "const get = async <R",
      "role": "implementation",
      "reason": "SDK请求、状态及验形失败返回null",
      "edit_for": [
@@ -605,6 +613,8 @@
    ],
    "tests": [
     "test/http.test.ts",
+    "test/http-dispatch.test.ts",
+    "test/routes.test.ts",
     "test/integration.test.ts",
     "test/features.test.ts",
     "test/api-surface.test.ts",
@@ -1935,7 +1945,7 @@
     {
      "id": "request-core",
      "path": "src/client.ts",
-     "needle": "const get = async <T>",
+     "needle": "const get = async <R",
      "role": "implementation",
      "visibility": "internal",
      "reason": "新旧工厂共用的请求、错误分类与验形实现"

@@ -204,7 +204,7 @@ describe('读口对标签长度的两道上限', () => {
     expect(guide).toContain(`原文最长 200 个字符`)
     expect(guide).toContain(`归一后最长 ${TAG_MAX_LENGTH} 个字符`)
     expect(guide).toContain('TAG_MAX_LENGTH')
-    expect(read('src/http.ts')).toMatch(/const MAX_TAG = 200\b/)
+    expect(read('src/http-routes.ts')).toMatch(/const MAX_TAG = 200\b/)
   })
 })
 

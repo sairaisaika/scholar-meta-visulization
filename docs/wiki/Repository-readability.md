@@ -64,7 +64,7 @@
 | 引擎 | `src/messages.ts 与 src/messages/{catalog,builtin,format,sections/*,text/*}.ts` | messages.ts 只逐名转出；catalog 是词典类型；builtin 按原键序把各片拼成中英两本；format 是合并与占位符三个小工具；sections（13 个）与 text（11 个）每个文件一个主题，同一组键中文在上、英文紧跟在下，每个不超过 250 行代码。子目录不建 index.ts。 |
 | 引擎 | `src/present.ts 与 src/present/{context,series,view,appraisal,binding,map,works,citation,tag-graph,settings,ledger,community,quality,frames}.ts` | present.ts 只逐名转出 74 个名字；每个文件一类界面，视图类型与视图函数放一起；context 是共用底座。 |
 | 引擎 | `src/service-{api,config,cache,context,records,external,read,bindings}.ts` | 服务门面的平铺拆分：对外类型与常量、配置合成、缓存与并发合并、上下文（类型、建法、各方法共用的兜底）、站内记录装配、向外部源取数、读者用的方法、编辑与作者用的方法。按前缀自动算服务端模块。 |
-| 引擎 | `src/routes.ts` | 中性路由表（不引服务端模块），http 与 client 各以原来的公开名字转出。 |
+| 引擎 | `src/routes.ts、src/http-routes.ts` | routes 是中性路由表（不引任何别的文件），http 与 client 各以原来的公开名字转出；http-routes 是以路由名为键的分发表（开关、验参数、调服务），按前缀自动算服务端模块。 |
 | 引擎 | `src/community.ts 与 src/community-{decide,export,ports,refresh,shards}.ts、src/community-records.ts` | community.ts 只逐名转出；五个文件分别是裁决规则、导出读取与按字段的读取表、宿主端口、整包拉取与合并、分片存储。 |
 | 引擎 | `src/onsite.ts 与 src/onsite-{article,intake,counts}.ts` | onsite.ts 只逐名转出；输入形状、验形与审阅门（有序检查表）、计数与共现图与记录边。 |
 | 引擎 | `src/openalex-{types,meta,taxonomy,candidates,works,group-by,counts,client,source}.ts` | 外部源的共用类型与小工具、各组业务查询（把传输当参数收）、客户端的方法表、客户端到外部源端口的对接；都不调 fetch。 |
@@ -72,7 +72,7 @@
 | 引擎 | `src/latest-per-actor.ts、src/effect-traits.ts、src/small-corpus.ts` | 内部小文件，不进 index.ts：「每人只算最新一条」唯一一份；效应量的小数位规则与适用结局，以度量联合为键；「记录太少」这条限定的门槛与判断。 |
 | 引擎 | `src/{ladder,charts,stats,tags,tagging,quality,synthesis,settings,ports,appraisal,filters,guards,features,manifest,dimensions,effects,workref,doi,orthography,url}.ts` | 原地不动或只做小改。ladder.ts 必须留实现（有测试读它的源码文本）。 |
 | 引擎 | `scripts/check-structure.mjs、scripts/structure/budget.json、scripts/compare-surface.mjs、scripts/compare-test-names.mjs` | 结构闸与只许变短的预算清单；搬家时手工用的两份比对脚本（入口的类型面与词典、用例全名只增不减）。 |
-| 引擎 | `test/type-surface.test.ts、test/ledger.test.ts、test/effects.test.ts、test/service-cache.test.ts、test/service-config.test.ts、test/service-context.test.ts` | 新增的常驻测试。其余测试文件位置不变。 |
+| 引擎 | `test/type-surface.test.ts、test/ledger.test.ts、test/effects.test.ts、test/service-cache.test.ts、test/service-config.test.ts、test/service-context.test.ts、test/http-dispatch.test.ts、test/routes.test.ts` | 新增的常驻测试。其余测试文件位置不变。 |
 | 平台 | `scripts/{intake,export,sample,replay,check,redact,import,tag,abstracts,evaluate}.ts` | 十个命令入口，路径、命令名、退出码不变；互相不引入；业务规则搬去 lib。 |
 | 平台 | `scripts/lib/tagger.ts` | 冻结文件：会进打标签器版本哈希的全部定义，原样搬，文件头写明不许改字节。 |
 | 平台 | `scripts/lib/export-core.ts、scripts/lib/export-run.ts` | export-core 是拆成具名纯函数的导出内容；export-run 是运行、写出与导出文件清单表。 |
@@ -98,7 +98,7 @@
 | P0-6 | 引擎 | 词典按节拆开，中英上下相邻 | P0-1、P0-2、P0-4 | 中 | 测试过了 |
 | P0-7 | 引擎 | 视图按界面拆开，present.ts 只剩逐名转出 | P0-5、P0-6 | 中 | 没开始 |
 | P0-8 | 引擎 | 服务门面：闭包拆成显式上下文加平铺文件 | P0-2、P0-3、P0-4 | 高 | 测试过了 |
-| P0-9 | 引擎 | 路由表合一，http 改成分发表 | P0-1、P0-2、P0-4、P0-8 | 中 | 没开始 |
+| P0-9 | 引擎 | 路由表合一，http 改成分发表 | P0-1、P0-2、P0-4、P0-8 | 中 | 测试过了 |
 | P0-10 | 引擎 | 社区模块：五件事分五个文件，再拆裁决与分片刷新 | P0-3、P0-4、P0-5 | 高 | 没开始 |
 | P0-11 | 引擎 | 站内入库：四件事分开，intakeArticle 改成有序检查表 | P0-3、P0-4、P0-5 | 中 | 没开始 |
 | P0-12 | 引擎 | 外部源：传输留在入口，业务查询平铺拆开 | P0-2、P0-4 | 中 | 测试过了 |
@@ -298,6 +298,14 @@
 **实现**：1) 新建中性的 src/routes.ts，http 与 client 各自以原名转出；2) manifest.ts 与 features.ts 改引 routes.ts；3) createEvidenceHandler 改成 Record<路由名, 处理函数> 的分发表，参数解析小函数提到顶层；4) guards 按路由名取验形函数，漏写编译不过；5) 客户端新旧两套方法签名先保持手写，用映射类型合一只在类型面快照文字不变时才做。
 
 **怎么算做完**：http、client-result、features 三组测试不改断言全过；三份快照零差异；入口依赖闸与产物闸通过；http.ts 里没有按路由的 switch。
+
+**实测（做完这一项时量的）**：场景是 `SMV-READABILITY-015`（路由表加一条而分发表或验形表没写，类型检查失败）与 `SMV-READABILITY-016`（读口路径的字面量只许写在路由表文件里）。先红的检查：结构闸的 `route-paths` 规则加上「只许写在 `src/routes.ts`」（原先只查「不止一个文件」），同时从预算里删掉这一条——闸红在 `src/client.ts`、`src/http.ts` 两个文件。动 `src/` 之前先补了 `test/http-dispatch.test.ts`（62 例），对着没改的代码就是绿的：每条路径用什么实参调服务的哪个方法、越界回 400 且不调服务、路径只认整段（大小写、多一段、`constructor` 这类对象自带的名字都是 404）、方法不对时连设置都不读、没有这条路由时设置已经读过、关掉的读口先回 404 不看参数、读设置失败按缺省值来、五个方法各自抛错时日志里记的路径。拆完：`createEvidenceHandler` 67 → 36 行（里面那个处理请求的函数 62 → 31 行），`src/http.ts` 139 → 93 行（含注释与空行），里面没有 `switch`、没有开关表；`src/routes.ts` 12 行；`src/http-routes.ts` 92 行，四个处理函数最长 7 行；`src/client.ts` 119 → 135 行（多的是那张按路由名取验形函数的表），`createClientMethods` 42 → 46 行。预算里不止一处的规则 2 → 1（剩外部节点编号的格式），超宽行 129 → 128（`client.ts` 少一行）；新文件里没有超宽的行。四份快照零差异，`src/types.ts` 没动，`test/http.test.ts`、`test/client-result.test.ts`、`test/features.test.ts` 一个字没改全过；入口依赖闸、产物闸、安装包闸通过。jest 用例全名 1125 → 1204，只增不减；测试标记 294 → 302，每个编号的处数不减。新测试用 8 处临时改动确认会红后还原（开关串了、处理函数串了、交给处理函数时不等它做完、不看开关、标签上限差一、路径不分大小写、验形函数串了、客户端路由串了）。
+
+与计划不同的几处。一是多一个文件 `src/http-routes.ts`：分发表与四个处理函数、取参数的小函数放在这里，`http.ts` 只留传输那一层；计划只说「改成分发表、参数解析提到顶层」，没说放哪。二是开关也并进了分发表（每条一行：`enabledBy` 加 `handle`），不是另留一张以路径为键的开关表——这样加一条读口在服务端只改一处。三是按路由名取验形函数的表放在 `src/client.ts` 里，没有放进 `src/guards.ts`：`guards.ts` 被主入口整个转出（`export *`），往里加一个导出就动了接口快照。四是客户端新旧两套方法签名仍是手写的，没有用映射类型合一。五是先红的检查不是新加一条规则，而是把已有的 `route-paths` 收紧并删掉它的预算。六是 `test/doc-examples.test.ts` 改了一处路径：它读源码核对「标签原文最长 200 个字符」这个常量，常量跟着取参数的函数搬到了 `http-routes.ts`，断言的内容没变。七是没有分「搬」与「改写」两次提交：四个处理函数的函数体是从 `switch` 的四个分支里原样搬的（只把闭包里的 `tagParam()` 换成 `tagParam(q)` 这一类），`switch` 换成查表与开关表并进分发表是改写，两样在同一次提交里，靠先补的特征测试兜着。
+
+逐字之外的改动：认路由从「拿路径去比四个常量」改成查一张「路径 → 路由名」的表（用 `Map`，所以 `constructor`、`__proto__` 这类名字不会认成路由）；开关从「以路径为键的一张表，值严格等于 false 就关」改成「分发表里这条路由的开关项严格等于 false 就关」；交给处理函数时写成 `return await`，处理函数里抛的错才落得进原来那个兜底的 500。两个公开常量现在是同一个对象（值相同、身份变了），已写进 CHANGELOG；装包用的接入方看不到差别（五个入口各自打包）。
+
+搬的时候看到、没有修的（交维护者）：`/counts` 的 `scope` 给成空串（`?scope=`）回 400，不给才用缺省的 `primary_topic`，而共现图的 `min_support=`、`max_nodes=`、`focus=` 给成空串都当没给——同一个读口族里「空串」两种待法；`/map` 同时给了 `tag` 与 `level`、`id` 时只看 `tag`，后两个不验形、不报错；读设置发生在认路由之前，所以打到前缀之外或不存在的路径也会读一次设置（接入方的设置读法若要查库，这是一次白读）；`id` 的格式在读口这里是「1 到 16 位字母数字」，比服务里的节点编号规则宽，不合规则的要到服务里才被挡下（计划写明这两条不合并）。
 
 **风险**：中。routes.ts 一旦引了服务端模块，浏览器包就带上服务端代码，靠 P0-2 的闸拦。两个公开常量变成同一个对象（值相等、身份变了），要写进 CHANGELOG。
 

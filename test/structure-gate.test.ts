@@ -354,6 +354,36 @@ describe('结构闸：喂违规样本，闸失败', () => {
     })
   })
 
+  describe('读口路径的字面量只许写在路由表文件里', () => {
+    const table = "export const R = {\n  map: '/map',\n  counts: '/counts',\n} as const\n"
+
+    // @spec SMV-READABILITY-016
+    it.each([['服务端读口', 'src/http.ts'], ['客户端', 'src/client.ts'], ['子目录里同名的文件', 'src/sub/routes.ts']])(
+      '全仓只有一处，但写在%s里：失败并点出文件', (_name, file) => {
+        const r = check({ [file]: table })
+        expectFails(r, `（route-paths）只许写在 src/routes.ts，现在还出现在：${file}`)
+        expect(r.out).not.toContain('只许定义一处')
+      })
+
+    // @spec SMV-READABILITY-016
+    it('路由表文件里有，别处又抄了一份：两条都报；预算登记了两处也不放行', () => {
+      const files = { 'src/routes.ts': table, 'src/client.ts': table }
+      expectFails(check(files), '（route-paths）只许定义一处，现在有 2 个文件', '只许写在 src/routes.ts，现在还出现在：src/client.ts（这一条没有预算）')
+      const r = check(files, { rules: { 'route-paths': 2 } })
+      expectFails(r, '只许写在 src/routes.ts，现在还出现在：src/client.ts')
+      expect(r.out).not.toContain('只许定义一处')
+    })
+
+    // @spec SMV-READABILITY-016
+    it('只在路由表文件里写、别处引用：通过；别的规则不受「只许写在哪」影响', () => {
+      expectPasses(check({
+        'src/routes.ts': table,
+        'src/http.ts': "import { R } from './routes'\nexport const paths = [R.map, R.counts]\nexport const other = { name: 'map', path: R.map }\n",
+        'src/stats.ts': 'export const MIN_N_FOR_SHARE = 30\n',
+      }))
+    })
+  })
+
   describe('引用不成环（只引类型的也算）', () => {
     // @spec SMV-READABILITY-012
     it('甲运行时引乙、乙只引甲的类型：失败并印出这个环', () => {

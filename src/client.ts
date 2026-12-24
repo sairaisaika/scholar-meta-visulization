@@ -2,16 +2,28 @@
  * 浏览器 / 移动端读口客户端，只请求宿主 API。旧工厂返回 data/null；
  * 结果式工厂保留错误类别、HTTP 状态与重试提示，失败均不能当作成功空集。
  */
-import type { EvidenceCountScope, EvidenceCountsData, EvidenceOnsiteCounts, EvidenceScaleLevel, EvidenceTagGraph } from './types'
+import type { EvidenceCountScope, EvidenceCountsData, EvidenceMapData, EvidenceOnsiteCounts, EvidenceScaleLevel, EvidenceTagGraph } from './types'
 import { isEvidenceCountsData, isEvidenceMapData, isEvidenceOnsiteCounts, isEvidenceTagGraph } from './guards'
+import { EVIDENCE_ROUTES } from './routes'
+import type { EvidenceRoute } from './routes'
 
-/** 与服务端 EVIDENCE_ROUTES 的四条路径保持一致。 */
-export const EVIDENCE_CLIENT_ROUTES = {
-  map: '/map',
-  counts: '/counts',
-  tag_counts: '/tags/counts',
-  tag_graph: '/tags/graph',
-} as const
+/** 与服务端 EVIDENCE_ROUTES 是同一份路由表（定义在 routes.ts），这里以客户端原来的名字转出。 */
+export { EVIDENCE_ROUTES as EVIDENCE_CLIENT_ROUTES } from './routes'
+
+/** 每条读口回来的是哪个契约类型 */
+interface RouteData {
+  map: EvidenceMapData
+  counts: EvidenceCountsData
+  tag_counts: EvidenceOnsiteCounts
+  tag_graph: EvidenceTagGraph
+}
+/** 按路由名取验形函数：路由表加了一条而这里（或上面那张表）没写，编译不过。 */
+const ROUTE_GUARDS: { [R in EvidenceRoute]: (x: unknown) => x is RouteData[R] } = {
+  map: isEvidenceMapData,
+  counts: isEvidenceCountsData,
+  tag_counts: isEvidenceOnsiteCounts,
+  tag_graph: isEvidenceTagGraph,
+}
 
 export interface EvidenceClientOptions {
   /** 读口前缀，缺省 `/api/evidence`（同源相对路径）。 */
@@ -52,7 +64,11 @@ const failure = (error: EvidenceClientError, status: number | null, retryAfter: 
 /** 新旧接口共用请求和 guard；旧调用不读取失败响应正文。 */
 function createClientMethods(opts: EvidenceClientOptions, diagnostics: boolean) {
   const base = (opts.baseUrl ?? '/api/evidence').replace(/\/+$/, '')
-  const get = async <T>(route: string, params: Record<string, string | number | undefined | null>, guard: (x: unknown) => x is T): Promise<EvidenceClientResult<T>> => {
+  const get = async <R extends EvidenceRoute>(
+    name: R, params: Record<string, string | number | undefined | null>,
+  ): Promise<EvidenceClientResult<RouteData[R]>> => {
+    const route = EVIDENCE_ROUTES[name]
+    const guard: (x: unknown) => x is RouteData[R] = ROUTE_GUARDS[name]
     let query: string
     try {
       // 不使用 URLSearchParams，保留移动端兼容。
@@ -83,13 +99,13 @@ function createClientMethods(opts: EvidenceClientOptions, diagnostics: boolean) 
     } catch { return failure('invalid_response', status, null) }
   }
   return {
-    getTagMap: (tag: string) => get(EVIDENCE_CLIENT_ROUTES.map, { tag }, isEvidenceMapData),
-    getNodeMap: (level: Exclude<EvidenceScaleLevel, 'tag'>, id: string) => get(EVIDENCE_CLIENT_ROUTES.map, { level, id }, isEvidenceMapData),
+    getTagMap: (tag: string) => get('map', { tag }),
+    getNodeMap: (level: Exclude<EvidenceScaleLevel, 'tag'>, id: string) => get('map', { level, id }),
     getCounts: (level: Exclude<EvidenceScaleLevel, 'tag'>, id: string, scope: EvidenceCountScope = 'primary_topic') =>
-      get<EvidenceCountsData>(EVIDENCE_CLIENT_ROUTES.counts, { level, id, scope }, isEvidenceCountsData),
-    getTagCounts: (tag: string) => get<EvidenceOnsiteCounts>(EVIDENCE_CLIENT_ROUTES.tag_counts, { tag }, isEvidenceOnsiteCounts),
+      get('counts', { level, id, scope }),
+    getTagCounts: (tag: string) => get('tag_counts', { tag }),
     getTagGraph: (q: { focus?: string | null; minSupport?: number; maxNodes?: number } = {}) =>
-      get<EvidenceTagGraph>(EVIDENCE_CLIENT_ROUTES.tag_graph, { focus: q.focus, min_support: q.minSupport, max_nodes: q.maxNodes }, isEvidenceTagGraph),
+      get('tag_graph', { focus: q.focus, min_support: q.minSupport, max_nodes: q.maxNodes }),
   }
 }
 
