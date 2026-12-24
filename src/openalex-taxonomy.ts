@@ -77,7 +77,7 @@ async function nodeBundleOr404(ctx: OpenAlexTransport, level: OpenAlexNodeLevel,
     works_count: typeof d.works_count === 'number' ? d.works_count : null,
   })
 
-  // 兄弟：同级列表按父过滤（domain 级无父 ⇒ 全部 domain）。⚠️ 不读实体自带的 siblings[]（见头注：上级级别那不是同父兄弟）
+  // 兄弟：同级列表按父过滤（domain 级无父 ⇒ 全部 domain）。⚠️ 不读实体自带的 siblings[]（上级级别那不是同父兄弟，实测见 docs/integration.md「外部源的实测成本」）
   // 实体拿到了、列表没拿到：回残缺 bundle（兄弟为空或不全）比整体 null 强——调用方仍能画焦点与祖先
   const listPath = spec.parent === null
     ? `/${spec.path}?${SIBLING_SELECT}`

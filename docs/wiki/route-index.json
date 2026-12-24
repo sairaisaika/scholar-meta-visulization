@@ -145,7 +145,7 @@
           "role": "implementation",
           "reason": "export function createOpenAlexSource",
           "line": 203,
-          "sha256": "11c6341b7e2c01b51dae93b49e1fea6456f33dbe29e7761a56baeb2314693a0d"
+          "sha256": "89763a78751a7661800f6f6aec6d82d2cb15b293cf4585ed7cc2fa999a34e23a"
         },
         {
           "path": "src/openalex-counts.ts",
@@ -322,7 +322,7 @@
           "role": "implementation",
           "reason": "export function createOpenAlexClient",
           "line": 184,
-          "sha256": "11c6341b7e2c01b51dae93b49e1fea6456f33dbe29e7761a56baeb2314693a0d"
+          "sha256": "89763a78751a7661800f6f6aec6d82d2cb15b293cf4585ed7cc2fa999a34e23a"
         },
         {
           "path": "src/openalex.ts",
@@ -331,7 +331,7 @@
           "role": "implementation",
           "reason": "export function isFreeOpenAlexPath",
           "line": 80,
-          "sha256": "11c6341b7e2c01b51dae93b49e1fea6456f33dbe29e7761a56baeb2314693a0d"
+          "sha256": "89763a78751a7661800f6f6aec6d82d2cb15b293cf4585ed7cc2fa999a34e23a"
         },
         {
           "path": "src/service.ts",
@@ -353,7 +353,7 @@
           ],
           "visibility": "internal",
           "line": 115,
-          "sha256": "11c6341b7e2c01b51dae93b49e1fea6456f33dbe29e7761a56baeb2314693a0d"
+          "sha256": "89763a78751a7661800f6f6aec6d82d2cb15b293cf4585ed7cc2fa999a34e23a"
         }
       ]
     },
@@ -2648,7 +2648,7 @@
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
           "line": 203,
-          "sha256": "11c6341b7e2c01b51dae93b49e1fea6456f33dbe29e7761a56baeb2314693a0d"
+          "sha256": "89763a78751a7661800f6f6aec6d82d2cb15b293cf4585ed7cc2fa999a34e23a"
         },
         {
           "id": "records",

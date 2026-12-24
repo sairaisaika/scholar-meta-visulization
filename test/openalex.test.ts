@@ -438,6 +438,17 @@ describe('OpenAlex · 单篇名片与标题搜索（0.6.0）', () => {
       oa_url: 'https://www.bmj.com/content/366/bmj.l4898', is_retracted: false,
     })
   })
+  it('名片请求的 select 整串：十六列一列不少（少一列，名片上对应的字段就静悄悄变成空）', async () => {
+    const f = jest.fn().mockResolvedValue(res(200, work))
+    await client(f).fetchWorkCard({ kind: 'openalex', value: 'W2741809807' })
+    expect(urls(f)[0]).toBe('https://api.openalex.org/works/W2741809807?select=id,doi,ids,title,publication_year,type,authorships,'
+      + 'primary_location,open_access,topics,keywords,mesh,cited_by_count,language,abstract_inverted_index,is_retracted')
+  })
+  it('先 429 再 404 ⇒ 重试之后仍认得「明确没有」：名片回 not_found，不是 error', async () => {
+    const f = jest.fn().mockResolvedValueOnce(tooMany()).mockResolvedValueOnce(res(404, { error: 'not found' }))
+    expect(await client(f).fetchWorkCard({ kind: 'pmid', value: '31462531' })).toEqual({ kind: 'not_found' })
+    expect(f).toHaveBeenCalledTimes(2)
+  })
   it('W 编号与 PMID 各走自己的路径；404 是 not_found，其他失败与坏形状是 error（不是「没有」）', async () => {
     const f = jest.fn()
       .mockResolvedValueOnce(res(200, work))
@@ -518,6 +529,12 @@ describe('OpenAlex · 节点不存在与没问成分开；日志不带读者在�
       .mockResolvedValueOnce(res(200, { results: [{ id: 'https://openalex.org/domains/1', display_name: 'Life Sciences', works_count: 1 }] }))
     const found = await createOpenAlexClient({ fetch: asFetch(ok), log: jest.fn() }).lookupNode('domain', '4')
     expect(found).toMatchObject({ kind: 'found', bundle: { node: { id: 'openalex:4' }, siblings: [{ id: 'openalex:1' }] } })
+  })
+
+  it('先 429 再 404 ⇒ 重试之后节点仍是 not_found，不是「没问成」', async () => {
+    const f = jest.fn().mockResolvedValueOnce(tooMany()).mockResolvedValueOnce(res(404, { error: 'not found' }))
+    expect(await createOpenAlexClient({ fetch: asFetch(f), log: jest.fn() }).lookupNode('topic', 'T99999')).toEqual({ kind: 'not_found' })
+    expect(f).toHaveBeenCalledTimes(2)
   })
 
   // @spec SMV-SOURCE-012

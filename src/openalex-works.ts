@@ -15,7 +15,7 @@ export const OPENALEX_WORKS_LIMIT = 25
 
 /**
  * 下钻层：某主题下**被引最多的 25 篇**（**1 credit**）。⚠️ 这是**示例，不是全体**——ADHD 主题全量 110,442 篇，
- * 这里只有 25 篇；「这个领域长什么样」一律走下面的全量计数（`groupByWorks`，同样 1 credit），UI 上这一层标明「示例」。
+ * 这里只有 25 篇；「这个领域长什么样」一律走全量计数（`openalex-group-by.ts` 的 `groupByWorks`，同样 1 credit），UI 上这一层标明「示例」。
  *
  * 已撤稿的在查询里就排掉（`is_retracted:false`）——
  * 撤稿论文出现在「相关研究」里是实打实的误导。`select` 压体积，只取画图与署名要用的列。

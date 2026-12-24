@@ -124,6 +124,40 @@ describe('① 全量计数装配', () => {
       GROUPS['authorships.institutions.type'] = saved
     }
   })
+  it('交集那一轮按本口径的过滤串去问（不是另一种口径）；带交叉表那一维的出处把两维分组的 1 credit 也记上', async () => {
+    const r = router()
+    const client = createOpenAlexClient({ fetch: r.f as unknown as typeof fetch, log: () => {} })
+    const c = (await fetchEvidenceCounts(client, 'topic', 'T10537', 'primary_topic', { now: NOW }))!
+    const overlapFilters = r.f.mock.calls
+      .map(([url]) => new URL(url).searchParams)
+      .filter((q) => q.get('group_by') === 'authorships.institutions.type' && /authorships\.institutions\.type:/.test(q.get('filter') ?? ''))
+      .map((q) => q.get('filter'))
+      .sort()
+    expect(overlapFilters).toEqual(['company', 'education', 'government', 'healthcare'].map((k) => `primary_topic.id:T10537,authorships.institutions.type:${k}`))
+    const s = Object.fromEntries(c.series.map((x) => [x.dimension, x]))
+    // 机构部门：自己的分组 1 + 另查的分母 1 + 两维分组 1；全球南方同一个分母、没有交叉表，少那 1
+    expect([s.institution_type.provenance.credits, s.global_south.provenance.credits]).toEqual([3, 2])
+  })
+  it('机构部门只有一个桶 ⇒ UpSet 为 null，且不发第二轮请求', async () => {
+    const saved = GROUPS['authorships.institutions.type']
+    GROUPS['authorships.institutions.type'] = [{ key: 'education', count: 70 }]
+    try {
+      const r = router()
+      const c = (await fetchEvidenceCounts(createOpenAlexClient({ fetch: r.f as unknown as typeof fetch, log: () => {} }), 'topic', 'T1', 'primary_topic', { now: NOW }))!
+      expect(c.series.find((x) => x.dimension === 'institution_type')!.cells.map((x) => x.key)).toEqual(['education'])
+      expect(c.overlap).toBeNull()
+      expect(r.f.mock.calls.some(([url]) => /authorships\.institutions\.type:education/.test(decodeURIComponent(url)))).toBe(false)
+    } finally {
+      GROUPS['authorships.institutions.type'] = saved
+    }
+  })
+  it('第二轮有一个集合没查成 ⇒ UpSet 为 null（不出半张交集图）；第一轮的维度照常', async () => {
+    const r = router({ fail: (u) => decodeURIComponent(u).includes('authorships.institutions.type:company') })
+    const c = (await fetchEvidenceCounts(createOpenAlexClient({ fetch: r.f as unknown as typeof fetch, log: () => {} }), 'topic', 'T1', 'primary_topic', { now: NOW }))!
+    expect(c.overlap).toBeNull()
+    expect(c.series.find((x) => x.dimension === 'institution_type')!.cells).toHaveLength(5)
+    expect(c.series.length).toBe(9)
+  })
   it('全部失败 ⇒ null；节点 id 形状不对 ⇒ null 且不出网', async () => {
     const r = router({ fail: () => true })
     expect(await fetchEvidenceCounts(createOpenAlexClient({ fetch: r.f as unknown as typeof fetch, log: () => {} }), 'topic', 'T1', 'topics')).toBeNull()
@@ -153,6 +187,15 @@ describe('② 缩放包与示例', () => {
     expect(urls[0]).toContain('filter=primary_topic.subfield.id:2738,is_retracted:false')
     expect(urls[0]).toContain('per_page=10')
     expect(recs[0]).toMatchObject({ id: 'openalex:W1', study_type: null, publication_type: 'article', effect: null, topic_ids: ['openalex:2738'] })
+  })
+  it('按节点取示例：没给篇数时读设置包的 external.sampleSize；调用方给了篇数以调用方为准；都没有用缺省', async () => {
+    const urls: string[] = []
+    const f = asFetch((u) => { urls.push(u); return res(200, { results: [] }, 1) })
+    const withSettings = createOpenAlexClient({ fetch: f }, { 'external.sampleSize': 7 })
+    await withSettings.fetchWorksForNode('subfield', '2738')
+    await withSettings.fetchWorksForNode('subfield', '2738', 3)
+    await createOpenAlexClient({ fetch: f }).fetchWorksForNode('subfield', '2738')
+    expect(urls.map((u) => /[?&]per_page=(\d+)/.exec(u)?.[1])).toEqual(['7', '3', '25'])
   })
 })
 
