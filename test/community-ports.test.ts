@@ -1,7 +1,7 @@
 /**
- * 特征测试（只钉现状，不带场景标记）：把导出装成宿主端口之后，`records()` 的两处细节——
+ * 特征测试（只钉现状，不带场景标记）：把导出装成宿主端口之后，`outcomes()` 里研究编号的先后，与 `records()` 的两处细节——
  * 取数时间从哪来、给每篇作品取结果行时是按作品键查的。拆 `createCommunityPorts` 时这两处各改写过一行，先钉住。
- * 第二处看着不像本意（已记进疑似缺陷清单），照现状钉。
+ * `records()` 的第二处看着不像本意（已记进疑似缺陷清单），照现状钉。
  */
 import { createCommunityPorts } from '../src/community'
 import type { EvidenceCommunityExport, EvidenceCommunityWork } from '../src/types'
@@ -72,5 +72,21 @@ describe('特征：createCommunityPorts(...).records', () => {
     expect(out.records.map((r) => r.data_provenance)).toEqual([undefined, undefined])
     expect(out.contexts).toEqual([])
     expect(out.issues).toEqual([])
+  })
+})
+
+describe('特征：createCommunityPorts(...).outcomes', () => {
+  it('研究编号的先后：编辑层独立性断言给的 → 行里自己写的 → 作品键；相依编号只认断言给的，否则用作品键', () => {
+    const independence = { study_id: 'nct:editor', dependence_id: 'dep:editor', independence_verified: true }
+    const idsOf = (own: string | null, asserted: boolean) => {
+      const w = work('openalex:W2', [], true)
+      const r = w.rows[0]!
+      if (own) r.input.context.study_id = own
+      if (asserted) r.decision.independence = independence
+      return createCommunityPorts(exportOf([w])).outcomes('openalex:W2').map((o) => [o.context.study_id, o.context.dependence_id])
+    }
+    expect(idsOf('nct:row', true)).toEqual([['nct:editor', 'dep:editor']])
+    expect(idsOf('nct:row', false)).toEqual([['nct:row', 'openalex:W2']])
+    expect(idsOf(null, false)).toEqual([['openalex:W2', 'openalex:W2']])
   })
 })

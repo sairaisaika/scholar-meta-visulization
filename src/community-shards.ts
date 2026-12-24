@@ -204,7 +204,8 @@ async function refreshShardsOnce(opts: CommunityShardRefreshOptions, progress: S
   const extraValues = readExtras(extraRaw, issues)
 
   const reusable = prev !== null && prev.base === base ? prev : null
-  const gathered = await gatherShards(plan, reusable, load, opts.sha256, progress)
+  // 哈希按方法调（不拆成裸函数传）：宿主的选项可以是类实例，方法里用得到 this
+  const gathered = await gatherShards(plan, reusable, load, (t) => opts.sha256(t), progress)
   if ('failed' in gathered) return fail(gathered.failed, gathered.path)
   const { fresh } = gathered
   progress.shards.removed = prev ? Object.keys(prev.shards).filter((p) => !paths.has(p)).length : 0

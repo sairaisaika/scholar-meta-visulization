@@ -4397,7 +4397,7 @@
           "role": "contract",
           "reason": "分片存储的增量刷新：按内容寻址、先记 pending 再写分片、最后换索引；读取、体检与分片版的合并在同一文件",
           "line": 140,
-          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
+          "sha256": "c3ea8a274451e5601686695e7bab35deeb332682e865eab9a5d37de34bd1f0bf"
         }
       ]
     },
@@ -4581,7 +4581,7 @@
           "role": "declaration",
           "reason": "宿主实现的存储端口：读 / 写索引，读 / 写 / 删一个分片",
           "line": 66,
-          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
+          "sha256": "c3ea8a274451e5601686695e7bab35deeb332682e865eab9a5d37de34bd1f0bf"
         },
         {
           "id": "index",
@@ -4590,7 +4590,7 @@
           "role": "declaration",
           "reason": "索引：生效的分片清单、附带文件、两张待清理的键清单",
           "line": 40,
-          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
+          "sha256": "c3ea8a274451e5601686695e7bab35deeb332682e865eab9a5d37de34bd1f0bf"
         },
         {
           "id": "refresh",
@@ -4600,7 +4600,7 @@
           "reason": "增量刷新：按内容寻址、先记 pending 再写分片、最后换索引",
           "visibility": "public",
           "line": 140,
-          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
+          "sha256": "c3ea8a274451e5601686695e7bab35deeb332682e865eab9a5d37de34bd1f0bf"
         },
         {
           "id": "read",
@@ -4609,8 +4609,8 @@
           "role": "implementation",
           "reason": "按标签键只读相关分片，跨片去重，读不到如实报",
           "visibility": "public",
-          "line": 368,
-          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
+          "line": 369,
+          "sha256": "c3ea8a274451e5601686695e7bab35deeb332682e865eab9a5d37de34bd1f0bf"
         },
         {
           "id": "merge",
@@ -4618,8 +4618,8 @@
           "needle": "export async function mergeCommunityRecordsFromShards",
           "role": "consumer",
           "reason": "与整份快照的合并共用同一段代码；读不成返回原因，不抛",
-          "line": 486,
-          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
+          "line": 487,
+          "sha256": "c3ea8a274451e5601686695e7bab35deeb332682e865eab9a5d37de34bd1f0bf"
         },
         {
           "id": "memory",
@@ -4628,8 +4628,8 @@
           "role": "implementation",
           "reason": "端口的内存参考实现（测试与示例）",
           "visibility": "public",
-          "line": 510,
-          "sha256": "c12ccb9552ef27c1133df24d59af272116af35225a1b9040f7b23dafab7f5147"
+          "line": 511,
+          "sha256": "c3ea8a274451e5601686695e7bab35deeb332682e865eab9a5d37de34bd1f0bf"
         }
       ]
     },

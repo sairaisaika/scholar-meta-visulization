@@ -460,6 +460,20 @@ describe('refreshCommunityShards', () => {
     expect(await refreshCommunityShards({ base: BASE, get: s.get, sha256: async (t) => sha(t).toUpperCase(), store: w.store, now: () => new Date(LATER) })).toMatchObject({ status: 'updated' })
   })
 
+  it('特征：宿主用类实例当选项、哈希方法里用到 this，导出没有附带文件 ⇒ 分片的哈希照样按方法调，刷新成功', async () => {
+    const s = site(v1(), { extras: {} })
+    class Host {
+      base = BASE
+      get = s.get
+      store = createMemoryShardStore()
+      algorithm = 'sha256'
+      async sha256(t: string) { return createHash(this.algorithm).update(t, 'utf8').digest('hex') }
+    }
+    const host = new Host()
+    expect(await refreshCommunityShards(host)).toMatchObject({ status: 'updated', shards: { downloaded: 3, reused: 0 } })
+    expect(await ids(host.store)).toEqual([1, 2, 3, 4, 5].map(id))
+  })
+
   it('⑫ 索引读回形状残缺：当没有，整份重拉；换了导出根也整份重拉', async () => {
     const s = site(v1())
     const w = watched()
