@@ -30,6 +30,12 @@ describe('读口分发：每条路径调服务的哪个方法、传什么', () =
     ['/map?level=topic&id=T10537', ['getNodeMap', 'topic', 'T10537']],
     ['/map?level=domain&id=4', ['getNodeMap', 'domain', '4']],
     ['/map?tag=a&level=topic&id=T1', ['getTagMap', 'a']],
+    // 实参原样传：编号不改大小写，标签两头的空白不剪
+    ['/map?level=topic&id=t1Ab', ['getNodeMap', 'topic', 't1Ab']],
+    ['/map?tag=%20a%20', ['getTagMap', ' a ']],
+    ['/counts?level=topic&id=t1Ab', ['getCounts', 'topic', 't1Ab', 'primary_topic']],
+    ['/tags/counts?tag=%20a%20', ['getTagCounts', ' a ']],
+    ['/tags/graph?focus=%20a%20', ['getTagGraph', { focus: ' a ', minSupport: undefined, maxNodes: undefined }]],
     ['/counts?level=field&id=17', ['getCounts', 'field', '17', 'primary_topic']],
     ['/counts?level=topic&id=T1&scope=topics', ['getCounts', 'topic', 'T1', 'topics']],
     ['/tags/counts?tag=adhd', ['getTagCounts', 'adhd']],
@@ -51,6 +57,7 @@ describe('读口分发：每条路径调服务的哪个方法、传什么', () =
     '/tags/counts?tag=', `/tags/counts?tag=${'x'.repeat(201)}`,
     `/tags/graph?focus=${'x'.repeat(201)}`, '/tags/graph?min_support=51', '/tags/graph?max_nodes=0', '/tags/graph?max_nodes=201',
     '/tags/graph?min_support=12345', '/tags/graph?max_nodes=-1', '/tags/graph?max_nodes=1.5',
+    '/tags/graph?min_support=00001', '/tags/graph?max_nodes=00060',
   ])('%s ⇒ 400、no-store、不调服务的读者方法', async (path) => {
     const { service, calls } = spy()
     const res = await get(createEvidenceHandler(service), `/api/evidence${path}`)
@@ -78,6 +85,7 @@ describe('读口分发：路径怎么认', () => {
   it.each([
     ['/api/evidence', 404], ['/api/evidence/', 404], ['/api/evidence/map/extra?tag=a', 404], ['/api/evidence/MAP?tag=a', 404],
     ['/api/evidencemap?tag=a', 404], ['/api/evidenceconstructor', 404], ['/api/evidence/tags', 404], ['/api/evidence/tag_graph', 404],
+    ['/api/evidence/tags//counts?tag=a', 404], ['/api/evidence//map?tag=a', 404], ['/api/evidence/tags//graph', 404],
     ['/api/evidence/__proto__', 404], ['/api/evidence/toString', 404], ['/other/map?tag=a', 404],
     ['/api/evidence/map/?tag=a', 200], ['/api/evidence/map///?tag=a', 200],
   ])('%s ⇒ %d', async (path, status) => {

@@ -71,7 +71,9 @@ const RULES = [
   { id: 'latest-order', what: '同一个人的两条表态谁更晚', pattern: /\b(?:const|function)\s+later\b/g },
   { id: 'actor-key', what: '表态的人怎么拼成一个键', pattern: /\b(?:const|function)\s+actorKey\b/g },
   {
-    id: 'route-paths', what: '读口路径的字面量', pattern: /^[ \t]*\w+:[ \t]*'\/[a-z][a-z/_-]*',?[ \t]*$/gm, per: 'file',
+    // 认的是「键: '/小写路径'」这种写法，一行一个键或同一行写完的对象都算，三种引号都算；
+    // 不是某个键的值、直接当字符串用的路径（如缺省的挂载前缀）不归这条管。
+    id: 'route-paths', what: '读口路径的字面量', pattern: /\w+:[ \t]*(['"`])\/[a-z][a-z/_-]*\1/g, per: 'file',
     only: 'src/routes.ts',
   },
   { id: 'node-id-shape', what: '外部节点编号的格式', pattern: /\/\^T\\d[^/\n]*\$\//g },

@@ -59,7 +59,7 @@
 
 | 仓 | 路径 | 放什么 |
 |---|---|---|
-| 引擎 | `src/index.ts、client.ts、service.ts、http.ts、openalex.ts` | 五个入口，路径不变。index.ts 仍是 export *；service.ts 只剩装配与逐名转出；http.ts 是分发表；openalex.ts 留传输与 fetch 的调用点。 |
+| 引擎 | `src/index.ts、client.ts、service.ts、http.ts、openalex.ts` | 五个入口，路径不变。index.ts 仍是 export *；service.ts 只剩装配与逐名转出；http.ts 只留传输那一层（分发表在 http-routes.ts，路由表在 routes.ts）；openalex.ts 留传输与 fetch 的调用点。 |
 | 引擎 | `src/types.ts` | 契约，一个字节不动。 |
 | 引擎 | `src/messages.ts 与 src/messages/{catalog,builtin,format,sections/*,text/*}.ts` | messages.ts 只逐名转出；catalog 是词典类型；builtin 按原键序把各片拼成中英两本；format 是合并与占位符三个小工具；sections（13 个）与 text（11 个）每个文件一个主题，同一组键中文在上、英文紧跟在下，每个不超过 250 行代码。子目录不建 index.ts。 |
 | 引擎 | `src/present.ts 与 src/present/{context,series,view,appraisal,binding,map,works,citation,tag-graph,settings,ledger,community,quality,frames}.ts` | present.ts 只逐名转出 74 个名字；每个文件一类界面，视图类型与视图函数放一起；context 是共用底座。 |
@@ -300,6 +300,8 @@
 **怎么算做完**：http、client-result、features 三组测试不改断言全过；三份快照零差异；入口依赖闸与产物闸通过；http.ts 里没有按路由的 switch。
 
 **实测（做完这一项时量的）**：场景是 `SMV-READABILITY-015`（路由表加一条而分发表或验形表没写，类型检查失败）与 `SMV-READABILITY-016`（读口路径的字面量只许写在路由表文件里）。先红的检查：结构闸的 `route-paths` 规则加上「只许写在 `src/routes.ts`」（原先只查「不止一个文件」），同时从预算里删掉这一条——闸红在 `src/client.ts`、`src/http.ts` 两个文件。动 `src/` 之前先补了 `test/http-dispatch.test.ts`（62 例），对着没改的代码就是绿的：每条路径用什么实参调服务的哪个方法、越界回 400 且不调服务、路径只认整段（大小写、多一段、`constructor` 这类对象自带的名字都是 404）、方法不对时连设置都不读、没有这条路由时设置已经读过、关掉的读口先回 404 不看参数、读设置失败按缺省值来、五个方法各自抛错时日志里记的路径。拆完：`createEvidenceHandler` 67 → 36 行（里面那个处理请求的函数 62 → 31 行），`src/http.ts` 139 → 93 行（含注释与空行），里面没有 `switch`、没有开关表；`src/routes.ts` 12 行；`src/http-routes.ts` 92 行，四个处理函数最长 7 行；`src/client.ts` 119 → 135 行（多的是那张按路由名取验形函数的表），`createClientMethods` 42 → 46 行。预算里不止一处的规则 2 → 1（剩外部节点编号的格式），超宽行 129 → 128（`client.ts` 少一行）；新文件里没有超宽的行。四份快照零差异，`src/types.ts` 没动，`test/http.test.ts`、`test/client-result.test.ts`、`test/features.test.ts` 一个字没改全过；入口依赖闸、产物闸、安装包闸通过。jest 用例全名 1125 → 1204，只增不减；测试标记 294 → 302，每个编号的处数不减。新测试用 8 处临时改动确认会红后还原（开关串了、处理函数串了、交给处理函数时不等它做完、不看开关、标签上限差一、路径不分大小写、验形函数串了、客户端路由串了）。
+
+**评审后补的**：评审对搬过的代码做了 24 处临时改动，6 处没有测试变红——编号转大写再传（两处）、标签剪掉两头空白再传（两处）、路径里的双斜杠当成单斜杠、整数参数放宽到五位数字。`test/http-dispatch.test.ts` 补 10 例（62 → 72），对着没改的代码仍是绿的，这 6 处改动现在各有用例变红。结构闸的 `route-paths` 原先只认「一行一个键」的写法，同一行写完的对象查不到；放宽成认「键: '/小写路径'」（三种引号、一行几个键都算），`test/structure-gate.test.ts` 补 6 例。不是某个键的值、直接当字符串用的路径这条规则仍然查不到（缺省的挂载前缀就是这样写的），场景 016 与 CHANGELOG 按闸实际查的范围改了措辞。
 
 与计划不同的几处。一是多一个文件 `src/http-routes.ts`：分发表与四个处理函数、取参数的小函数放在这里，`http.ts` 只留传输那一层；计划只说「改成分发表、参数解析提到顶层」，没说放哪。二是开关也并进了分发表（每条一行：`enabledBy` 加 `handle`），不是另留一张以路径为键的开关表——这样加一条读口在服务端只改一处。三是按路由名取验形函数的表放在 `src/client.ts` 里，没有放进 `src/guards.ts`：`guards.ts` 被主入口整个转出（`export *`），往里加一个导出就动了接口快照。四是客户端新旧两套方法签名仍是手写的，没有用映射类型合一。五是先红的检查不是新加一条规则，而是把已有的 `route-paths` 收紧并删掉它的预算。六是 `test/doc-examples.test.ts` 改了一处路径：它读源码核对「标签原文最长 200 个字符」这个常量，常量跟着取参数的函数搬到了 `http-routes.ts`，断言的内容没变。七是没有分「搬」与「改写」两次提交：四个处理函数的函数体是从 `switch` 的四个分支里原样搬的（只把闭包里的 `tagParam()` 换成 `tagParam(q)` 这一类），`switch` 换成查表与开关表并进分发表是改写，两样在同一次提交里，靠先补的特征测试兜着。
 

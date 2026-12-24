@@ -366,6 +366,26 @@ describe('结构闸：喂违规样本，闸失败', () => {
       })
 
     // @spec SMV-READABILITY-016
+    it.each([
+      ['同一行写完的对象', "export const X = { map: '/map', counts: '/counts' }\n"],
+      ['只有一个键、写在一行里', "export const X = { graph: '/tags/graph' }\n"],
+      ['双引号', 'export const X = {\n  map: "/map",\n}\n'],
+      ['反引号', 'export const X = { map: `/map` }\n'],
+      ['行尾跟着别的东西', "export const X = {\n  map: '/map', // 抄的\n  counts: '/counts' as const,\n}\n"],
+    ])('别的文件里换一种写法（%s）：一样失败', (_name, source) => {
+      expectFails(check({ 'src/routes.ts': table, 'src/guards.ts': source }), '只许写在 src/routes.ts，现在还出现在：src/guards.ts（这一条没有预算）')
+      expectFails(check({ 'src/guards.ts': source }), '（route-paths）只许写在 src/routes.ts，现在还出现在：src/guards.ts')
+    })
+
+    // @spec SMV-READABILITY-016
+    it('不是某个键的值的路径字符串（缺省的挂载前缀之类）、不以斜杠开头的值：不归这条管', () => {
+      expectPasses(check({
+        'src/routes.ts': table,
+        'src/http.ts': "export const base = (p?: string) => p ?? '/api/evidence'\nexport const gate = { map: 'http.route.map', pattern: /^\\/topics\\/T\\d+$/ }\n",
+      }))
+    })
+
+    // @spec SMV-READABILITY-016
     it('路由表文件里有，别处又抄了一份：两条都报；预算登记了两处也不放行', () => {
       const files = { 'src/routes.ts': table, 'src/client.ts': table }
       expectFails(check(files), '（route-paths）只许定义一处，现在有 2 个文件', '只许写在 src/routes.ts，现在还出现在：src/client.ts（这一条没有预算）')
