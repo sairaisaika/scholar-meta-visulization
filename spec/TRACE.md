@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 161 个：已实现 160，计划 1。
+场景 162 个：已实现 161，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -154,6 +154,7 @@
 | SMV-READABILITY-007 | 登记过的规则出现第二处定义，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
 | SMV-READABILITY-010 | 契约加了一种效应量却没填它的内部性质，类型检查失败 | 已实现 | `test/effects.test.ts` |
 | SMV-READABILITY-008 | 只做转出的文件里出现别的语句，检查失败 | 已实现 | `test/structure-gate.test.ts` ×4 |
+| SMV-READABILITY-011 | 词典的一片只有一种语言，或长得一眼看不完，检查失败 | 已实现 | `test/structure-gate.test.ts` ×5 |
 
 ## 公开仓的卫生（`spec/repo.feature`）
 

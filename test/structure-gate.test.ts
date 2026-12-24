@@ -384,4 +384,51 @@ describe('结构闸：喂违规样本，闸失败', () => {
       expectFails(check({ ...leaf, 'src/present.ts': 'export const stillBig = 1\n' }, { facades: ['src/present.ts'] as never }), 'facades 要写成')
     })
   })
+
+  describe('词典分片', () => {
+    const pair = (name: string, zh = "{ a: '甲' }", en = "{ a: 'A' }") => `export const ${name} = {\n  zh: ${zh},\n  en: ${en},\n}\n`
+    // @spec SMV-READABILITY-011
+    it('每一片都是中文在上、英文紧跟在下：通过；一个文件放几片也行，不导出的常量不管', () => {
+      expectPasses(check({
+        'src/messages/catalog.ts': 'export type Locale = \'zh\' | \'en\'\n',
+        'src/messages/sections/a.ts': `const shared = { x: '1' }\n${pair('one')}${pair('two', 'shared', 'shared')}`,
+        'src/messages/text/b.ts': pair('bText'),
+      }))
+    })
+
+    // @spec SMV-READABILITY-011
+    it.each<[string, string]>([
+      ['只写了中文', "export const one = {\n  zh: { a: '甲' },\n}\n"],
+      ['只写了英文', "export const one = {\n  en: { a: 'A' },\n}\n"],
+      ['英文在上、中文在下', "export const one = {\n  en: { a: 'A' },\n  zh: { a: '甲' },\n}\n"],
+      ['两种语言之间隔着别的键', "export const one = {\n  zh: { a: '甲' },\n  note: 'x',\n  en: { a: 'A' },\n}\n"],
+      ['导出的不是一对中英', "export const one = { a: '甲' }\n"],
+      ['把两种语言分成两个导出', "export const oneZh = { a: '甲' }\nexport const oneEn = { a: 'A' }\n"],
+      ['什么都没导出', "const one = {\n  zh: { a: '甲' },\n  en: { a: 'A' },\n}\nvoid one\n"],
+      ['导出的是函数', "export function one() {\n  return { zh: {}, en: {} }\n}\n"],
+    ])('一片%s：失败并点出文件', (_name, text) => {
+      expectFails(check({ 'src/messages/sections/a.ts': text }), '词典分片 src/messages/sections/a.ts')
+      expectFails(check({ 'src/messages/text/a.ts': text }), '词典分片 src/messages/text/a.ts')
+    })
+
+    // @spec SMV-READABILITY-011
+    it('词典目录里的文件代码行超过 250：失败并点出文件与行数；恰好 250 行通过，空行与注释不算', () => {
+      const body = (n: number) => `export const one = {\n  zh: {\n${Array.from({ length: n }, (_, i) => `    k${i}: '甲',`).join('\n')}\n  },\n  // 注释不算\n\n  en: {},\n}\n`
+      expectPasses(check({ 'src/messages/sections/a.ts': body(245) }))
+      expectFails(check({ 'src/messages/sections/a.ts': body(246) }), 'src/messages/sections/a.ts 有 251 行代码，词典目录里每个文件上限 250 行')
+      expectFails(check({ 'src/messages/catalog.ts': code(251) }), 'src/messages/catalog.ts 有 251 行代码，词典目录里每个文件上限 250 行')
+      expectPasses(check({ 'src/messages/catalog.ts': code(250) }))
+    })
+
+    // @spec SMV-READABILITY-011
+    it('没有欠账清单可记：写进预算的 files 也不放行', () => {
+      const r = check({ 'src/messages/catalog.ts': code(251) }, { files: { 'src/messages/catalog.ts': 251 } })
+      expectFails(r, 'src/messages/catalog.ts 有 251 行代码，词典目录里每个文件上限 250 行')
+    })
+
+    // @spec SMV-READABILITY-011
+    it('词典目录外面的文件不受这一条管', () => {
+      expectPasses(check({ 'src/other/a.ts': "export const one = { a: '甲' }\n", 'src/b.ts': code(300) }))
+    })
+  })
 })

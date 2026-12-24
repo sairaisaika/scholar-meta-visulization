@@ -3919,6 +3919,13 @@
      "needle": "describe('词典整串'",
      "role": "consumer",
      "reason": "把中英两本词典的键、键序与文字钉进快照"
+    },
+    {
+     "id": "messages-assembly",
+     "path": "src/messages/builtin.ts",
+     "needle": "export const EVIDENCE_MESSAGES",
+     "role": "implementation",
+     "reason": "被钉住的那两本词典在这里拼出来；键序由这个文件里的拼装次序与各片自己的次序决定"
     }
    ],
    "docs": [
@@ -4032,7 +4039,9 @@
     "棘轮",
     "规则重复定义",
     "门面文件",
-    "structure-gate"
+    "structure-gate",
+    "词典分片",
+    "中英成对"
    ],
    "sources": [
     {
@@ -4104,6 +4113,27 @@
      "needle": "export const EFFECT_TRAITS",
      "role": "implementation",
      "reason": "每种效应量的小数位下限与适用结局唯一的表，以契约的度量联合为键；视图与合成表都查它"
+    },
+    {
+     "id": "dictionary-slices",
+     "path": "scripts/check-structure.mjs",
+     "needle": "function sliceProblem(sf)",
+     "role": "implementation",
+     "reason": "词典的一片怎么才算合规矩：导出的每个常量都是中文在上、英文紧跟在下的一对；词典目录每个文件的行数上限在它上面那几个常量里"
+    },
+    {
+     "id": "dictionary-assembly",
+     "path": "src/messages/builtin.ts",
+     "needle": "function assemble(locale: EvidenceLocale)",
+     "role": "consumer",
+     "reason": "各片在这里按固定的键序拼成整本；加一节或加一片要在这里加一行"
+    },
+    {
+     "id": "dictionary-types",
+     "path": "src/messages/catalog.ts",
+     "needle": "export type LocalizedText",
+     "role": "declaration",
+     "reason": "一片的类型：点了名的节或句子，两种语言都要写全"
     }
    ],
    "docs": [
@@ -4111,7 +4141,8 @@
    ],
    "tests": [
     "test/structure-gate.test.ts",
-    "test/effects.test.ts"
+    "test/effects.test.ts",
+    "test/messages-order.test.ts"
    ],
    "checks": [
     {
@@ -4127,7 +4158,7 @@
      "scope": "拆短之后收紧预算；只改小、只删，不放宽"
     }
    ],
-   "boundary": "只量长度、数定义处数、看门面文件的语句种类；不判断代码好不好读。同一规则按登记的写法认，换一种写法抄第二份认不出来；搬家或改名的超长函数要人在预算里换一条。",
+   "boundary": "只量长度、数定义处数、看门面文件的语句种类、看词典的每一片是不是中英成对；不判断代码好不好读。同一规则按登记的写法认，换一种写法抄第二份认不出来；搬家或改名的超长函数要人在预算里换一条。",
    "kind": "behavior",
    "interface": {
     "inputs": [
@@ -4187,11 +4218,25 @@
      "tests": [
       "test/structure-gate.test.ts"
      ]
+    },
+    {
+     "id": "dictionary-in-pairs",
+     "statement": "词典目录下每个文件不超过 250 行代码；sections 与 text 下每个文件导出的都是成对的中英常量，中文在上、英文紧跟在下。这一条没有预算",
+     "source_ids": [
+      "dictionary-slices",
+      "dictionary-assembly",
+      "dictionary-types"
+     ],
+     "tests": [
+      "test/structure-gate.test.ts",
+      "test/messages-order.test.ts"
+     ]
     }
    ],
    "impact": [
     "在 src 下写新函数、新文件的人",
-    "拆长函数与大文件的人（拆完要回来收紧预算）"
+    "拆长函数与大文件的人（拆完要回来收紧预算）",
+    "改一句读者文案、加一节或加一句模板的人（去 src/messages/sections 或 text 里找那一片）"
    ],
    "unknowns": [
     "同一规则只按登记的写法认；搬家或改名的超长函数靠评审对照预算的旧条目"
@@ -4205,6 +4250,13 @@
       "reference": "test/structure-gate.test.ts",
       "claim": "样本目录里的超长函数、超长文件、超宽行、已达标却留着的预算项、重复定义的规则、门面里的声明都让闸失败；本仓现状与预算一致",
       "revision": "candidate-based-on-b02df7c",
+      "observed_at": "2026-12-24"
+     },
+     {
+      "level": "offline-tested",
+      "reference": "test/structure-gate.test.ts",
+      "claim": "词典的一片只写一种语言、次序反了、中间夹了别的键、导出的不是一对，或词典目录里的文件超过 250 行代码，都让闸失败；写进预算也不放行",
+      "revision": "candidate-based-on-3aaacad",
       "observed_at": "2026-12-24"
      }
     ]

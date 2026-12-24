@@ -28,7 +28,6 @@
   "files": {
     "src/community.ts": 1123,
     "src/frames.ts": 431,
-    "src/messages.ts": 1230,
     "src/onsite.ts": 597,
     "src/openalex.ts": 575,
     "src/present.ts": 1276,
@@ -42,7 +41,17 @@
     "src/frames.ts": 17,
     "src/ladder.ts": 1,
     "src/ledger.ts": 3,
-    "src/messages.ts": 55,
+    "src/messages/sections/caveats.ts": 4,
+    "src/messages/sections/citation.ts": 3,
+    "src/messages/sections/intake.ts": 3,
+    "src/messages/sections/ladder.ts": 1,
+    "src/messages/sections/settings.ts": 7,
+    "src/messages/sections/study.ts": 9,
+    "src/messages/text/binding.ts": 1,
+    "src/messages/text/caption.ts": 4,
+    "src/messages/text/community.ts": 1,
+    "src/messages/text/frames.ts": 1,
+    "src/messages/text/ladder.ts": 3,
     "src/onsite.ts": 2,
     "src/openalex.ts": 7,
     "src/present.ts": 24,
@@ -52,12 +61,24 @@
   },
   "facades": {
     "src/community.ts": 97,
-    "src/messages.ts": 21,
     "src/onsite.ts": 45,
     "src/present.ts": 124
   },
   "rules": {
     "route-paths": 2,
     "node-id-shape": 3
+  },
+  "moved": {
+    "src/messages/sections/caveats.ts": "src/messages.ts",
+    "src/messages/sections/citation.ts": "src/messages.ts",
+    "src/messages/sections/intake.ts": "src/messages.ts",
+    "src/messages/sections/ladder.ts": "src/messages.ts",
+    "src/messages/sections/settings.ts": "src/messages.ts",
+    "src/messages/sections/study.ts": "src/messages.ts",
+    "src/messages/text/binding.ts": "src/messages.ts",
+    "src/messages/text/caption.ts": "src/messages.ts",
+    "src/messages/text/community.ts": "src/messages.ts",
+    "src/messages/text/frames.ts": "src/messages.ts",
+    "src/messages/text/ladder.ts": "src/messages.ts"
   }
 }

@@ -3,7 +3,10 @@
 //   2. 文件的代码行不超过 400 行（有代码的行才算，空行与纯注释行不算）；
 //   3. 没有超过 160 列的行（按字符数，一个汉字算一列）；
 //   4. 门面文件里只有 `export { … } from`，没有声明、没有 `export *`；
-//   5. 登记过的规则在 src/ 里只定义一处。
+//   5. 登记过的规则在 src/ 里只定义一处；
+//   6. 词典目录 src/messages/ 里每个文件的代码行不超过 250；其中 sections/ 与 text/ 下的每个文件是「词典的一片」：
+//      导出的每个常量都写成 `{ zh: …, en: … }`（中文在上、英文紧跟在下，中间不夹别的键），而且至少导出一个。
+//      这一条没有预算：改一句文案时，两种语言要在同一个文件里上下挨着、一屏之内看得全。
 // 契约文件 src/types.ts 不计入第 2、3 条（它本来就该是一整份，接入方逐字节比对）。
 //
 // 今天超标的记在预算文件 scripts/structure/budget.json 里，数字就是当时的实测。闸要求预算与实测**完全一致**：
@@ -46,6 +49,10 @@ const MAX_FILE_LINES = 400
 const MAX_LINE_WIDTH = 160
 /** 不计入文件行数与行宽的文件 */
 const CONTRACT = new Set(['src/types.ts'])
+/** 词典目录：每个文件的代码行上限；下面两个子目录里的文件是「词典的一片」，中英成对 */
+const DICTIONARY_DIR = 'src/messages/'
+const MAX_DICTIONARY_FILE_LINES = 250
+const DICTIONARY_SLICE_DIRS = ['src/messages/sections/', 'src/messages/text/']
 /** 门面文件：拆完之后只剩逐名转出。还没拆的记在预算的 facades 里（文件 → 还有几条别的语句，只许减）。 */
 const FACADES = ['src/community.ts', 'src/messages.ts', 'src/onsite.ts', 'src/present.ts']
 /**
@@ -92,6 +99,25 @@ function functionName(node) {
   return '<匿名>'
 }
 
+/** 一片词典哪里不合规矩：回一句话；合规矩回 null */
+function sliceProblem(sf) {
+  let pairs = 0
+  for (const s of sf.statements) {
+    const exported = ts.canHaveModifiers(s) && ts.getModifiers(s)?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)
+    if (ts.isExportAssignment(s) || (ts.isExportDeclaration(s) && !s.isTypeOnly)) return '只许导出成对的中英常量，不许转出或缺省导出'
+    if (!exported || ts.isInterfaceDeclaration(s) || ts.isTypeAliasDeclaration(s)) continue
+    if (!ts.isVariableStatement(s)) return '导出的只许是成对的中英常量（`export const 名字 = { zh: …, en: … }`）'
+    for (const d of s.declarationList.declarations) {
+      const name = nameText(d.name) ?? '<解构>'
+      const init = d.initializer
+      const keys = init && ts.isObjectLiteralExpression(init) ? init.properties.map(p => (ts.isPropertyAssignment(p) ? nameText(p.name) : null)) : null
+      if (!keys || keys.length !== 2 || keys[0] !== 'zh' || keys[1] !== 'en') return `导出的 ${name} 要写成 { zh: …, en: … }：中文在上、英文紧跟在下，不夹别的键`
+      pairs++
+    }
+  }
+  return pairs === 0 ? '没有导出任何成对的中英常量' : null
+}
+
 /** 量一个文件：超长的函数、代码行数、超宽行数、去掉注释的源码、顶层不是「逐名转出」的语句数 */
 function measure(file) {
   const text = readFileSync(join(root, file), 'utf8')
@@ -133,6 +159,7 @@ function measure(file) {
     wide: text.split(/\r?\n/).filter(l => [...l].length > MAX_LINE_WIDTH).length,
     code: kept.join(''),
     facadeViolations,
+    sliceProblem: DICTIONARY_SLICE_DIRS.some(d => file.startsWith(d)) ? sliceProblem(sf) : null,
   }
 }
 
@@ -250,6 +277,13 @@ for (const rule of RULES) {
 }
 for (const id of Object.keys(budget.rules)) {
   if (!RULES.some(r => r.id === id)) slack.push(`预算的 rules 里有没登记的规则 ${id}；把这一条删掉（${RATCHET}）`)
+}
+
+// ── 词典目录：没有预算，直接按上限查 ─────────────────────────────────
+for (const [file, m] of measured) {
+  if (!file.startsWith(DICTIONARY_DIR)) continue
+  if (m.fileLines > MAX_DICTIONARY_FILE_LINES) over.push(`${file} 有 ${m.fileLines} 行代码，词典目录里每个文件上限 ${MAX_DICTIONARY_FILE_LINES} 行；按主题再分一片（这一条没有预算）`)
+  if (m.sliceProblem) over.push(`词典分片 ${file}：${m.sliceProblem}`)
 }
 
 // ── 预算与基线比：不许比上一版宽 ─────────────────────────────────────

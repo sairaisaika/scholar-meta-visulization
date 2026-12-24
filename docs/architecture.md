@@ -72,7 +72,7 @@
 | `plugin_settings` | 编辑 | `EvidenceSettings` | `validateSettings` | `presentSettingsForm` | —（接入方后台的插件页） |
 | `plugin_manifest` | 编辑 | `EvidencePluginManifest` | `buildPluginManifest` | `diffPluginManifests` | —（接入方的同步任务） |
 
-最底层还有一环：生产端下发的每一个**键**（图注限定、画不了的原因、降级原因、绑定状态、入库问题、研究设计……）在 `messages.ts` 里都有一句人话。词典的每一节都是 `Record<契约联合类型, string>`，契约加一个键而词典没跟上，`tsc` 直接报错。
+最底层还有一环：生产端下发的每一个**键**（图注限定、画不了的原因、降级原因、绑定状态、入库问题、研究设计……）在词典里都有一句人话（`messages.ts` 是转出口；文案按主题分在 `src/messages/sections/` 与 `src/messages/text/`，同一组键中文在上、英文紧跟在下，`src/messages/builtin.ts` 按固定的键序拼成整本）。词典的每一节都是 `Record<契约联合类型, string>`，契约加一个键而词典没跟上，`tsc` 直接报错。
 
 ---
 
