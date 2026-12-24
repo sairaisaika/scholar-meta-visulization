@@ -165,6 +165,13 @@ describe('入库验形', () => {
       expect(eff({ metric: 'or', value: 1.5, ci_low: 1.1, ci_high: 2 }, { claim: 'non_significant' }).issues.map((i) => i.code)).toEqual(['claim_conflicts_ci'])
       expect(eff({ metric: 'or', value: 1.5, ci_low: 1.1, ci_high: 2, p_value: 0.049 }).issues).toEqual([]) // 临界附近不误报
     })
+    // @spec SMV-INTAKE-003
+    it('没有区间时不拿自报显著性去和 p 值比对：不多标记，原值保留', () => {
+      const a = eff({ metric: 'smd', value: 0.2, p_value: 0.6, n: 40 }, { claim: 'significant' })
+      expect([a.issues, a.record!.self_reported_claim, a.record!.effect!.p_value]).toEqual([[], 'significant', 0.6])
+      const b = eff({ metric: 'smd', value: 0.2, p_value: 0.001, n: 40 }, { claim: 'non_significant' })
+      expect([b.issues, b.record!.self_reported_claim, b.record!.effect!.p_value]).toEqual([[], 'non_significant', 0.001])
+    })
   })
 
   it('参考文献：DOI 归一去重', () => {

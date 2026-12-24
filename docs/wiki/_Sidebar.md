@@ -24,5 +24,6 @@
 - [可行性调研对表：两方各做一遍，再对](Feasibility-research.md)
 - [可行性调研任务书（给独立核对的一方）](Feasibility-brief.md)
 - [交付计划：设计 → 场景 → 失败的测试 → 实现](Delivery-plan.md)
+- [P0：仓库洁净与代码可读可改](Repository-readability.md)
 - [文刊功能交接（给网站会话）](Publication-integration-handoff.md)
 - [外部源约定](Provider-contract-matrix.md)

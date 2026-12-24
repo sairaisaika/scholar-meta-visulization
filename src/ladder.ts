@@ -179,17 +179,25 @@ export function viewLadderMatchesContract(): boolean {
 // ── 到下一级还差什么（0.6.0）────────────────────────────────────────────────────────
 // 给标注者看的钩子：不改判据，只把 `EVIDENCE_VIEWS` 各级「要求什么」反过来数——「再有几条带哪个字段的记录就能到上一级」。
 
-/** 各级缺的字段：按记录逐个看它离这一级的要求还差哪个字段（一条记录只记第一个缺的） */
-const MISSING_FIELD: Record<Exclude<EvidenceViewKind, 'gap_map'>, (r: EvidenceRecord) => 'direction' | 'n' | 'p_value' | 'value' | 'ci' | null> = {
-  direction: (r) => (hasDirection(r) ? null : 'direction'),
-  albatross: (r) => (!hasDirection(r) ? 'direction' : !hasN(r) ? 'n' : !hasExactP(r) ? 'p_value' : null),
-  estimates: (r) => (hasEffect(r) ? null : 'value'),
-  forest: (r) => (!hasEffect(r) ? 'value' : hasVariance(r) ? null : 'ci'),
+type LadderField = EvidenceLadderGap['missing'][number]['field']
+
+/** 各级要求的字段，按提示里说的先后排；一条记录缺哪几个就记哪几个（不只记第一个） */
+const REQUIRED_FIELDS: Record<Exclude<EvidenceViewKind, 'gap_map'>, ReadonlyArray<readonly [LadderField, (r: EvidenceRecord) => boolean]>> = {
+  direction: [['direction', hasDirection]],
+  albatross: [['direction', hasDirection], ['n', hasN], ['p_value', hasExactP]],
+  estimates: [['value', hasEffect]],
+  forest: [['value', hasEffect], ['ci', hasVariance]],
 }
 
 /**
- * 当前这批记录能画到哪一级、加上一条草稿能到哪一级、到再上一级还差几条带什么字段的记录；汇总那一句另算
+ * 当前这批记录能画到哪一级、加上一条草稿能到哪一级、到再上一级还差什么；汇总那一句另算
  * （`assessPooling` 的判定与到 5 项还差几项——分面闸、独立性、审核不在这里，页面要另外说）。
+ *
+ * `missing` 怎么读：上一级还差 need 条够格的记录，算法挑**缺得最少的那几条现有记录**去补（不够的算新加的空白记录），
+ * 再按上一级要求的字段逐个数这几条里有几条缺它。所以每一项的 `count` 是「这几条里要补这一样的有几条」，
+ * 几项说的是同一批记录——几样要落在同一条上，各项的条数不能相加，也不是随便哪条记录补上就行
+ * （例：一条三样齐全、一条只有人数和 p ⇒ `[{ direction, 1 }]`，方向要补在后一条上，另加一条只有方向的到不了）。
+ * 这样补是最少的补法。形状里没有写是哪几条记录；给人看的句子（`presentLadderGap`）把这一点写明。
  */
 export function describeLadderGap(records: readonly EvidenceRecord[], draft?: EvidenceRecord | null): EvidenceLadderGap {
   const current = pickEvidenceView(records).kind
@@ -204,14 +212,19 @@ export function describeLadderGap(records: readonly EvidenceRecord[], draft?: Ev
     const usable = withDraft.filter(spec.accepts).length
     const need = Math.max(spec.minRecords, 1) - usable
     if (need > 0) {
-      // 离这一级最近的几条差什么：没有任何记录时，缺的就是这一级的第一个字段
-      const probe = MISSING_FIELD[next as Exclude<EvidenceViewKind, 'gap_map'>]
-      const fields = withDraft.map(probe).filter((f): f is NonNullable<typeof f> => f !== null)
-      const counts = new Map<NonNullable<ReturnType<typeof probe>>, number>()
-      for (const f of fields) counts.set(f, (counts.get(f) ?? 0) + 1)
-      const first = next === 'direction' ? 'direction' : next === 'albatross' ? 'direction' : next === 'estimates' ? 'value' : 'ci'
-      const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? first
-      missing.push({ field: top, count: need })
+      // 还差 need 条够格的记录：先用离这一级最近的现有记录（缺的字段最少的），不够的算新加的记录（要求的字段都缺）。
+      // 逐个字段数这 need 条里有几条缺它——照着补齐就到，要求的字段一个不漏。
+      const required = REQUIRED_FIELDS[next as Exclude<EvidenceViewKind, 'gap_map'>]
+      const lacking = withDraft
+        .map((r) => required.filter(([, has]) => !has(r)).map(([f]) => f))
+        .filter((fields) => fields.length > 0)
+        .sort((a, b) => a.length - b.length)
+        .slice(0, need)
+      while (lacking.length < need) lacking.push(required.map(([f]) => f))
+      for (const [field] of required) {
+        const count = lacking.filter((fields) => fields.includes(field)).length
+        if (count > 0) missing.push({ field, count })
+      }
     }
   }
   const pooling = withDraft.some(hasEffect) ? assessPooling(withDraft) : null

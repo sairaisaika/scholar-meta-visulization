@@ -9,8 +9,9 @@
  *   ⑥ 0.2.0：信天翁级真的要求精确 p；汇总还要求同一结局方向、同一研究设计；能汇总时连数一起算（与 scipy 对过）。
  */
 import { readFileSync } from 'node:fs'
-import { pickEvidenceView, assessPooling, poolEvidence, viewLadderMatchesContract, EVIDENCE_VIEWS, MIN_STUDIES_FOR_POOLING } from '../src/ladder'
+import { describeLadderGap, pickEvidenceView, assessPooling, poolEvidence, viewLadderMatchesContract, EVIDENCE_VIEWS, MIN_STUDIES_FOR_POOLING } from '../src/ladder'
 import { EVIDENCE_VIEW_LADDER, NEVER_AS_EFFECT_AXIS } from '../src/types'
+import { presentLadderGap } from '../src/present'
 import type { EvidenceRecord } from '../src/types'
 import { record } from './fixtures'
 
@@ -147,5 +148,117 @@ describe('证据视图阶梯', () => {
       return base({ id: `w${i}`, effect: e as unknown as NonNullable<EvidenceRecord['effect']> })
     })
     expect(assessPooling(noOrientation).reason).toBe('orientation_unclear')
+  })
+})
+
+describe('到上一级还差什么（describeLadderGap）', () => {
+  const dir = (id: string) => base({ id, direction: 'favours' })
+  const full = (id: string) => base({ id, direction: 'favours', effect: { metric: 'smd', value: null, ci_low: null, ci_high: null, n: 50, p_value: 0.2, higher_is_better: null } })
+  type Field = ReturnType<typeof describeLadderGap>['missing'][number]['field']
+  /** 测试自己的一张表：各级要求哪几样（与 `docs/charts.md` 的阶梯表同一个意思；不从实现里取） */
+  const NEEDS: Record<string, Field[]> = { direction: ['direction'], albatross: ['direction', 'n', 'p_value'], estimates: ['value'], forest: ['value', 'ci'] }
+  const has: Record<Field, (r: EvidenceRecord) => boolean> = {
+    direction: (r) => r.direction != null, n: (r) => r.effect?.n != null, p_value: (r) => r.effect?.p_value != null,
+    value: (r) => r.effect?.value != null, ci: (r) => r.effect?.ci_low != null,
+  }
+  const blank = () => ({ metric: 'smd' as const, value: null as number | null, ci_low: null as number | null, ci_high: null as number | null, n: null as number | null, p_value: null as number | null, higher_is_better: null as boolean | null })
+  /** 一条记录：五样各有没有 */
+  const make = (id: string, f: Partial<Record<Field, boolean>>): EvidenceRecord => base({
+    id, direction: f.direction ? 'favours' : null,
+    effect: f.n || f.p_value || f.value ? { ...blank(), n: f.n ? 40 : null, p_value: f.p_value ? 0.03 : null, ...(f.value ? { value: -0.3, higher_is_better: false, ...(f.ci ? { ci_low: -0.5, ci_high: -0.1 } : {}) } : {}) } : null,
+  })
+  /** 把 slots 里的（第几条、哪一样）补上；下标超出现有记录的是新加的空白记录 */
+  const fill = (records: readonly EvidenceRecord[], slots: ReadonlyArray<readonly [number, Field]>): EvidenceRecord[] => {
+    const out = records.map((r) => ({ ...r, effect: r.effect ? { ...r.effect } : null }))
+    const order: Field[] = ['direction', 'n', 'p_value', 'value', 'ci']
+    for (const [i, field] of [...slots].sort((a, b) => order.indexOf(a[1]) - order.indexOf(b[1]))) {
+      while (out.length <= i) out.push(base({ id: `new:${out.length}`, direction: null, effect: null }))
+      const r = out[i]
+      if (field === 'direction') { r.direction = 'favours'; continue }
+      const e = (r.effect = r.effect ?? blank())
+      if (field === 'n') e.n = 40
+      if (field === 'p_value') e.p_value = 0.03
+      if (field === 'value') { e.value = -0.3; e.higher_is_better = false }
+      if (field === 'ci') { e.ci_low = -0.5; e.ci_high = -0.1 }
+    }
+    return out
+  }
+  const reaches = (records: readonly EvidenceRecord[], next: string) =>
+    EVIDENCE_VIEW_LADDER.indexOf(pickEvidenceView(records).kind) <= EVIDENCE_VIEW_LADDER.indexOf(next as (typeof EVIDENCE_VIEW_LADDER)[number])
+  /** 从 items 里取 k 个的全部取法 */
+  const choose = <T,>(items: readonly T[], k: number): T[][] =>
+    k === 0 ? [[]] : items.length < k ? [] : [...choose(items.slice(1), k - 1).map((c) => [items[0], ...c]), ...choose(items.slice(1), k)]
+  /**
+   * 不看实现怎么挑记录，直接穷举：
+   *   ① 有一种补法，每一样恰好补提示说的那么多条（现有的或新加的），补完到了上一级；
+   *   ② 这是最少的：上一级要求的这几样里，任取比提示总数少一处的补法，都到不了。
+   */
+  const checkGap = (start: readonly EvidenceRecord[]) => {
+    const gap = describeLadderGap(start)
+    if (!gap.next) return
+    const fields = NEEDS[gap.next]
+    expect(gap.missing.length).toBeGreaterThan(0)
+    expect(gap.missing.every((m) => fields.includes(m.field) && m.count > 0)).toBe(true)
+    const rows = start.length + 2 // 最多新加两条（各级最多要两条够格的记录）
+    const open = (field: Field) => Array.from({ length: rows }, (_, i) => i).filter((i) => i >= start.length || !has[field](start[i]))
+    let ways: Array<Array<readonly [number, Field]>> = [[]]
+    for (const m of gap.missing) ways = ways.flatMap((w) => choose(open(m.field), m.count).map((rowsPicked) => [...w, ...rowsPicked.map((i) => [i, m.field] as const)]))
+    expect(ways.some((w) => reaches(fill(start, w), gap.next!))).toBe(true)
+    const total = gap.missing.reduce((n, m) => n + m.count, 0)
+    const all = fields.flatMap((f) => open(f).map((i) => [i, f] as const))
+    expect(choose(all, total - 1).some((w) => reaches(fill(start, w), gap.next!))).toBe(false)
+  }
+
+  // @spec SMV-LADDER-006
+  it('到信天翁图：方向、人数、准确的 p 值三样都写明，不只报一样', () => {
+    // 已有一条三样齐全的：还差一条，三样都要
+    expect(describeLadderGap([full('a')])).toMatchObject({ current: 'direction', next: 'albatross', missing: [{ field: 'direction', count: 1 }, { field: 'n', count: 1 }, { field: 'p_value', count: 1 }] })
+    // 再有一条只有方向的：给它补人数和 p 值就够
+    expect(describeLadderGap([full('a'), dir('b')]).missing).toEqual([{ field: 'n', count: 1 }, { field: 'p_value', count: 1 }])
+    // 只有一条带方向的：它要补人数和 p 值，另外还要一条三样齐全的
+    expect(describeLadderGap([dir('a')]).missing).toEqual([{ field: 'direction', count: 1 }, { field: 'n', count: 2 }, { field: 'p_value', count: 2 }])
+  })
+
+  // @spec SMV-LADDER-006
+  it('提示的条数补得到、也是最少的：一两条记录的全部组合，加上混着不相干记录的批', () => {
+    const kinds: Array<Partial<Record<Field, boolean>>> = []
+    for (const direction of [false, true]) for (const n of [false, true]) for (const p_value of [false, true]) {
+      for (const [value, ci] of [[false, false], [true, false], [true, true]]) kinds.push({ direction, n, p_value, value, ci })
+    }
+    checkGap([])
+    kinds.forEach((a) => checkGap([make('a', a)]))
+    kinds.forEach((a) => kinds.forEach((b) => checkGap([make('a', a), make('b', b)])))
+    // 三四条的批：固定种子抽 300 批（混着空白的、只有人数和 p 的、只有方向的……）
+    let seed = 20261224
+    const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * n) }
+    for (let t = 0; t < 300; t++) checkGap(Array.from({ length: 3 + rnd(2) }, (_, i) => make(`r${i}`, kinds[rnd(kinds.length)])))
+  })
+
+  // @spec SMV-LADDER-006
+  it('条数说的是「缺得最少的那几条各补什么」：补在别的记录上到不了，所以句子里写明补在哪、几样要在同一条上', () => {
+    const none = make('x', {})
+    const onlyDir = (id: string) => make(id, { direction: true })
+    // ① 空白 + 两条只有方向的：人数与 p 各 2 条，要补在那两条带方向的上
+    const one = [none, onlyDir('a'), onlyDir('b')]
+    expect(describeLadderGap(one).missing).toEqual([{ field: 'n', count: 2 }, { field: 'p_value', count: 2 }])
+    expect(pickEvidenceView(fill(one, [[1, 'n'], [1, 'p_value'], [2, 'n'], [2, 'p_value']])).kind).toBe('albatross')
+    expect(pickEvidenceView(fill(one, [[0, 'n'], [0, 'p_value'], [1, 'n'], [1, 'p_value']])).kind).toBe('direction') // 补到空白那条上：到不了
+    // ② 两条空白 + 一条只有点估计：区间要补在有点估计的那条上
+    const two = [none, make('y', {}), make('v', { value: true })]
+    expect(describeLadderGap(two).missing).toEqual([{ field: 'ci', count: 1 }])
+    expect(pickEvidenceView(fill(two, [[2, 'ci']])).kind).toBe('forest')
+    expect(pickEvidenceView(fill(two, [[0, 'ci']])).kind).toBe('estimates')
+    // ③ 一条三样齐全 + 一条只有人数和 p：方向要补在后一条上，新加一条只有方向的不算
+    const three = [make('f', { direction: true, n: true, p_value: true }), make('np', { n: true, p_value: true })]
+    expect(describeLadderGap(three).missing).toEqual([{ field: 'direction', count: 1 }])
+    expect(pickEvidenceView(fill(three, [[1, 'direction']])).kind).toBe('albatross')
+    expect(pickEvidenceView(fill(three, [[2, 'direction']])).kind).toBe('direction')
+    // 给人看的句子：不写成三段「还差 N 条」（会被读成条数相加），写明补在哪几条、几样在同一条上
+    const zh = presentLadderGap(describeLadderGap([onlyDir('a')]), null, { locale: 'zh' }).next_text
+    expect(zh).toBe('再好一级的图是信天翁图。给缺得最少的几条记录补齐（几样要补在同一条记录上，现有的不够就新加）：方向 1 条、人数 2 条、准确的 p 值 2 条')
+    expect(zh).not.toContain('还差')
+    const en = presentLadderGap(describeLadderGap([onlyDir('a')]), null, { locale: 'en' }).next_text
+    expect(en).toContain('direction on 1, number of people on 2, exact p-value on 2')
+    expect(en).not.toMatch(/more record|a exact/)
   })
 })

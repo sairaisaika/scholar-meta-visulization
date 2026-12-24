@@ -38,6 +38,14 @@ export interface EvidenceMessageTemplates {
   sample: string
   onsite_only: string
   onsite_count: string
+  /** 并进图谱的社区记录的计数（可选：自带整份词典、还没补这一句时回落到引擎自带的同语言文案；下面两句同） */
+  community_count?: string
+  /** 外部层没接上、但图上有社区记录时，代替 `onsite_only` 的那一句 */
+  onsite_only_community?: string
+  /** 外部层这次没问成、但图上有社区记录时，代替 `external.unavailable` 的那一句 */
+  external_unavailable_community?: string
+  /** 外部文献库里没有对应的主题、但图上有社区记录时，代替 `external.no_match` 的那一句 */
+  external_no_match_community?: string
   scope_primary: string
   scope_topics: string
   scope_other: string
@@ -488,7 +496,7 @@ const zh: EvidenceMessageCatalog = {
       options: { off: '不用', tags_only: '只把社区标签并进账本', tags_and_records: '社区记录也进标签级与主题级图谱' },
     },
     'community.minVerification': {
-      label: '社区数字至少要哪一档核验', help: '抄错一位比没有更糟：缺省要第二个人盲复录一致（double）。编辑层提出或认可的算 editor。',
+      label: '社区数字至少要哪一档核验', help: '抄错一位比没有更糟：缺省要第二个人盲复录一致（double）。编辑层提出或认可的算 editor。平台要求盲复录时（缺省如此），一个人抄的数字还是「待定」，选哪一档都不会进来；「一人抄录即可」只在平台关掉了这项要求时才多放行数字。',
       options: { single: '一人抄录即可', double: '另一人盲复录一致', editor: '编辑层核验' },
     },
     'community.tagStates': {
@@ -638,6 +646,10 @@ const zh: EvidenceMessageCatalog = {
     sample: '外部文献只列了被引最多的 {n} 篇：示例，不代表全体',
     onsite_only: '只有站内文章，不是这个话题的全部研究。',
     onsite_count: '站内文章 {n} 篇',
+    community_count: '社区标注的记录 {n} 篇',
+    onsite_only_community: '只有站内文章和社区标注的记录，没有外部文献库的示例，不是这个话题的全部研究。',
+    external_unavailable_community: '这次没能连上外部文献库，下面只有站内文章和社区标注的记录；稍后再试。',
+    external_no_match_community: '外部文献库里没有与这个标签对应的主题，下面只有站内文章和社区标注的记录。',
     scope_primary: '口径：以它为主主题的作品，共 {total} 篇',
     scope_topics: '口径：沾到这个主题的作品，共 {total} 篇',
     scope_other: '换一个口径是 {n} 篇（百分比随口径变）',
@@ -741,8 +753,8 @@ const zh: EvidenceMessageCatalog = {
     frame_map_title: '用了什么 × 量了什么：每格是原始研究的篇数（只数篇数，不把数字合起来）',
     frame_not_pooled: '分组只告诉你哪些研究在做同一件事，不把数字合起来；森林图只用抄出来、核对过的数字',
     ladder_with_draft: '算上这篇以后：{view}',
-    ladder_next: '再好一级的图是{view}：',
-    ladder_missing: '还差 {count} 条带{field}的记录',
+    ladder_next: '再好一级的图是{view}。给缺得最少的几条记录补齐（几样要补在同一条记录上，现有的不够就新加）：',
+    ladder_missing: '{field} {count} 条',
     ladder_top: '已经是最好的一种图了。',
     ladder_pooling_need: '要画合起来的菱形，用同一种尺子、带范围的研究还差 {need} 项（现在 {studies} 项）；之后还要确认它们量的是同一样东西、比的是同一个对象、彼此独立，并且审核过。',
     ladder_pooling_blocked: '现在不能合起来算：{reason}',
@@ -958,7 +970,7 @@ const en: EvidenceMessageCatalog = {
       options: { off: 'Off', tags_only: 'Merge community tags into the ledger only', tags_and_records: 'Community records also join tag- and topic-level maps' },
     },
     'community.minVerification': {
-      label: 'Minimum verification for community numbers', help: 'A misread digit is worse than no number: by default a second person must blindly re-extract the same values (double). Rows proposed or endorsed by editors count as editor.',
+      label: 'Minimum verification for community numbers', help: 'A misread digit is worse than no number: by default a second person must blindly re-extract the same values (double). Rows proposed or endorsed by editors count as editor. While the platform requires blind re-extraction (its default), a number transcribed by one person stays pending and is left out at every level; “One transcription is enough” only lets more numbers through when the platform has turned that requirement off.',
       options: { single: 'One transcription is enough', double: 'A second blind re-extraction agrees', editor: 'Editor-tier verification' },
     },
     'community.tagStates': {
@@ -1109,6 +1121,10 @@ const en: EvidenceMessageCatalog = {
     sample: 'External works: only the most cited are shown ({n}), a sample, not the whole',
     onsite_only: 'On-site articles only; this is not all research on the topic.',
     onsite_count: 'On-site articles: {n}',
+    community_count: 'Community-annotated records: {n}',
+    onsite_only_community: 'On-site articles and community-annotated records only, with no sample from the external database; this is not all research on the topic.',
+    external_unavailable_community: 'The external database could not be reached this time; only on-site articles and community-annotated records are shown. Try again later.',
+    external_no_match_community: 'The external database has no topic for this tag; only on-site articles and community-annotated records are shown.',
     scope_primary: 'Scope: works with this as their primary topic, {total} in total',
     scope_topics: 'Scope: works tagged with this topic at all, {total} in total',
     scope_other: 'Works in the other scope: {n} (percentages depend on the scope)',
@@ -1212,8 +1228,8 @@ const en: EvidenceMessageCatalog = {
     frame_map_title: 'What was tried × what was measured: each cell counts primary studies (counts only, no numbers are combined)',
     frame_not_pooled: 'Grouping only tells you which studies do the same thing; no numbers are combined. Forest plots only use numbers that were copied out and checked',
     ladder_with_draft: 'Once this paper counts: {view}',
-    ladder_next: 'The next better chart is {view}:',
-    ladder_missing: '{count} more record(s) with a {field} needed',
+    ladder_next: 'The next better chart is {view}. Complete the records that lack the fewest items (all items on the same record; add a new record if there are too few): ',
+    ladder_missing: '{field} on {count}',
     ladder_top: 'Already the best kind of chart.',
     ladder_pooling_need: 'For a combined diamond, {need} more studies using the same yardstick and giving a range are needed ({studies} now); after that they must also measure the same thing, compare against the same thing, be independent of each other, and be reviewed.',
     ladder_pooling_blocked: 'The studies cannot be combined now: {reason}',

@@ -586,6 +586,27 @@ describe('0.6.8：社区裁决不成立的标签压住模型建议', () => {
   })
 })
 
+describe('社区裁决不成立的概念压住模型用别名的建议', () => {
+  const tag = (label: string, state: 'present' | 'absent') => ({ tag_key: label.toLowerCase(), label, state, decided_by: 'contributor', support: {}, last_changed: '2026-01-01T00:00:00Z' }) as EvidenceCommunityWork['tags'][number]
+  const work = (...tags: EvidenceCommunityWork['tags']) => ({ work_id: 'w', aliases: [], card: { title: 'T', year: 2024, publication_type: 'article', topics: [] }, tags, pending: [], rows: [], unsure: 0, updated_at: '', facets: {} }) as unknown as EvidenceCommunityWork
+  const frame = (w: EvidenceCommunityWork, ...labels: string[]) => studyFrameFromCommunity(w, CONCEPTS, { suggestions: labels.map((label) => ({ label })) })
+  const all = (f: ReturnType<typeof frame>) => [...f.slots.subject, ...f.slots.intervention, ...f.slots.comparison, ...f.slots.outcome, ...f.other].map((v) => v.key)
+  // @spec SMV-FRAME-015
+  it('否掉正名，模型建议别名、「vs 别名」都不进；否掉别名，模型建议正名或另一个别名也不进', () => {
+    expect(all(frame(work(tag('Methylphenidate', 'absent')), 'MPH', 'Ritalin', 'vs MPH', 'vs Ritalin', 'Children'))).toEqual(['children'])
+    expect(all(frame(work(tag('MPH', 'absent')), 'Methylphenidate', 'ritalin', 'vs methylphenidate', 'Amphetamine'))).toEqual(['amphetamine'])
+  })
+  // @spec SMV-FRAME-015
+  it('只压同一个概念：上位、下位概念与概念表里没有登记的别名不受影响', () => {
+    // 否掉哌甲酯不等于否掉兴奋剂；概念表不认识的商品名，引擎无从知道它是同一个东西
+    const f = frame(work(tag('Methylphenidate', 'absent')), 'Stimulants', 'Concerta')
+    expect(f.slots.intervention.map((v) => v.concept_id)).toEqual(['c:intervention/stimulants'])
+    expect(all(f)).toEqual(['stimulants', 'concerta'])
+    // 社区说「有」的别名照常进，来源是社区
+    expect(frame(work(tag('MPH', 'present')), 'Ritalin').slots.intervention.map((v) => [v.concept_id, v.source])).toContainEqual(['c:intervention/methylphenidate', 'community'])
+  })
+})
+
 describe('0.6.9：设计的推断——标题、MeSH 与只说明是原始研究的线索', () => {
   const f = (title: string, tags: string[] = [], publication_type: string | null = 'article') => studyFrameOf({ work_id: 'w', title, publication_type, tags: tags.map((label) => ({ label, source: 'model' as const })) }, CONCEPTS)
   it('标题里明确写出的设计', () => {

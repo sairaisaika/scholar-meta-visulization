@@ -34,6 +34,31 @@ describe('parseWorkRef', () => {
     expect(parseWorkRef('x'.repeat(2049))).toBeNull()
     expect(parseWorkRef('javascript:alert(1)')).toEqual({ kind: 'title', value: 'javascript:alert(1)' })
   })
+  // @spec SMV-TAG-005
+  it('短的 OpenAlex 编号：带前缀或链接的认成同一篇，与账本的作品键一致；光秃秃的短编号仍不当编号', () => {
+    for (const raw of ['openalex:W1', 'OpenAlex:w1', 'https://openalex.org/W1', 'https://api.openalex.org/works/W1']) {
+      expect(parseWorkRef(raw)).toEqual({ kind: 'openalex', value: 'W1' })
+      expect(workKeyOf(parseWorkRef(raw))).toBe(normalizeWorkId(raw))
+    }
+    expect(parseWorkRef('W12')).toBeNull()
+    expect(parseWorkRef('W123')).toEqual({ kind: 'openalex', value: 'W123' })
+  })
+  // @spec SMV-TAG-005
+  it('DOI、OpenAlex 编号、PubMed 编号三种作品键都能反解；其他来源的键不反解', () => {
+    for (const raw of ['openalex:W1', 'openalex:W12', 'https://openalex.org/w7', 'doi:10.1000/ABC', 'pmid:123']) {
+      const key = raw.startsWith('pmid') ? raw : normalizeWorkId(raw)!
+      const ref = workRefOfKey(key)
+      expect(ref).not.toBeNull()
+      expect(workKeyOf(ref)).toBe(key)
+    }
+    expect(workRefOfKey('openalex:W')).toBeNull()
+    expect(workRefOfKey('openalex:X1')).toBeNull()
+    // 账本还认别的写法（`<来源>:<编号>`、超过 9 位的 pmid），这些不是三种之一，不反解成引用
+    for (const key of ['onsite:42', 'arxiv:2401.00001', 'pmid:1234567890']) {
+      expect(normalizeWorkId(key)).toBe(key)
+      expect(workRefOfKey(key)).toBeNull()
+    }
+  })
   it('标题截到 500 字符', () => {
     expect(parseWorkRef('t'.repeat(600))!.value).toHaveLength(500)
   })

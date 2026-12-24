@@ -53,6 +53,55 @@ A site can use its own articles, the platform's public data, or both.
 pnpm add https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.15/scholar-meta-0.6.15.tgz
 ```
 
+Start with a minimal example that needs no guessing: no network, no database. Save it to a file, run it, and you get a first result.
+
+```js
+// first.mjs — save under this name, then: node first.mjs
+import { presentEvidenceMap } from 'scholar-meta'
+import { createEvidenceService, createMemoryOnsiteSource } from 'scholar-meta/service'
+import { createEvidenceHandler } from 'scholar-meta/http'
+import { createEvidenceClient } from 'scholar-meta/client'
+
+async function main() {
+  // Server: articles → service → read endpoint. One made-up in-memory article here; a real site plugs in its own article query
+  const evidence = createEvidenceService({
+    onsite: createMemoryOnsiteSource([
+      { id: 'demo-1', title: 'Example study', tags: ['sleep'], study_design: 'rct', direction: 'favours' },
+    ]),
+  })
+  const handler = createEvidenceHandler(evidence, { basePath: '/api/evidence' })
+
+  // Front end: fetch → turn into something drawable. No HTTP server is running here, so requests go straight to the handler above;
+  // on a real site where the endpoint is same-origin, createEvidenceClient() takes no arguments
+  const api = createEvidenceClient({
+    baseUrl: 'https://example.invalid/api/evidence',
+    fetch: (url, init) => handler(new Request(url, init)),
+  })
+  const map = await api.getTagMap('sleep')
+  const view = map ? presentEvidenceMap(map, { locale: 'en' }) : null   // null = not fetched this time; don't draw an empty chart
+  console.log(view ? view.title : 'not fetched this time')
+  console.log(view ? view.view.title : '')
+}
+main()
+```
+
+In a CommonJS (`require`) project, replace the four `import` lines with the four lines below, change nothing else, save as `first.cjs` and run `node first.cjs`:
+
+```js
+// first.cjs — only these four lines differ
+const { presentEvidenceMap } = require('scholar-meta')
+const { createEvidenceService, createMemoryOnsiteSource } = require('scholar-meta/service')
+const { createEvidenceHandler } = require('scholar-meta/http')
+const { createEvidenceClient } = require('scholar-meta/client')
+```
+
+Either way it prints two lines: the view's title, and the level of chart this one study can support (the example states only a direction and makes up no effect size, so it is the direction level).
+The TypeScript version of the same example, with notes, is in [section 12 of the integration guide](docs/integration.md#12-不连外网的最小例子) (in Chinese).
+
+Wiring it into a real site looks roughly like the two snippets below. They are **sketches and do not run as they are**: `db` stands for your own database, and the shape of each row `listArticles` must return is in
+[section 1 of the integration guide](docs/integration.md#1-学术文章--onsitearticle); the front-end snippet needs the read endpoint on the same origin as the page (or a `baseUrl` passed to `createEvidenceClient`),
+and run on its own without an HTTP server it only yields `null`.
+
 ```ts
 // Server: one function wires everything, then mount one route
 import { createEvidenceService } from 'scholar-meta/service'
@@ -175,7 +224,7 @@ Any change to these is announced in the CHANGELOG first.
 |---|---|
 | Additive contract | breaking changes only with a minor version bump, listed under "破坏性（BREAKING）" in the CHANGELOG |
 | `src/` has no dependencies and no I/O | network calls only in `openalex.ts` and `client.ts`, both with injectable `fetch`; no `node:*`, no `process`; compiles under stricter compiler options (`pnpm typecheck:src`) |
-| Siblings sorted by size | zoom-bundle siblings are ordered by `works_count`, largest first, missing counts last |
+| Siblings sorted by size | zoom-bundle siblings are ordered by `works_count`, largest first, missing counts last, ties broken by id. The service sorts them before returning, so a custom external source need not pre-sort |
 | Filters keep sources | `applyEvidenceFilters` keeps `sources` unchanged when showing on-site records only |
 | Cost figures | any change to the cost figures under "Quota" is noted in the CHANGELOG |
 

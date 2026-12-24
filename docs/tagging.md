@@ -244,7 +244,7 @@ const tags = resolveWorkTags(assertions, { ...DEFAULT_LEDGER_POLICY, quorum: DEF
 | 挑战规则 | 反对人数少于 `min_disputers`（缺省 2）时反对票**不入 n**，只标 `challenged`——一个新账号不能把 2:0 的 accepted 打成 disputed |
 | pending | **不是账本立场**：`resolveWorkTags` 不输出它，`resolveWorkTagsWithPending` 单列给页面与任务板 |
 
-算例（z ≈ 1.2816）：1:0 → pending；2:0 → [0.549, 1] accepted；4:1 → [0.514, 0.938] accepted；1:1 → disputed；1:4 → [0.062, 0.486] rejected；7:3 → [0.497, 0.846] disputed。
+算例（缺省规则，z ≈ 1.2816；区间按入 n 的票算）：1:0 → [0.378, 1] pending；2:0 → [0.549, 1] accepted；1:1 → [0.378, 1] pending（反对只有 1 人，不入 n，只标 `challenged`，所以 n = 1）；4:1 → [0.709, 1] accepted（同样只算 4 张支持票）；2:2 → [0.23, 0.77] disputed；1:4 → [0.062, 0.486] rejected；7:3 → [0.497, 0.846] disputed；8:2 → [0.602, 0.914] accepted。
 
 社区断言不只有标签：研究设计（分面）、从原文抄的一行数字（结果行）、对别人标注的认可 / 不认可。`resolveAnnotations` 对它们用同一套规则，再加三条：
 **结果行是整行原子**（认可必须带整行盲复录，容差内一致才算一票；不一致自动变成不认可）；行要 accepted 还得有第二个人独立复录一致（`verification: double`）或编辑层认可；

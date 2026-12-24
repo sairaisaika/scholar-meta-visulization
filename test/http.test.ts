@@ -8,6 +8,7 @@ import { createEvidenceHandler, EVIDENCE_ROUTES } from '../src/http'
 import { createEvidenceClient, EVIDENCE_CLIENT_ROUTES } from '../src/client'
 import { createEvidenceService, createMemoryBindingStore, createMemoryOnsiteSource } from '../src/service'
 import type { EvidenceService, ExternalEvidenceSource } from '../src/service'
+import { createCuratedBinding } from '../src/tags'
 
 const articles = [
   { id: 1, title: 'A', tags: ['ADHD', 'sleep'], year: 2024 },
@@ -112,5 +113,69 @@ describe('客户端', () => {
     await spy.getTagMap('焦虑 & 睡眠')
     await spy.getTagGraph({ focus: null, minSupport: 3 })
     expect(seen).toEqual([`/x/map?tag=${encodeURIComponent('焦虑 & 睡眠')}`, '/x/tags/graph?min_support=3'])
+  })
+})
+
+describe('读口 · 这次没取到的部分不进公共缓存', () => {
+  const PUBLIC = 'public, max-age=300, stale-while-revalidate=86400'
+  const node = (level: string, id: string) => ({ id: `openalex:${id}`, source: 'openalex' as const, external_id: id, level: level as 'topic', display_name: 'N', description: null, parent_id: null, works_count: 1 })
+  const build = (over: Partial<ExternalEvidenceSource>, extra: Partial<Parameters<typeof createEvidenceService>[0]> = {}, hopts: Parameters<typeof createEvidenceHandler>[1] = {}) => {
+    const svc = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: { ...external, ...over }, bindings: createMemoryBindingStore(), log: () => {}, ...extra })
+    const h = createEvidenceHandler(svc, { log: () => {}, ...hopts })
+    return async (path: string) => { const res = await h(new Request(`https://site.example${path}`)); return { status: res.status, cc: res.headers.get('cache-control'), body: await res.json() } }
+  }
+  // @spec SMV-SOURCE-009
+  it('标签级：外部层没问成 ⇒ 200、标着 unavailable、no-store；下一次问成了才可缓存', async () => {
+    let down = true
+    let at = Date.parse('2026-09-29T00:00:00Z')
+    let asked = 0
+    const get = build({ suggestTopics: async () => { asked++; return down ? null : [{ topic_id: 'openalex:T10537', display_name: 'ADHD', works_count: 1 }] } }, { now: () => new Date(at) })
+    const first = await get('/api/evidence/map?tag=sleep')
+    expect([first.status, first.body.external_match, first.body.onsite_only, first.cc]).toEqual([200, 'unavailable', true, 'no-store'])
+    // 公共缓存挡不住这种回应，所以引擎自己退避：紧跟着的请求不再出网（SMV-SOURCE-014）
+    const soon = await get('/api/evidence/map?tag=sleep')
+    expect([soon.body.external_match, soon.cc, asked]).toEqual(['unavailable', 'no-store', 1])
+    down = false
+    at += 31_000
+    const second = await get('/api/evidence/map?tag=sleep')
+    expect([second.status, second.body.external_match, second.cc]).toEqual([200, 'matched', PUBLIC])
+  })
+  // @spec SMV-SOURCE-009
+  it('节点级：示例、往里一层、确定性评级任何一样没取到或没取全 ⇒ no-store；接入方自己给的缓存头也不用在这种回应上', async () => {
+    const noSample = await build({ sampleWorks: async () => null })('/api/evidence/map?level=topic&id=T10537')
+    expect([noSample.status, noSample.body.external_match, noSample.cc]).toEqual([200, 'unavailable', 'no-store'])
+    const noKids = await build({ children: async () => null })('/api/evidence/map?level=subfield&id=2738')
+    expect([noKids.status, noKids.body.children, noKids.cc]).toEqual([200, null, 'no-store'])
+    const partKids = await build({ children: async () => ({ children: [node('topic', 'T1')], partial: true }) })('/api/evidence/map?level=subfield&id=2738')
+    expect([partKids.status, partKids.body.children_partial, partKids.cc]).toEqual([200, true, 'no-store'])
+    const noGrade = await build({}, { certainty: { forScope: async () => null } })('/api/evidence/map?level=topic&id=T10537')
+    expect([noGrade.status, noGrade.body.certainty, noGrade.cc]).toEqual([200, null, 'no-store'])
+    const own = await build({ sampleWorks: async () => null }, {}, { cacheControl: 'public, max-age=3600' })('/api/evidence/map?level=topic&id=T10537')
+    expect(own.cc).toBe('no-store')
+    // 对照：都取到了 ⇒ 公共缓存头；问到了、确实没有（空的往里一层、没有评级）也照常可缓存
+    const fine = await build({ children: async () => ({ children: [] }) }, { certainty: { forScope: async () => [] } })('/api/evidence/map?level=subfield&id=2738')
+    expect([fine.status, fine.body.children, fine.body.certainty, fine.cc]).toEqual([200, [], [], PUBLIC])
+    // 防滥用闸挡下的标签是确定的结果（不是没取到），照常可缓存
+    const gated = await build({})('/api/evidence/map?tag=never-used')
+    expect([gated.body.external_match, gated.cc]).toEqual(['not_queried', PUBLIC])
+  })
+  // @spec SMV-SOURCE-010
+  it('外部源明说没有这个节点 ⇒ 404 not_found（不是 503），不带 Retry-After', async () => {
+    const h = createEvidenceHandler(createEvidenceService({
+      onsite: createMemoryOnsiteSource(articles), log: () => {},
+      external: { ...external, nodeLookup: async () => ({ kind: 'not_found' as const }), counts: async () => null },
+    }), { log: () => {} })
+    for (const path of ['/api/evidence/map?level=topic&id=T99999', '/api/evidence/counts?level=topic&id=T99999']) {
+      const res = await h(new Request(`https://site.example${path}`))
+      expect([res.status, await res.json(), res.headers.get('retry-after'), res.headers.get('cache-control')]).toEqual([404, { error: 'not_found' }, null, 'no-store'])
+    }
+  })
+  // @spec SMV-SOURCE-015
+  it('标签绑定指着的主题已经不在了 ⇒ 200、no_match、照常可缓存（是确定的结果）', async () => {
+    const bindings = createMemoryBindingStore()
+    await bindings.put(createCuratedBinding({ tag: 'adhd', topic: { id: 'openalex:T5', display_name: 'Gone' }, by: 'ed', at: '2026-09-29T00:00:00Z' })!)
+    const get = build({ nodeLookup: async () => ({ kind: 'not_found' as const }) }, { bindings })
+    const r = await get('/api/evidence/map?tag=ADHD')
+    expect([r.status, r.body.external_match, r.body.binding?.kind, r.cc]).toEqual([200, 'no_match', 'curated', PUBLIC])
   })
 })

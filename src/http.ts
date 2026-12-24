@@ -36,6 +36,8 @@ export interface EvidenceHandlerOptions {
   /**
    * 成功响应的 Cache-Control。缺省按服务的设置 `http.cacheMaxAge`（缺省 300 秒）拼：
    * `public, max-age=<秒>, stale-while-revalidate=86400`。给了这个选项就用它，不看设置。
+   * 例外：结果里带着「这次没取到」的部分（外部那一层、往里一层、确定性评级）时一律 `no-store`，不用这里的值。
+   * 这种回应 CDN 挡不住，每个请求都会到源站；服务层对刚刚没问成的请求退避 30 秒，其间不再出网。
    */
   cacheControl?: string
   log?: (message: string, detail: Record<string, unknown>) => void
@@ -55,6 +57,17 @@ const intParam = (v: string | null, min: number, max: number): number | undefine
   if (!/^\d{1,4}$/.test(v)) return null
   const n = Number(v)
   return n >= min && n <= max ? n : null
+}
+
+/**
+ * 一份成功的结果里有没有「这次没取到」的部分：外部那一层没问成（`external_match: 'unavailable'`）、
+ * 往里一层没取到或没取全（`children: null` / `children_partial`）、确定性评级没取到（`certainty: null`）。
+ * 问到了、确实没有（`no_match`、`[]`）与防滥用闸挡下的（`not_queried`）是确定的结果，不算。
+ */
+function missedSomething(data: unknown): boolean {
+  if (!data || typeof data !== 'object') return false
+  const d = data as { external_match?: unknown; children?: unknown; children_partial?: unknown; certainty?: unknown }
+  return d.external_match === 'unavailable' || d.children === null || d.children_partial === true || d.certainty === null
 }
 
 export function createEvidenceHandler(service: EvidenceService, opts: EvidenceHandlerOptions = {}): (request: Request) => Promise<Response> {
@@ -82,8 +95,9 @@ export function createEvidenceHandler(service: EvidenceService, opts: EvidenceHa
       [EVIDENCE_ROUTES.tag_graph]: settings['http.route.tagGraph'],
     }
     if (route !== null && enabled[route] === false) return json(404, { error: 'not_found' }, { 'cache-control': 'no-store' }, head)
+    // 成功结果里带着「这次没取到」的部分时不许缓存：「没问成」不能被 CDN 或浏览器留给下一位读者
     const done = <T>(r: ServiceResult<T>): Response => r.ok
-      ? json(200, r.data, { 'cache-control': cacheControl }, head)
+      ? json(200, r.data, { 'cache-control': missedSomething(r.data) ? 'no-store' : cacheControl }, head)
       : json(STATUS[r.error], { error: r.error }, { 'cache-control': 'no-store', ...(r.error === 'unavailable' ? { 'retry-after': '60' } : {}) }, head)
     const bad = () => json(400, { error: 'invalid_input' }, { 'cache-control': 'no-store' }, head)
     const tagParam = () => { const t = q.get('tag'); return t !== null && t.length > 0 && t.length <= MAX_TAG ? t : null }

@@ -78,7 +78,7 @@ export const evidence = createEvidenceService({
     listByTopic: (topicId) => db.tagBindings.findByTopic(topicId),
     put: (binding) => db.tagBindings.upsert(binding),
   },
-  // ③ 缓存（KV / Redis / 数据库表都行；值是可 JSON 序列化的对象）
+  // ③ 缓存（KV / Redis / 数据库表都行；值是可 JSON 序列化的对象）。没有这一条时 get 回 undefined 或 null 都算未命中
   cache: {
     get: (key) => kv.get(key),
     set: (key, value, ttlSeconds) => kv.set(key, value, { ex: ttlSeconds }),
@@ -162,7 +162,11 @@ export const HEAD = GET
 | `GET /api/evidence/tags/graph?focus=ADHD&min_support=2` | `EvidenceTagGraph` |
 
 状态码：400 参数不合法 · 404 节点不存在 · 501 端口没配 · 503 这次没取到（带 `Retry-After`，读者看到「暂时取不到」，**不是**「没有研究」）。
+「404 节点不存在」有三个来源：路径不认识或读口被设置关掉、`allowNode` 不放行、外部源明确回答没有这个节点。最后一种要外部源分得出「没有」与「没问成」：随包的 OpenAlex 适配器分得出（对方回 404 就是没有；引擎在进程里记十分钟，其间同一个编号不再出网，这个时长是固定的，不跟任何缓存设置走）；自己实现的外部源要实现可选的 `nodeLookup` 才分得出，没实现时不存在的节点与没问成一样回 503。
+随包的适配器只看状态码，不看响应体：`baseUrl` 配错了，或者中间的网关、反向代理自己回了 404，也会被当成「没有这个节点」——读者看到 404 而不是 503，这个进程十分钟内不再为这个编号出网，十分钟后会再问、自己恢复。自己架代理转发外部索引的，要保证代理出错时回的不是 404（回 502 / 503 即可）。
 成功响应与读者无关，缺省 `Cache-Control: public, max-age=300, stale-while-revalidate=86400`，可以走 CDN。
+例外：图谱读口的成功响应里带着「这次没取到」的部分时，一律 `Cache-Control: no-store`（自己传了 `cacheControl` 也一样）——外部那一层没问成（`external_match: 'unavailable'`）、往里一层没取到或没取全（`children: null`、`children_partial: true`）、确定性评级没取到（`certainty: null`）。这样「没问成」不会被 CDN 或浏览器留给下一位读者。问到了、确实没有的（`no_match`、空数组）与防滥用闸挡下的（`not_queried`）是确定的结果，照常可缓存；标签对应的主题被外部源明确回答「没有」时（比如绑定指着的主题后来被对方撤掉了）也算这一种，标成 `no_match`，不为它取示例。
+代价要知道：外部源出事期间，接了外部源的图谱响应都不带公共缓存头，CDN 挡不住，读者的每个请求都会到源站。为了不让这些请求再逐个打到正在出事的外部源，服务层对「刚刚没问成」的请求退避 30 秒：同一个标签或节点在这 30 秒里不再出网，直接照「这次没取到」回，过后再问。这是不去问，不是把「没问成」存成结果——只记在进程里，不进宿主缓存；每个进程各记各的，所以多实例部署时每个实例每 30 秒每个键最多问一次。没接外部源的站点不受影响。有一种残缺目前标不出来：兄弟列表没取全时，响应里没有标记，仍带公共缓存头（服务层自己不长期缓存这种残缺包，过了 `max-age` 会再取）。
 这个缺省只在读口不读读者身份时成立：接入方若让响应按读者或按权限有所不同（个性化的内容、只给部分人看的数据），就不能再用公共缓存，要在 `createEvidenceHandler(service, { cacheControl })` 里换成自己的头（例如 `private, no-store`）。
 
 ## 4. 页面：拿数据、交给视图模型、画
@@ -171,7 +175,7 @@ export const HEAD = GET
 
 ```tsx
 // app/tags/[tag]/evidence.tsx（服务端组件）
-import { presentEvidenceMap, presentChartMenu } from 'scholar-meta'
+import { presentEvidenceMap } from 'scholar-meta'
 import { evidence } from '@/lib/evidence.server'
 
 export async function TagEvidence({ tag, locale }: { tag: string; locale: string }) {
@@ -191,6 +195,23 @@ export async function TagEvidence({ tag, locale }: { tag: string; locale: string
   )
 }
 ```
+
+**图种菜单的入参从哪拿。** 研究图谱（`getTagMap`）的数据里没有图种可用性；它在站内计数（`getTagCounts`，读口是 `/tags/counts`）
+与外部计数（`getCounts`，读口是 `/counts`）的 `availability` 上，而且是**按维度分的对象**，要先取某一维再交给 `presentChartMenu`：
+
+```ts
+import { presentChartMenu } from 'scholar-meta'
+
+const counts = await evidence.getTagCounts(tag)
+if (counts.ok) {
+  // availability 的键是维度：publication_year、publication_type、study_type、tag、self_reported_claim
+  const menu = presentChartMenu(counts.data.availability.study_type, { locale })
+  // menu 的每一项：{ kind, label, available, blocker, reason }——画不了的不藏，灰着并写明差什么
+  console.log(menu.filter((item) => item.available).map((item) => item.label))
+}
+```
+
+把整个 `availability` 对象直接传进去是错的：TypeScript 会在编译时拦住，不做类型检查的工程运行时会抛 `TypeError`。
 
 **只用站内层**（不经门面，自己取记录、自己挂路由）：`countOnsiteLayer(records, { scope, dimensions, sampleGates })`。
 `dimensions` 只下发要的几维格子（`availability` 仍覆盖全部站内维度）；`sampleGates` 是宿主自己的产品样本门——
@@ -378,6 +399,8 @@ export const openalex = createOpenAlexClient({ apiKey: () => process.env.OPENALE
 - **每日预算**：计数读口一个节点冷启动约 17 credit。设 `dailyCreditBudget`（UTC 日），花完后收费请求直接回「暂时取不到」，免费请求（自动补全、按 id 取实体）照常。多实例部署用 `onCredits` 接宿主自己的共享计数，并用共享缓存（否则每个实例各花一遍）。
 - **节点读口**可以再加一道 `allowNode(level, id)`（比如只放行绑定过的主题及其上级）；读口本身再配宿主的限流。
 - 日志里只有路由名、错误信息与计数，不含读者标识；API key 永不进 URL、日志与出处字段。
+  对外部源的请求失败时，日志的 `route` 字段只写请求的是哪一类（`/autocomplete/topics`、`/topics/:id`、`/works`），不带查询串、标签原文、节点编号与文献编号。
+  错误信息来自 `fetch` 抛出的异常与宿主端口抛出的异常，引擎原样记下：自己注入的 `fetch` 或端口若把地址、查询写进异常信息，它们会出现在日志里。
 - **标签账本只追加、不删**：断言里的 `actor.id` 用不可逆的假名（比如宿主自己保管盐的哈希），显示名另表另查；
   账本里不放邮箱、真名。这样账号注销时删掉对照表即可，审计链不用改写。
 
@@ -451,7 +474,7 @@ if (parsed.ok) {
 | 设置 | 缺省 | 含义 |
 |---|---|---|
 | `community.apply` | `off` | `tags_only`：只把社区标签并进账本（宿主用 `mergeWorkTagSources`）；`tags_and_records`：社区记录也进标签级与主题级图谱，与外部示例同一篇时留社区记录 |
-| `community.minVerification` | `double` | 社区抄的数字至少要第二个人盲复录一致才进记录（传给 `createCommunityPorts`） |
+| `community.minVerification` | `double` | 社区抄的数字至少要第二个人盲复录一致才进记录（传给 `createCommunityPorts`）。`single` 只放行「已成立、核验档是单人」的行；平台按缺省策略（数字要盲复录）裁决时，一个人抄的行是待定，待定的行哪一档都拿不到，这时 `single` 与 `double` 效果相同。只有平台在导出策略里关掉了盲复录要求（`policy.row.require_re_extraction: false`）、这一行又经别人认可成立时，`single` 才比 `double` 多拿到数字 |
 | `community.tagStates` | `present_only` | 只把「有」交给账本合并——merge 模式下任何非「有」的结论都会去掉作者原标签 |
 
 规则：pending 不是立场，不进统计；`reviewed` 只有编辑层核验的行才为 true，`independence_verified` 只由编辑层的独立性断言置 true——社区抄录本身不出汇总菱形；
@@ -464,7 +487,7 @@ import { refreshCommunityExport, mergeCommunityRecords } from 'scholar-meta'
 
 // 定时任务（服务端，例如每小时）：get 用宿主自己的服务端取数，sha256 对 UTF-8 文本算
 const r = await refreshCommunityExport({ base: EXPORT_BASE, get: (url) => serverFetch(url), sha256, previous: await loadSnapshot() })
-if (r.status === 'updated') await saveSnapshot(r.snapshot)          // 快照是普通对象，直接存成 JSON
+if (r.status === 'updated' && r.snapshot) await saveSnapshot(r.snapshot)   // 快照是普通对象，直接存成 JSON；updated 时一定非空，类型上要自己判一下
 if (r.status === 'failed') log(r.reason, r.path, r.issues)            // 上一份原样还在，失败不等于没有数据
 
 // 装配一张图时
@@ -482,7 +505,8 @@ const { community, external } = mergeCommunityRecords(await loadSnapshot(), { ta
 
 `tagKeys` 是引擎 `normalizeTag` 形的键；宿主若以别的形式存标签，查之前先过一遍 `normalizeTag`。
 宿主不用服务层、自己装配图谱时，按上表任取一种，自己与外部示例去重（同 DOI 或同 OpenAlex 编号只留社区那条）。
-记录都带 `source: 'community'` 与导出清单里的许可，脚注分开印。文章页可以放一条到平台页面的深链让读者去标注，不需要别的接口。
+「同 OpenAlex 编号」认三处：社区作品的主编号、它的别名（`aliases`）、名片上的编号（`card.id`）；别名里的 `doi:…` 也按同 DOI 认。`listArticles` 交回的每一行为此带一个 `aliases` 数组（只用来认同一篇，不进记录）；自己实现社区端口的，行里带上 `aliases` 就同样认，不带则只按 DOI 与主编号认。只有变成了记录的行才算数：没通过验形的行不会让外部示例少一篇。
+记录都带 `source: 'community'` 与导出清单里的许可，脚注分开印。`presentEvidenceMap` 把它们与外部示例分开数、分开说：`community_count` 是社区记录几篇，`external_count` 只数外部文献库的示例，`counts_text` 里社区记录单独一句，图注带 `community_annotated`；外部层没接上、这次没问成或没有对应的主题时，提示与绑定卡上的状态句说的都是「只有站内文章和社区标注的记录」，不说「只有站内文章」。文章页可以放一条到平台页面的深链让读者去标注，不需要别的接口。
 
 ### 作品多了以后：按分片存（0.6.3）
 
@@ -615,14 +639,17 @@ const c = await checkCommunityShards(store)
 ```ts
 import { readCommunityExport, studyFrameFromCommunity, alignStudyFrames, presentFrameNeighborhood, checkConceptHierarchy } from 'scholar-meta'
 
-const read = readCommunityExport(manifest, shardArrays, { concepts })              // 见第 9 节；用了 refreshCommunityExport 的，快照里的 snapshot.export 就是它
-if (!read.ok) { /* 契约版本对不上：不出这一块 */ }
-const exp = read.value
-if (checkConceptHierarchy(exp.concepts).length > 0) { /* 词表有环、超过 3 级、上位不存在…：先修词表 */ }
-const frames = exp.works.map((w) => studyFrameFromCommunity(w, exp.concepts, { suggestions: modelSuggestionsOf(w.work_id) }))
-const seed = frames.find((f) => f.work_id === workId)!
-const nb = alignStudyFrames(seed, frames, exp.concepts)          // 三圈、逐槽说明、干预 × 结局、缺数字的队列
-const view = presentFrameNeighborhood(nb, { locale: 'zh' })      // 四组芯片（注明模型建议 / 社区确认）、各圈列表、地图、提示
+export function neighborhoodOf(workId: string) {
+  const read = readCommunityExport(manifest, shardArrays, { concepts })            // 见第 9 节；用了 refreshCommunityExport 的，快照里的 snapshot.export 就是它
+  if (!read.ok) return null                                                        // 契约版本对不上：不出这一块（read.value 这时不存在）
+  const exp = read.value
+  if (checkConceptHierarchy(exp.concepts).length > 0) return null                  // 词表有环、超过 3 级、上位不存在…：先修词表
+  const frames = exp.works.map((w) => studyFrameFromCommunity(w, exp.concepts, { suggestions: modelSuggestionsOf(w.work_id) }))
+  const seed = frames.find((f) => f.work_id === workId)
+  if (!seed) return null                                                           // 导出里没有这一篇
+  const nb = alignStudyFrames(seed, frames, exp.concepts)        // 三圈、逐槽说明、干预 × 结局、缺数字的队列
+  return presentFrameNeighborhood(nb, { locale: 'zh' })          // 四组芯片（注明模型建议 / 社区确认）、各圈列表、地图、提示
+}
 ```
 
 - 标签不必标明属于哪一组：它解析到哪个概念，就进那个概念的分面对应的组（研究对象 / 干预 / 对照 / 结局）。解析不到的进「其他」，照样参与「共享标签」。
@@ -659,7 +686,8 @@ const view = presentFrameNeighborhood(nb, { locale: 'zh' })      // 四组芯片
 
 读口的状态码除第 3 节列的以外还有两个：405（只收 GET / HEAD，正文 `{ error: 'method_not_allowed' }`）与 500（没被服务包成结果的异常，正文 `{ error: 'internal' }`）。
 失败的正文都是 `{ error: 码 }`，不回显输入，一律 `Cache-Control: no-store`；被设置关掉的路由回 404。
-`tags/graph` 的 `min_support` 收 1–50、`max_nodes` 收 1–200；`tag` 参数最长 200 个字符。
+`tags/graph` 的 `min_support` 收 1–50、`max_nodes` 收 1–200。
+标签（`tag` 参数与 `tags/graph` 的 `focus`）有两道长度上限，过了哪一道都回 400 `invalid_input`，不截断：原文最长 200 个字符；归一后最长 100 个字符（去掉开头的 `#`、首尾空白、全角折成半角之后的长度，就是导出的常量 `TAG_MAX_LENGTH`，与外部索引查询的上限一致）。所以 101 到 200 个字符的普通标签会被拒；原文 200 个字符以内、归一后不超过 100 的照常。
 读口的 `id` 传裸的外部编号（如 `T10537`），编辑绑定里的 `topic_id` 带前缀（`openalex:T10537`），两处不要混用。
 
 ## 12. 不连外网的最小例子
@@ -687,6 +715,60 @@ console.log(response.status, await response.json())
 ```
 
 例子只申报了方向，没有编造效应量或区间，所以出的是方向一级的视图。内存实现只用于演示与测试，进程一结束内容就没了。
+这段用了顶层 `await`，存成 `.mjs`（或工程是 ES 模块时的 `.js` / `.ts`）就能跑。CommonJS 的工程把三行 `import` 换成 `require`，其余放进一个 `async` 函数里；
+仓库说明（README）「怎么装、怎么用」一节有不用顶层 `await`、两种模块写法都能原样运行的同一个例子。
+
+### 外部索引这一侧也想离线核对
+
+随包的 OpenAlex 入口的 `fetch` 可以换成自己的。下面是一组最小的假响应，照着对方公开接口回的形状写：四种请求各一条，外加记额度的响应头。
+它同样不发任何网络请求：
+
+```ts
+import { createOpenAlexClient } from 'scholar-meta/openalex'
+
+// 实体的 id 是完整地址，引擎自己取最后一段；额度从响应头 x-ratelimit-credits-used 读，没有这个头按 0 记
+const TOPIC = { id: 'https://openalex.org/T10985', display_name: 'Sleep', works_count: 1200 }
+const reply = (body: unknown, credits: number, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'x-ratelimit-credits-used': String(credits) } })
+
+const fakeFetch = async (input: string | URL | Request): Promise<Response> => {
+  const url = String(input)
+  // ① 候选主题（自动补全，0 额度）：results 里每项要有 id 与 display_name
+  if (url.includes('/autocomplete/topics?')) return reply({ results: [TOPIC] }, 0)
+  // ② 主题实体（0 额度）：上级三级内联在 subfield / field / domain 里
+  if (url.includes('/topics/T10985')) return reply({
+    ...TOPIC, description: 'Sleep and its disorders',
+    subfield: { id: 'https://openalex.org/subfields/2802', display_name: 'Behavioral Neuroscience' },
+    field: { id: 'https://openalex.org/fields/28', display_name: 'Neuroscience' },
+    domain: { id: 'https://openalex.org/domains/1', display_name: 'Life Sciences' },
+  }, 0)
+  // ③ 列表（1 额度）：同级兄弟与示例作品都是 { meta: { count }, results: [...] }
+  if (url.includes('/topics?')) return reply({ meta: { count: 2 }, results: [TOPIC, { id: 'https://openalex.org/T10986', display_name: 'Circadian rhythm', works_count: 900 }] }, 1)
+  // ④ 分组计数（1 额度）：group_by 里每项是 { key, key_display_name, count }，meta.count 是过滤后的总数
+  if (url.includes('group_by=')) return reply({ meta: { count: 2 }, group_by: [{ key: '2024', key_display_name: '2024', count: 2 }] }, 1)
+  if (url.includes('/works?')) return reply({ meta: { count: 1 }, results: [
+    { id: 'https://openalex.org/W1', doi: 'https://doi.org/10.1234/example', title: 'Example study', publication_year: 2024, type: 'article', cited_by_count: 3 },
+  ] }, 1)
+  return reply({ error: 'not found' }, 0, 404)
+}
+
+const openalex = createOpenAlexClient({ fetch: fakeFetch, log: () => {} })
+console.log('标签 → 主题', await openalex.resolveTopicForTag('sleep'))        // { kind: 'matched', external_id: 'T10985', …, confidence: 'exact' }
+const bundle = await openalex.fetchNodeBundle('topic', 'T10985')
+console.log('节点与上级', bundle?.node.display_name, bundle?.ancestors.map((a) => a.level), bundle?.siblings.length)
+const works = await openalex.fetchWorksForTopic('T10985')
+console.log('示例作品', works?.map((w) => w.title), works?.map((w) => w.study_type))   // 外部源不带研究设计，恒为 null
+const byYear = await openalex.groupByWorks('primary_topic.id:T10985', 'publication_year')
+console.log('分组计数', byYear?.total, byYear?.groups)
+console.log('今天花掉的额度', openalex.creditsSpentToday())                    // 3：兄弟列表、示例作品、分组计数各 1
+
+// 对方出错（非 2xx、超时、正文不是 JSON）都是「这次没问成」：解析回 { kind: 'error' }，取数回 null——不是 no_match，也不是空数组
+const down = createOpenAlexClient({ fetch: async () => reply({ error: 'boom' }, 0, 500), log: () => {} })
+console.log('对方出错时', await down.resolveTopicForTag('sleep'), await down.fetchWorksForTopic('T10985'))
+```
+
+要走完整条链（标签 → 外部层 → 图谱），把同一个 `fakeFetch` 交给 `createOpenAlexSource({ fetch: fakeFetch })`，再作为 `external` 传给 `createEvidenceService`。
+假响应只证明自己的接线与渲染对；对方接口真实的形状与额度以它的公开文档与响应头为准。
 
 ## 13. 设置键与缺省值
 
@@ -710,7 +792,7 @@ console.log(response.status, await response.json())
 | `ledger.modelMinConfidence` | 50（百分数） |
 | `ledger.reviewTier` / `ledger.apply` | `editor` / `merge` |
 | `community.apply` | `off`（另有 `tags_only`、`tags_and_records`） |
-| `community.minVerification` | `double`（另有 `single`、`editor`） |
+| `community.minVerification` | `double`（另有 `single`、`editor`；`single` 什么时候才多拿到数字见第 9 节的设置表） |
 | `community.tagStates` | `present_only`（另有 `with_negative`） |
 
 几处容易弄错的地方：

@@ -53,6 +53,55 @@ scholar-meta 做三件事：
 pnpm add https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.15/scholar-meta-0.6.15.tgz
 ```
 
+先跑一个不用猜的最小例子：不连网、不接数据库，存成文件就能跑，看到第一份结果。
+
+```js
+// first.mjs —— 存成这个名字，然后 node first.mjs
+import { presentEvidenceMap } from 'scholar-meta'
+import { createEvidenceService, createMemoryOnsiteSource } from 'scholar-meta/service'
+import { createEvidenceHandler } from 'scholar-meta/http'
+import { createEvidenceClient } from 'scholar-meta/client'
+
+async function main() {
+  // 服务端：文章 → 服务 → 读口。这里用内存里的一篇假文章，真网站换成自己的文章查询
+  const evidence = createEvidenceService({
+    onsite: createMemoryOnsiteSource([
+      { id: 'demo-1', title: 'Example study', tags: ['sleep'], study_design: 'rct', direction: 'favours' },
+    ]),
+  })
+  const handler = createEvidenceHandler(evidence, { basePath: '/api/evidence' })
+
+  // 前端：取数据 → 变成能画的东西。这里没有起 HTTP 服务，所以把请求直接交给上面的处理函数；
+  // 真网站里读口与页面同源时，createEvidenceClient() 不用传参数
+  const api = createEvidenceClient({
+    baseUrl: 'https://example.invalid/api/evidence',
+    fetch: (url, init) => handler(new Request(url, init)),
+  })
+  const map = await api.getTagMap('sleep')
+  const view = map ? presentEvidenceMap(map, { locale: 'zh' }) : null   // null ＝ 这次没取到，别画空图
+  console.log(view ? view.title : '这次没取到')
+  console.log(view ? view.view.title : '')
+}
+main()
+```
+
+用 CommonJS（`require`）的工程，把开头四行 `import` 换成下面四行，其余一个字不用改，存成 `first.cjs` 后 `node first.cjs`：
+
+```js
+// first.cjs —— 只换开头这四行
+const { presentEvidenceMap } = require('scholar-meta')
+const { createEvidenceService, createMemoryOnsiteSource } = require('scholar-meta/service')
+const { createEvidenceHandler } = require('scholar-meta/http')
+const { createEvidenceClient } = require('scholar-meta/client')
+```
+
+两种写法印出来的都是两行：视图的标题，和这一篇研究撑得起的那一级图（例子只写了方向，没有编效应量，所以是方向一级）。
+同一个例子的 TypeScript 版和逐句说明在 [接入指南第 12 节](docs/integration.md#12-不连外网的最小例子)。
+
+接到真网站上大致是下面两段。它们是**示意，不能原样运行**：`db` 代表你自己的数据库，`listArticles` 要回的每一行长什么样见
+[接入指南第 1 节](docs/integration.md#1-学术文章--onsitearticle)；前端那段要读口和页面同源（或给 `createEvidenceClient` 传 `baseUrl`），
+在没有 HTTP 服务的地方单独运行只会得到 `null`。
+
 ```ts
 // 服务端：一个函数装起整条链，再挂一个网址
 import { createEvidenceService } from 'scholar-meta/service'
@@ -175,7 +224,7 @@ flowchart LR
 |---|---|
 | 契约只做加法 | 破坏性改动只随次版本号发生，写在 CHANGELOG 的「破坏性（BREAKING）」一节 |
 | `src/` 零依赖、零 IO | 出网只在 `openalex.ts` 与 `client.ts`，`fetch` 都可注入；不引 `node:*`、`process`；较严的编译选项下也能编译（`pnpm typecheck:src`） |
-| 兄弟按篇数排 | 缩放包的兄弟按 `works_count` 从多到少，没有篇数的排最后 |
+| 兄弟按篇数排 | 缩放包的兄弟按 `works_count` 从多到少，没有篇数的排最后，篇数相同按 id。服务层下发前统一排，自己实现的外部源不用先排好 |
 | 筛选不动出处 | `applyEvidenceFilters` 只看站内时，`sources` 原样保留 |
 | 成本口径 | 下面「额度」里的成本数字变了，CHANGELOG 写明 |
 

@@ -60,6 +60,17 @@ export const DEFAULT_TTL = {
   onsite: 300,
 } as const
 
+/**
+ * 「刚刚没问成」的退避时长（秒）：对外部源的一次请求没问成后，这段时间里同一个键不再出网，直接照「没问成」回。
+ * 这是**不去问**，不是把「没问成」当结果缓存：只记在进程里、不进宿主缓存，到点就再去问。
+ * 没有它，外部源出事时每一次读者请求都会再打一遍正在出事的外部源（读口对这种回应不给公共缓存头，CDN 挡不住）。
+ */
+const RETRY_BACKOFF_SECONDS = 30
+/** 「外部源明说没有这个节点」记多久（秒）。只记十分钟：对方、代理或地址配置回的 404 分不清，记短一点，弄错了也会自己好。 */
+const GONE_SECONDS = 600
+/** 退避期间不出网时抛的错（原先那一次是抛错的，退避期间照样抛，结果与出网失败时一样） */
+const BACKOFF_ERROR = 'external source backing off after a failure'
+
 export type ServiceError =
   /** 输入不合法（空标签、id 形状不对、参数越界） */
   | 'invalid_input'
@@ -232,21 +243,41 @@ export function createEvidenceService(opts: EvidenceServiceOptions): EvidenceSer
 
   const ck = (...parts: Array<string | number>) => ['sm1', ...parts].join('|')
 
-  /** 读缓存 → 没有就取（并发合并）→ 非 null 才写回。`storable` 决定哪些值能写（比如「没问成」不能写）。 */
-  async function cached<T>(key: string, seconds: number, fetcher: () => Promise<T | null>, storable: (v: T) => boolean = () => true, cache: EvidenceCache | null = hostCache): Promise<T | null> {
+  // 退避与「没有这个节点」的记忆都跟服务的钟走（`opts.now`），不另看系统时间
+  const clock = () => now().getTime()
+  /** 刚刚没问成的键（值是 'null' 或 'throw'：那一次是回了 null 还是抛了错）。只在进程里，最多 500 个。 */
+  const backoff = createMemoryCache({ maxEntries: 500, now: clock })
+
+  /**
+   * 读缓存 → 没有就取（并发合并）→ 非 null 才写回。`storable` 决定哪些值能写（比如「没问成」不能写）。
+   * 外部源的请求（`cache` 是宿主缓存的那些）没问成后退避 `RETRY_BACKOFF_SECONDS` 秒：其间同一个键不出网，照那一次的样子回
+   * （null 或抛错）。`failed` 说这一次的 null 算不算「没问成」（外部源明说没有的不算）。
+   */
+  async function cached<T>(key: string, seconds: number, fetcher: () => Promise<T | null>, storable: (v: T) => boolean = () => true, cache: EvidenceCache | null = hostCache, failed: () => boolean = () => true): Promise<T | null> {
+    const external = cache === hostCache
     if (cache) {
       try {
         const hit = await cache.get(key)
-        if (hit !== undefined) return hit as T
+        // null 也是未命中：服务层从不写 null（「没问成」不缓存），而常见的 KV 在没有这一条时回的就是 null
+        if (hit !== undefined && hit !== null) return hit as T
       } catch (e) {
         log('[evidence.service] cache get failed', { kind: key.split('|')[1], error: e instanceof Error ? e.message : String(e) })
       }
     }
+    // 先看退避、再看并发合并：两步之间不能有等待，否则同时进来的请求会各取一遍
+    const recent = external ? await backoff.get(key) : undefined
     const pending = inflight.get(key) as Promise<T | null> | undefined
     if (pending) return pending
+    if (recent === 'throw') throw new Error(BACKOFF_ERROR)
+    if (recent === 'null') return null
     const p = (async () => {
       try {
-        const v = await fetcher()
+        let v: T | null
+        try { v = await fetcher() } catch (e) {
+          if (external) await backoff.set(key, 'throw', RETRY_BACKOFF_SECONDS)
+          throw e
+        }
+        if (v === null && external && failed()) await backoff.set(key, 'null', RETRY_BACKOFF_SECONDS)
         if (v !== null && cache && storable(v)) {
           try { await cache.set(key, v, seconds) } catch (e) {
             log('[evidence.service] cache set failed', { kind: key.split('|')[1], error: e instanceof Error ? e.message : String(e) })
@@ -291,17 +322,16 @@ export function createEvidenceService(opts: EvidenceServiceOptions): EvidenceSer
    * 社区记录（0.6.0）：接了社区端口且设置为 `tags_and_records` 才取；同一套验形，`source: 'community'`。
    * 端口抛错 ⇒ 抛给 guard（这次 unavailable，不拿一半数据凑图）。
    */
-  async function communityRecords(c: Cfg, tagKeys: readonly string[]): Promise<EvidenceRecord[]> {
+  async function communityRecords(c: Cfg, tagKeys: readonly string[]): Promise<{ records: EvidenceRecord[]; aliases: string[] }> {
     const src = opts.community
-    if (!src || c.communityApply !== 'tags_and_records' || tagKeys.length === 0) return []
+    if (!src || c.communityApply !== 'tags_and_records' || tagKeys.length === 0) return { records: [], aliases: [] }
     const rows = await src.listArticles({ tagKeys })
     const out = communityRecordsFromRows(Array.isArray(rows) ? rows : [], {
       label: src.label ?? 'Community annotations', license: src.license ?? 'CC0-1.0', retrieved_at: now().toISOString(),
     }, tagKeys)
     if (out.issues > 0) log('[evidence.community] intake issues', { articles: out.issues })
-    return out.records
+    return { records: out.records, aliases: out.aliases }
   }
-  const dedupeExternal = dropExternalDuplicates
   /** 开了审阅门槛才下发「还有几篇在等」 */
   const pendingField = <K extends string>(key: K, pending: number | undefined) =>
     (pending === undefined ? {} : { [key]: pending }) as Partial<Record<K, number>>
@@ -331,8 +361,35 @@ export function createEvidenceService(opts: EvidenceServiceOptions): EvidenceSer
     }
   }
 
-  const bundle = (c: Cfg, source: ExternalEvidenceSource, level: ExternalLevel, id: string) =>
-    cached<ExternalNodeBundle>(ck('bundle', source.id, level, id), c.ttl.bundle, () => source.nodeBundle(level, id), (b) => !b.partial)
+  /** 约定：兄弟按篇数从多到少，没有篇数的排最后，同数按 id。在这里排，不指望外部源（接入方可以自己实现一个）。 */
+  const bySize = (a: EvidenceTopic, b: EvidenceTopic) =>
+    (b.works_count ?? -1) - (a.works_count ?? -1) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  /**
+   * 外部源明说「没有这个节点」的编号，记在引擎自己的小缓存里（不进宿主缓存：键来自读者输入，会把花了额度的条目挤掉）。
+   * 只有实现了 `nodeLookup` 的外部源才分得出「没有」；「没问成」照旧不记。
+   */
+  const goneCache = createMemoryCache({ maxEntries: 500, now: clock })
+  /**
+   * 一个节点的缩放包：整包 / `'not_found'`（外部源明说没有）/ null（这次没问成）。
+   * 「没有」由取数的那一次直接带出来，不靠回读小缓存；小缓存只管「其间不再出网」与并发合并进来的那一路。
+   */
+  async function lookup(c: Cfg, source: ExternalEvidenceSource, level: ExternalLevel, id: string): Promise<ExternalNodeBundle | 'not_found' | null> {
+    const goneKey = ck('gone', source.id, level, id)
+    const gone = async () => !!source.nodeLookup && (await goneCache.get(goneKey)) === true
+    if (await gone()) return 'not_found'
+    let notFound = false
+    const b = await cached<ExternalNodeBundle>(ck('bundle', source.id, level, id), c.ttl.bundle, async () => {
+      if (!source.nodeLookup) return source.nodeBundle(level, id)
+      const r = await source.nodeLookup(level, id)
+      if (!r) return null
+      if (r.kind === 'found') return r.bundle
+      notFound = true
+      await goneCache.set(goneKey, true, GONE_SECONDS)
+      return null
+    }, (v) => !v.partial, hostCache, () => !notFound)
+    if (!b) return notFound || (await gone()) ? 'not_found' : null
+    return { ...b, siblings: [...b.siblings].sort(bySize) }
+  }
   // 缓存键带版本：0.4.0 起示例作品带发表来源、开放获取地址、自己挂的主题与同一批里的引用，旧键下存的没有这些
   const sample = (c: Cfg, source: ExternalEvidenceSource, level: ExternalLevel, id: string) =>
     cached<EvidenceRecord[]>(ck('sample2', source.id, level, id, c.sampleSize), c.ttl.sample, () => source.sampleWorks(level, id, c.sampleSize))
@@ -402,18 +459,24 @@ export function createEvidenceService(opts: EvidenceServiceOptions): EvidenceSer
       let siblings: EvidenceTopic[] = []
       const t = binding?.topic_id ? splitTopicId(binding.topic_id) : null
       if (t && ext && t.source === ext.id && NODE_ID.topic.test(t.external_id)) {
-        const [b, s] = await Promise.all([bundle(c, ext, 'topic', t.external_id), sample(c, ext, 'topic', t.external_id)])
-        parent = b?.node ?? null
-        external = s ?? []
-        if (!b || !s) external_match = 'unavailable'
+        // 先问主题本身：外部源明说没有（绑定指着的主题已经不在了）是确定的结果——不为它取示例，也不说成「这次没连上」
+        const b = await lookup(c, ext, 'topic', t.external_id)
+        if (b === 'not_found') {
+          external_match = 'no_match'
+        } else {
+          const s = await sample(c, ext, 'topic', t.external_id)
+          parent = b?.node ?? null
+          external = s ?? []
+          if (!b || !s) external_match = 'unavailable'
+        }
       } else if (t) {
         external_match = 'not_queried'
       }
       if (binding?.topic_id) {
         siblings = ((await curatedKeysForTopic(binding.topic_id)) ?? []).filter((k) => k !== key).map((k) => tagNode(k, k, binding!.topic_id, null))
       }
-      const community = await communityRecords(c, [key])
-      const records = [...onsite, ...community, ...dedupeExternal(external, community)]
+      const { records: community, aliases } = await communityRecords(c, [key])
+      const records = [...onsite, ...community, ...dropExternalDuplicates(external, community, aliases)]
       const certainty = await certaintyFor(opts.certainty, { level: 'tag', id: key })
       return ok<EvidenceMapData>({
         level: 'tag',
@@ -438,8 +501,11 @@ export function createEvidenceService(opts: EvidenceServiceOptions): EvidenceSer
       if (!isValidNodeId(level, externalId)) return fail('invalid_input')
       if (!ext) return fail('not_configured')
       if (opts.allowNode && !(await opts.allowNode(level, externalId))) return fail('not_found')
-      const [b, s, kids] = await Promise.all([
-        bundle(c, ext, level, externalId), sample(c, ext, level, externalId), level === 'topic' ? undefined : childrenOf(c, ext, level, externalId),
+      // 先问节点本身：外部源明说没有这个节点，就不再为它取示例与往里一层
+      const b = await lookup(c, ext, level, externalId)
+      if (b === 'not_found') return fail('not_found')
+      const [s, kids] = await Promise.all([
+        sample(c, ext, level, externalId), level === 'topic' ? undefined : childrenOf(c, ext, level, externalId),
       ])
       if (!b) return fail('unavailable')
       const topicId = `${ext.id}:${externalId}`
@@ -463,8 +529,8 @@ export function createEvidenceService(opts: EvidenceServiceOptions): EvidenceSer
             .sort((x, y) => (y.works_count ?? 0) - (x.works_count ?? 0) || (x.external_id < y.external_id ? -1 : x.external_id > y.external_id ? 1 : 0))
         }
       }
-      const community = await communityRecords(c, keys)
-      const records = [...onsite, ...community, ...dedupeExternal(s ?? [], community)]
+      const { records: community, aliases } = await communityRecords(c, keys)
+      const records = [...onsite, ...community, ...dropExternalDuplicates(s ?? [], community, aliases)]
       const certainty = await certaintyFor(opts.certainty, { level, id: topicId })
       return ok<EvidenceMapData>({
         level,
@@ -491,7 +557,8 @@ export function createEvidenceService(opts: EvidenceServiceOptions): EvidenceSer
       if (!isValidNodeId(level, externalId) || !(EVIDENCE_COUNT_SCOPES as readonly string[]).includes(scope)) return fail('invalid_input')
       if (!ext?.counts) return fail('not_configured')
       if (opts.allowNode && !(await opts.allowNode(level, externalId))) return fail('not_found')
-      const b = await bundle(c, ext, level, externalId)
+      const b = await lookup(c, ext, level, externalId)
+      if (b === 'not_found') return fail('not_found')
       if (!b) return fail('unavailable')
       const counts = await cached<EvidenceCountsData>(ck('counts', ext.id, level, externalId, scope), c.ttl.counts,
         () => ext.counts!(level, externalId, scope, b.node.display_name))
@@ -626,8 +693,10 @@ export function createEvidenceService(opts: EvidenceServiceOptions): EvidenceSer
         const t = splitTopicId(input.topic_id)
         if (!t || !NODE_ID.topic.test(t.external_id)) return fail('invalid_input')
         if (ext && t.source === ext.id) {
-          const b = await bundle(c, ext, 'topic', t.external_id)
-          if (!b) return fail('not_found')
+          const b = await lookup(c, ext, 'topic', t.external_id)
+          // 分得出「没有」的外部源：没问成就是 unavailable，不说成「没有这个主题」；分不出的照旧
+          if (b === null && ext.nodeLookup) return fail('unavailable')
+          if (!b || b === 'not_found') return fail('not_found')
           topic = { id: input.topic_id, display_name: b.node.display_name }
         } else {
           topic = { id: input.topic_id, display_name: input.topic_id }

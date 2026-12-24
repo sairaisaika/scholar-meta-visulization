@@ -28,6 +28,8 @@ Scholar Meta 把论文标签、可追溯的标签裁决、主题绑定与研究�
 
 [开发 TODO](TODO.md)
 
+**现在最优先（P0）。** [仓库洁净与代码可读可改](Repository-readability.md)：重构成什么样、按什么顺序、每一步怎么算做完。进度记在[交付计划](Delivery-plan.md)的 P0 一节。
+
 **进行中：等独立核对。** [架构可行性设计](Architecture-feasibility.md)与[交付计划](Delivery-plan.md)这一组页面里的可行性结论，还在等另一方独立做一遍再对表；核对做完之前，这组页面不合并、不删。做独立核对的一方先按仓根 `AGENTS.md` 的规矩来：写下自己的结果之前不要打开这两页。
 
 - [多结局与复合指标](Outcome-synthesis.md)

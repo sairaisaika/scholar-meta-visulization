@@ -187,6 +187,20 @@ describe('mergeCommunityRecords', () => {
     expect(r.community[0]).toMatchObject({ study_type: 'rct', effect: { metric: 'smd', value: -0.42 } })
   })
 
+  // @spec SMV-HOST-016
+  it('⑦c 同一篇认别名：外部索引的编号写在社区作品的别名或名片里、外部示例又没有 DOI 时，也只留社区那条', async () => {
+    const byAlias: EvidenceCommunityWork = { ...work2, work_id: 'doi:10.1234/w1', aliases: ['OpenAlex:W1001', 'pmid:123'], card: card('10.1234/w1', 'openalex:W1001', 'By alias'), tags: [tag('sleep', 'Sleep')] }
+    const byCard: EvidenceCommunityWork = { ...work2, work_id: 'doi:10.1234/w3', aliases: [], card: card('10.1234/w3', 'openalex:W3003', 'By card id'), tags: [tag('sleep', 'Sleep')] }
+    const byDoiAlias: EvidenceCommunityWork = { ...work2, work_id: 'openalex:W4004', aliases: ['doi:10.1234/W4'], card: null, tags: [tag('sleep', 'Sleep')] }
+    // 带别的标签的作品不在这张图里：它的别名不许让外部示例少一篇
+    const elsewhere: EvidenceCommunityWork = { ...work2, work_id: 'doi:10.1234/w5', aliases: ['openalex:W5005'], card: card('10.1234/w5', 'openalex:W5005', 'Elsewhere'), tags: [tag('insomnia', 'Insomnia')] }
+    const s = (await refresh(site([[byAlias, byCard, byDoiAlias, elsewhere]]))).snapshot!
+    const outside = [ext('openalex:W1001', null), ext('openalex:W3003', '10.9999/mismatch'), ext('openalex:W4', 'https://doi.org/10.1234/w4'), ext('openalex:W5005', null), ext('openalex:W77', null)]
+    const r = mergeCommunityRecords(s, { tags: ['sleep'], external: outside, settings: { 'community.apply': 'tags_and_records' } })
+    expect(r.community.map((x) => x.id)).toEqual(['community:doi:10.1234/w1', 'community:doi:10.1234/w3', 'community:openalex:W4004'])
+    expect(r.external.map((x) => x.id)).toEqual(['openalex:W5005', 'openalex:W77'])
+  })
+
   it('⑦b 标签显示名与键不同也取得到（按导出里的 tag_key 挑，不再按显示名二次过滤）', async () => {
     const odd: EvidenceCommunityWork = { ...work2, tags: [tag('insomnia', 'Trouble sleeping')] }
     const s = (await refresh(site([[odd]]))).snapshot!

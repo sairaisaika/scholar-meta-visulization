@@ -126,10 +126,12 @@ describe('标签级研究图谱', () => {
   it('② 「没问成」不缓存、下次再问；「查无」缓存；并发合并', async () => {
     let fail = true
     const ext = fakeExternal({ async suggestTopics() { ext.calls.push('suggest'); return fail ? null : [] } })
-    const service = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: ext.src, now: () => NOW, log: jest.fn() })
+    let at = NOW.getTime()
+    const service = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: ext.src, now: () => new Date(at), log: jest.fn() })
     const first = await service.getTagMap('sleep')
     expect(first.ok && first.data.external_match).toBe('unavailable')
     fail = false
+    at += 31_000 // 过了退避（SMV-SOURCE-014）再问
     const second = await service.getTagMap('sleep')
     expect(second.ok && second.data.external_match).toBe('no_match')
     await service.getTagMap('sleep')
@@ -388,7 +390,8 @@ describe('往里一层（0.4.0 下钻）', () => {
         return mode === 'partial' ? { children: children.slice(0, 1), partial: true } : { children }
       },
     })
-    const service = createEvidenceService({ onsite: createMemoryOnsiteSource([]), external: ext.src, log: () => {} })
+    let at = NOW.getTime()
+    const service = createEvidenceService({ onsite: createMemoryOnsiteSource([]), external: ext.src, now: () => new Date(at), log: () => {} })
     const a = await service.getNodeMap('field', '27')
     if (!a.ok) throw new Error(a.error)
     expect(a.data.children?.map((c) => [c.level, c.external_id, c.works_count])).toEqual([['subfield', '2738', 900], ['subfield', '2701', 50]])
@@ -404,6 +407,7 @@ describe('往里一层（0.4.0 下钻）', () => {
     mode = 'fail'
     const f = await service.getNodeMap('domain', '4')
     expect(f.ok && f.data.children).toBeNull()
+    at += 31_000 // 过了退避（SMV-SOURCE-014）
     await service.getNodeMap('domain', '4')
     expect(calls).toBe(5) // 没问成不缓存
   })
@@ -524,5 +528,163 @@ describe('⑨ 审阅门槛（0.4.0）', () => {
     gate = 'reviewed_only'
     const b = await service.getTagGraph({ minSupport: 1 })
     expect(a.ok && b.ok && [a.data.records, b.data.records, b.data.pending]).toEqual([4, 2, 2])
+  })
+})
+
+describe('黑盒核实后补的规则', () => {
+  // @spec SMV-SOURCE-008
+  it('缓存未命中回 null（常见 KV 的做法）也当未命中：照常去问、写回缓存，不当成「没问成」', async () => {
+    const run = async (miss: null | undefined) => {
+      const store = new Map<string, unknown>()
+      const sets: string[] = []
+      const cache: EvidenceCache = {
+        get: async (k) => (store.has(k) ? store.get(k) : miss),
+        set: async (k, v) => { sets.push(k); store.set(k, v) },
+      }
+      const log = jest.fn()
+      const { service, ext } = make({ cache, log })
+      const tag = await service.getTagMap('ADHD')
+      const node = await service.getNodeMap('topic', 'T10537')
+      return { match: tag.ok && tag.data.external_match, binding: tag.ok && tag.data.binding?.kind, node: node.ok, calls: ext.calls.length, sets: sets.length, logs: log.mock.calls.length }
+    }
+    const withUndefined = await run(undefined)
+    expect(withUndefined).toMatchObject({ match: 'matched', binding: 'machine', node: true })
+    expect(withUndefined.calls).toBeGreaterThan(0)
+    expect(withUndefined.sets).toBeGreaterThan(0)
+    expect(await run(null)).toEqual(withUndefined)
+  })
+
+  // @spec SMV-SOURCE-010
+  it('外部源明说没有这个节点 ⇒ not_found，记住不再出网；没问成仍是 unavailable；不会分辨的外部源照旧', async () => {
+    let answer: 'gone' | 'down' = 'gone'
+    const looks: string[] = []
+    const ext = fakeExternal({
+      async nodeLookup(level, id) {
+        looks.push(`${level}:${id}`)
+        if (id === 'T10537') return { kind: 'found', bundle: (await ext.src.nodeBundle(level, id))! }
+        return answer === 'gone' ? { kind: 'not_found' } : null
+      },
+    })
+    let at = NOW.getTime()
+    const service = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: ext.src, bindings: createMemoryBindingStore(), now: () => new Date(at), log: jest.fn() })
+    expect(await service.getNodeMap('topic', 'T99999')).toEqual({ ok: false, error: 'not_found' })
+    expect(await service.getCounts('topic', 'T99999')).toEqual({ ok: false, error: 'not_found' })
+    expect(await service.getNodeMap('topic', 'T99999')).toEqual({ ok: false, error: 'not_found' })
+    expect(looks).toEqual(['topic:T99999'])
+    // 找得到的照常，而且走的是会分辨的那个方法
+    expect((await service.getNodeMap('topic', 'T10537')).ok).toBe(true)
+    expect(ext.calls.filter((c) => c.startsWith('bundle:'))).toEqual(['bundle:topic:T10537']) // 夹具里 nodeLookup 自己调的那一次
+    // 编辑确认绑定：不存在 ⇒ not_found；没问成 ⇒ unavailable（不把「没问成」说成「没有」）
+    expect(await service.curate({ tag: 'adhd', topic_id: 'openalex:T99999', by: 'ed' })).toEqual({ ok: false, error: 'not_found' })
+    answer = 'down'
+    expect(await service.getNodeMap('topic', 'T88888')).toEqual({ ok: false, error: 'unavailable' })
+    at += 31_000
+    expect(await service.getCounts('topic', 'T88888')).toEqual({ ok: false, error: 'unavailable' })
+    at += 31_000
+    expect(await service.curate({ tag: 'adhd', topic_id: 'openalex:T88888', by: 'ed' })).toEqual({ ok: false, error: 'unavailable' })
+    expect(looks.filter((l) => l === 'topic:T88888')).toHaveLength(3) // 没问成不当结果记：过了退避每次再问
+    // 「没有」只记十分钟：过后再问一次（对方、代理或地址配置回的 404 分不清，弄错了会自己好）
+    answer = 'gone'
+    at += 601_000
+    expect(await service.getNodeMap('topic', 'T99999')).toEqual({ ok: false, error: 'not_found' })
+    expect(looks.filter((l) => l === 'topic:T99999')).toHaveLength(2)
+    answer = 'down'
+    // 外部源没有会分辨的方法：null 只能当没问成（图谱、计数），编辑确认照旧回 not_found
+    const plain = make()
+    expect(await plain.service.getNodeMap('domain', '4')).toEqual({ ok: false, error: 'unavailable' })
+    expect(await plain.service.curate({ tag: 'adhd', topic_id: 'openalex:T10537', by: 'ed' })).toMatchObject({ ok: true })
+    const blind = fakeExternal({ async nodeBundle() { return null } })
+    const blindService = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: blind.src, bindings: createMemoryBindingStore(), now: () => NOW, log: jest.fn() })
+    expect(await blindService.curate({ tag: 'adhd', topic_id: 'openalex:T10537', by: 'ed' })).toEqual({ ok: false, error: 'not_found' })
+  })
+
+  // @spec SMV-SOURCE-010
+  it('「没有这个节点」不靠候选建议的缓存时长：把那个时长设成 0，仍然回 not_found', async () => {
+    const ext = fakeExternal({ async nodeLookup() { return { kind: 'not_found' } } })
+    const service = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: ext.src, ttl: { suggest: 0 }, now: () => NOW, log: jest.fn() })
+    expect(await service.getNodeMap('topic', 'T5')).toEqual({ ok: false, error: 'not_found' })
+    expect(await service.getCounts('topic', 'T5')).toEqual({ ok: false, error: 'not_found' })
+    // 同时进来的几个请求合并成一次出网，每一个都拿到「不存在」
+    const lone = fakeExternal({ async nodeLookup() { lone.calls.push('look'); return { kind: 'not_found' } } })
+    const s2 = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: lone.src, ttl: { suggest: 0 }, now: () => NOW, log: jest.fn() })
+    expect(await Promise.all([s2.getNodeMap('topic', 'T6'), s2.getNodeMap('topic', 'T6'), s2.getCounts('topic', 'T6')]))
+      .toEqual([{ ok: false, error: 'not_found' }, { ok: false, error: 'not_found' }, { ok: false, error: 'not_found' }])
+    expect(lone.calls.filter((c) => c === 'look')).toHaveLength(1)
+  })
+
+  // @spec SMV-SOURCE-014
+  it('外部源刚刚没问成：半分钟内同一个请求不再出网，照「没问成」回；过后再问；不同的键互不影响', async () => {
+    let down = true
+    let at = NOW.getTime()
+    const ext = fakeExternal({
+      async suggestTopics(tag) { ext.calls.push(`suggest:${tag}`); return down ? null : [{ topic_id: 'openalex:T200', display_name: 'Sleep', works_count: 500 }] },
+      async sampleWorks(level, id) { ext.calls.push(`sample:${id}`); return down ? null : [work('W1')] },
+      async nodeBundle(level, id) { ext.calls.push(`bundle:${id}`); return down ? null : { node: topic('topic', id, 'Sleep'), ancestors: [], siblings: [] } },
+    })
+    const service = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: ext.src, now: () => new Date(at), log: jest.fn() })
+    for (let i = 0; i < 20; i++) {
+      const r = await service.getTagMap('sleep')
+      expect(r.ok && r.data.external_match).toBe('unavailable')
+      expect(await service.getNodeMap('topic', 'T200')).toEqual({ ok: false, error: 'unavailable' })
+      at += 1000
+    }
+    expect(ext.calls).toEqual(['suggest:Sleep', 'bundle:T200', 'sample:T200']) // 20 轮只各出网一次
+    // 别的键不受这一次失败连累
+    await service.getTagMap('adhd')
+    expect(ext.calls.filter((c) => c === 'suggest:ADHD')).toHaveLength(1)
+    // 过了半分钟再问；外部源好了就拿到结果，而且不是把「没问成」留成了结果
+    down = false
+    at += 31_000
+    const back = await service.getTagMap('sleep')
+    expect(back.ok && [back.data.external_match, back.data.records.some((x) => x.source === 'openalex')]).toEqual(['matched', true])
+    expect((await service.getNodeMap('topic', 'T200')).ok).toBe(true)
+  })
+  // @spec SMV-SOURCE-014
+  it('外部源抛错的那一种也退避：其间不出网，结果与出网失败时一样（unavailable），不进宿主缓存', async () => {
+    let at = NOW.getTime()
+    let boom = true
+    const cache = createMemoryCache()
+    const ext = fakeExternal({ async suggestTopics(tag) { ext.calls.push(`suggest:${tag}`); if (boom) throw new Error('boom'); return [] } })
+    const service = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: ext.src, cache, now: () => new Date(at), log: jest.fn() })
+    expect(await service.getTagMap('sleep')).toEqual({ ok: false, error: 'unavailable' })
+    expect(await service.getTagMap('sleep')).toEqual({ ok: false, error: 'unavailable' })
+    expect(ext.calls).toEqual(['suggest:Sleep'])
+    expect(cache.size()).toBe(0)
+    boom = false
+    at += 31_000
+    const r = await service.getTagMap('sleep')
+    expect(r.ok && r.data.external_match).toBe('no_match')
+  })
+
+  // @spec SMV-SOURCE-015
+  it('标签绑定指着的主题已经不在了：是确定的「没有对应的主题」，不是「这次没连上」，也不为它取示例', async () => {
+    const store = createMemoryBindingStore()
+    await store.put(createCuratedBinding({ tag: 'adhd', topic: { id: 'openalex:T5', display_name: 'Gone' }, by: 'ed', at: NOW.toISOString() })!)
+    const ext = fakeExternal({ async nodeLookup(level, id) { ext.calls.push(`look:${id}`); return { kind: 'not_found' } } })
+    const service = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: ext.src, bindings: store, now: () => NOW, log: jest.fn() })
+    const r = await service.getTagMap('adhd')
+    if (!r.ok) throw new Error(r.error)
+    expect([r.data.external_match, r.data.binding?.kind, r.data.parent, r.data.onsite_only]).toEqual(['no_match', 'curated', null, true])
+    expect(r.data.records.every((x) => x.source === 'onsite')).toBe(true)
+    await service.getTagMap('adhd')
+    expect(ext.calls).toEqual(['look:T5']) // 没取示例；第二次也不再出网
+    // 对照：主题这次没问成 ⇒ 仍是「这次没连上」
+    const down = fakeExternal({ async nodeLookup() { return null } })
+    const s2 = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: down.src, bindings: store, now: () => NOW, log: jest.fn() })
+    const u = await s2.getTagMap('adhd')
+    expect(u.ok && u.data.external_match).toBe('unavailable')
+  })
+
+  // @spec SMV-SOURCE-011
+  it('兄弟由服务层排：按篇数从多到少，没有篇数的排最后，同数按 id；不看外部源给的次序', async () => {
+    const sib = (id: string, n: number | null): EvidenceTopic => ({ ...topic('topic', id, id, 'openalex:2738'), works_count: n })
+    const given = [sib('T5', 5), sib('Tnull', null), sib('T900', 900), sib('T50b', 50), sib('T50a', 50), sib('T0', 0)]
+    const ext = fakeExternal({ async nodeBundle(level, id) { return { node: topic(level, id, 'Focus', 'openalex:2738'), ancestors: [], siblings: [...given] } } })
+    const service = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: ext.src, now: () => NOW, log: jest.fn() })
+    const r = await service.getNodeMap('topic', 'T10537')
+    expect(r.ok && r.data.siblings.map((s) => [s.external_id, s.works_count])).toEqual([['T900', 900], ['T50a', 50], ['T50b', 50], ['T5', 5], ['T0', 0], ['Tnull', null]])
+    // 缓存里读回来的也一样
+    const again = await service.getNodeMap('topic', 'T10537')
+    expect(again.ok && again.data.siblings.map((s) => s.external_id)).toEqual(['T900', 'T50a', 'T50b', 'T5', 'T0', 'Tnull'])
   })
 })

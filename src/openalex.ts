@@ -39,7 +39,7 @@
  * 英文标签配英文主题；中文标签（如 `焦虑`，OpenAlex 主题名是英文，实测 0 结果）如实回「查无」。
  * 「查无」与「这次没问成」是**两件事**：`resolveTopicForTag` 回三态，调用方不许把「没问成」当「查无」缓存起来。
  *
- * 【API key 只走请求头】`Authorization: Bearer`，永不进 URL——path 会进日志，query 会进 `provenance.query`
+ * 【API key 只走请求头】`Authorization: Bearer`，永不进 URL——请求的类别会进日志，query 会进 `provenance.query`
  * （宿主往往把它原样展示给读者，好让人复打核对）；这把 key 同时是 openalex.org 账号的登录凭据。
  */
 
@@ -102,6 +102,17 @@ export interface OpenAlexOptions {
  */
 export function isFreeOpenAlexPath(path: string): boolean {
   return path.startsWith('/autocomplete/') || /^\/topics\/T\d+$/.test(path)
+}
+
+/**
+ * 日志里只写请求的是哪一类，不写完整路径：查询串里有读者在看的标签，路径里有节点编号与文献编号。
+ * `/autocomplete/topics?q=…` → `/autocomplete/topics`；`/topics/T123` → `/topics/:id`；`/works?filter=…` → `/works`。
+ */
+function routeOf(path: string): string {
+  const parts = path.split('?')[0]!.split('/').filter((p) => p.length > 0)
+  const first = parts[0] ?? ''
+  if (first === 'autocomplete') return `/${parts.slice(0, 2).join('/')}`
+  return parts.length > 1 ? `/${first}/:id` : `/${first}`
 }
 
 /** `allow404`：把 404 当「查到了、没有这篇」交给调用方（`json: null, status: 404`），不当失败；其余非 2xx 仍是 null */
@@ -192,12 +203,26 @@ export interface OpenAlexNodeBundle {
   partial?: boolean
 }
 
+/** 节点查找的三种结果：找到了（带整包）/ 外部源明确回 404（没有这个节点）/ null（这次没问成，或编号形状不对没去问）。 */
+export type OpenAlexNodeLookup = { kind: 'found'; bundle: OpenAlexNodeBundle } | { kind: 'not_found' } | null
+
 async function fetchNodeBundle(ctx: Ctx, level: OpenAlexNodeLevel, id: string): Promise<OpenAlexNodeBundle | null> {
+  const r = await lookupNode(ctx, level, id)
+  return r?.kind === 'found' ? r.bundle : null
+}
+
+async function lookupNode(ctx: Ctx, level: OpenAlexNodeLevel, id: string): Promise<OpenAlexNodeLookup> {
+  const bundle = await nodeBundleOr404(ctx, level, id)
+  return bundle === 404 ? { kind: 'not_found' } : bundle ? { kind: 'found', bundle } : null
+}
+
+async function nodeBundleOr404(ctx: Ctx, level: OpenAlexNodeLevel, id: string): Promise<OpenAlexNodeBundle | 404 | null> {
   const { getJson } = ctx
   const spec = NODE_LEVELS[level]
   if (!spec.idShape.test(id)) return null
-  const out = await getJson(`/${spec.path}/${id}`)
+  const out = await getJson(`/${spec.path}/${id}`, 0, true)
   if (!out) return null
+  if (out.status === 404) return 404
   const d = out.json as Record<string, unknown>
   const self = named(d)
   if (!self) return null
@@ -246,7 +271,7 @@ async function listNodes(
     const list = await getJson(page === 1 ? listPath : `${listPath}&page=${page}`)
     const j = list ? (list.json as { meta?: { count?: unknown }; results?: unknown }) : null
     if (!j || !Array.isArray(j.results)) {
-      log(`[evidence.openalex] ${opts.what} unavailable, partial bundle`, { path: listPath, page })
+      log(`[evidence.openalex] ${opts.what} unavailable, partial bundle`, { route: routeOf(listPath), page })
       partial = true
       break
     }
@@ -259,7 +284,7 @@ async function listNodes(
     const count = typeof j.meta?.count === 'number' ? j.meta.count : null
     if (j.results.length < SIBLING_PER_PAGE || count === null || page * SIBLING_PER_PAGE >= count) break
     if (page === SIBLING_MAX_PAGES) {
-      log(`[evidence.openalex] ${opts.what} truncated at page cap, partial bundle`, { path: listPath, count })
+      log(`[evidence.openalex] ${opts.what} truncated at page cap, partial bundle`, { route: routeOf(listPath), count })
       partial = true
     }
   }
@@ -604,7 +629,7 @@ async function groupByWorks({ getJson, log }: Ctx, filter: string, groupBy: stri
     const count = j.meta?.count
     const parsed = parseGroups(j.group_by)
     if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0 || parsed === null || (total !== null && total !== count)) {
-      log('[evidence.openalex] malformed group_by', { query })
+      log('[evidence.openalex] malformed group_by', { route: routeOf(query) })
       return null
     }
     total = count
@@ -635,7 +660,7 @@ async function countWorks({ getJson, log }: Ctx, filter: string): Promise<Omit<O
   if (!out) return null
   const total = (out.json as { meta?: { count?: unknown } }).meta?.count
   if (typeof total !== 'number') {
-    log('[evidence.openalex] malformed count', { query })
+    log('[evidence.openalex] malformed count', { route: routeOf(query) })
     return null
   }
   return { total, query, credits: out.credits, retrieved_at: new Date().toISOString() }
@@ -715,18 +740,18 @@ export function createOpenAlexClient(opts: OpenAlexOptions = {}, settings?: Sett
       }
       if (res.status === 404 && allow404) return { json: null, credits, status: 404 }
       if (!res.ok) {
-        log('[evidence.openalex] non-ok', { path, status: res.status, attempt })
+        log('[evidence.openalex] non-ok', { route: routeOf(path), status: res.status, attempt })
         return null
       }
       const json: unknown = await res.json().catch(() => null)
       if (json === null || typeof json !== 'object') {
         // 形状不对当失败（Europe PMC 式静默空体的同型防线）
-        log('[evidence.openalex] malformed body', { path })
+        log('[evidence.openalex] malformed body', { route: routeOf(path) })
         return null
       }
       return { json, credits }
     } catch (e) {
-      log('[evidence.openalex] fetch failed', { path, error: e instanceof Error ? e.message : String(e) })
+      log('[evidence.openalex] fetch failed', { route: routeOf(path), error: e instanceof Error ? e.message : String(e) })
       return null
     } finally {
       clearTimeout(timer)
@@ -737,6 +762,8 @@ export function createOpenAlexClient(opts: OpenAlexOptions = {}, settings?: Sett
   return {
     resolveTopicForTag: (tag: string) => resolveTopicForTag(ctx, tag),
     fetchNodeBundle: (level: OpenAlexNodeLevel, id: string) => fetchNodeBundle(ctx, level, id),
+    /** 同 `fetchNodeBundle`，但把「外部源明确回 404」与「没问成」分开（`fetchNodeBundle` 两种都回 null） */
+    lookupNode: (level: OpenAlexNodeLevel, id: string) => lookupNode(ctx, level, id),
     fetchNodeChildren: (level: OpenAlexNodeLevel, id: string) => fetchNodeChildren(ctx, level, id),
     fetchTopicBundle: (externalId: string) => fetchTopicBundle(ctx, externalId),
     fetchWorksForTopic: async (externalId: string, limit?: number) => fetchWorksForTopic(ctx, externalId, await worksLimit(limit)),
@@ -772,6 +799,7 @@ export function createOpenAlexSource(clientOrOptions: OpenAlexClient | OpenAlexO
       return r ? r.map(cand) : null
     },
     nodeBundle: (level, externalId) => client.fetchNodeBundle(level, externalId),
+    nodeLookup: (level, externalId) => client.lookupNode(level, externalId),
     children: (level, externalId) => client.fetchNodeChildren(level, externalId),
     sampleWorks: (level, externalId, limit) => client.fetchWorksForNode(level, externalId, limit),
     counts: (level, externalId, scope, displayName) => fetchEvidenceCounts(client, level, externalId, scope, { display_name: displayName }),

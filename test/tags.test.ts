@@ -18,6 +18,13 @@ describe('normalizeTag', () => {
     ['a​dhd', 'adhd'], ['COVID-19', 'covid 19'], ['焦虑', '焦虑'], ['焦虑　症', '焦虑 症'],
   ])('%j → %j', (raw, key) => expect(normalizeTag(raw)).toBe(key))
 
+  // @spec SMV-TAG-004
+  it('制表符、换行、回车当空白折成一个空格，不把两个词粘成一个键', () => {
+    for (const sep of ['\t', '\n', '\r\n', '\u000b', '\u000c', '\u0085', ' \t\n ']) expect(normalizeTag(`Sleep${sep}Quality`)).toBe('sleep quality')
+    expect(normalizeTag('\tsleep quality\n')).toBe('sleep quality')
+    // 其余控制字符与零宽字符照旧直接去掉
+    expect(normalizeTag('sle\u0000ep\u200b quality')).toBe('sleep quality')
+  })
   // @spec SMV-TAG-001
   it('繁简不合并、不翻译（那是语义判断，交给编辑绑定）', () => {
     expect(normalizeTag('焦慮')).not.toBe(normalizeTag('焦虑'))

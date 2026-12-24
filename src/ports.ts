@@ -31,6 +31,7 @@ export interface ExternalNodeBundle {
   node: EvidenceTopic
   /** 从近到远 */
   ancestors: EvidenceTopic[]
+  /** 同父的其他节点。次序随意：服务层下发前统一按篇数从多到少排（没有篇数的排最后，同数按 id） */
   siblings: EvidenceTopic[]
   /** 兄弟没取全（残缺包）：服务层照常用，但不写长缓存 */
   partial?: boolean
@@ -43,7 +44,14 @@ export interface ExternalEvidenceSource {
   readonly id: EvidenceSourceId
   /** 标签 → 候选主题（按名字）。标签原样去问，不翻译。 */
   suggestTopics(tag: string, limit: number): Promise<ExternalTopicCandidate[] | null>
+  /** 节点的缩放包。null ＝ 这次没问成——这个方法分不出「外部源里没有这个节点」，要分得出就再实现 `nodeLookup`。 */
   nodeBundle(level: ExternalLevel, externalId: string): Promise<ExternalNodeBundle | null>
+  /**
+   * 同 `nodeBundle`，但分得出「没有」与「没问成」（可选）：`found` 带整包；`not_found` ＝ 外部源明确回答没有这个节点；
+   * null ＝ 这次没问成。实现了它，服务层就用它取缩放包（不再调 `nodeBundle`），对不存在的节点回 `not_found` 并在进程里记十分钟；
+   * 没实现 ⇒ 不存在的节点与没问成一样回 `unavailable`，而且每次请求都会再问一遍外部源。
+   */
+  nodeLookup?(level: ExternalLevel, externalId: string): Promise<{ kind: 'found'; bundle: ExternalNodeBundle } | { kind: 'not_found' } | null>
   /**
    * 往里一层（可选，0.4.0）：大类 → 领域 → 子领域 → 主题。没有这个方法 ⇒ 图谱不带 `children`。
    * null ＝ 这次没问成；`{ children: [] }` ＝ 问到了、没有；`partial` ＝ 没取全。
@@ -95,7 +103,10 @@ export interface CertaintySource {
   forScope(scope: { level: EvidenceScaleLevel; id: string }): Promise<readonly unknown[] | null>
 }
 
-/** 缓存。值都是可 JSON 序列化的对象；`get` 未命中回 undefined。实现可以抛错——服务层会吞掉并照常取数。 */
+/**
+ * 缓存。值都是可 JSON 序列化的对象；`get` 未命中回 undefined 或 null 都行（常见的 KV 回 null）——服务层从不往缓存里写 null，
+ * 所以读到 null 一律当未命中。实现可以抛错——服务层会吞掉并照常取数。
+ */
 export interface EvidenceCache {
   get(key: string): Promise<unknown | undefined>
   set(key: string, value: unknown, ttlSeconds: number): Promise<void>

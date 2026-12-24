@@ -624,6 +624,8 @@ const article = (w: EvidenceCommunityWork, min: EvidenceVerification) => {
     direction: primary?.input.direction ?? null,
     is_retracted: c?.is_retracted ?? false,
     is_public: true,
+    // 同一篇的其他编号（别名与名片上的外部编号）：只用来和外部示例认同一篇，不进记录
+    aliases: [...w.aliases, ...(c?.id ? [c.id] : [])],
   }
 }
 /** 带这些标签（引擎键）的、未撤稿的作品，一篇一行；`tagKeys` 为 null ⇒ 全部 */
@@ -953,8 +955,8 @@ function mergeExportRecords(
 ): { community: EvidenceRecord[]; external: EvidenceRecord[] } {
   const rows = communityArticles(exp, keys, minVerification)
   // 行已经按导出里的 tag_key 挑过；不再按标签显示名二次过滤（显示名与键可以不同）
-  const { records } = communityRecordsFromRows(rows, { label: exp.manifest.label, license: exp.manifest.license, retrieved_at: fetchedAt }, null)
-  return { community: records, external: dropExternalDuplicates(external, records) }
+  const { records, aliases } = communityRecordsFromRows(rows, { label: exp.manifest.label, license: exp.manifest.license, retrieved_at: fetchedAt }, null)
+  return { community: records, external: dropExternalDuplicates(external, records, aliases) }
 }
 
 /**

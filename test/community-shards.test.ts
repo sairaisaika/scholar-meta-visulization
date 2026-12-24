@@ -583,7 +583,8 @@ describe('mergeCommunityRecordsFromShards', () => {
     // 不是空对空：真的出了记录，同一篇的外部示例去掉了，出处是来源名与索引的取数时间
     const adhd = await mergeCommunityRecordsFromShards(w.store, inputs[0]!)
     expect(adhd.community.map((x) => x.id)).toEqual([1, 2, 6, 5].map((n) => `community:${id(n)}`))
-    expect(adhd.external.map((x) => x.id)).toEqual(['openalex:W5', 'openalex:W99']) // 同 DOI 的那条去掉了
+    // 同 DOI 的那条（W1）去掉了；W5 没有 DOI，但第 5 篇社区作品的别名与名片记着这个编号，也是同一篇（SMV-HOST-016）
+    expect(adhd.external.map((x) => x.id)).toEqual(['openalex:W99'])
     expect(adhd.community[0]).toMatchObject({ source: 'community', study_type: 'rct', effect: { metric: 'smd', value: -0.42 }, provenance: { source_label: 'Community annotations', license: 'CC0-1.0', retrieved_at: new Date(AT).toISOString() } })
     // 只读了含这个标签的分片
     w.calls.length = 0

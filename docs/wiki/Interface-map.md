@@ -8,7 +8,7 @@
 - 声明：`src/ports.ts::ExternalEvidenceSource`、`ExternalNodeBundle`，数据形状在 `src/types.ts`。
 - 实现：`src/openalex.ts::createOpenAlexSource`；分组计数由 `src/openalex-counts.ts::fetchEvidenceCounts` 负责。
 - 下游：`src/service.ts::createEvidenceService` 组合到 getTagMap/getNodeMap/getCounts；前端消费 EvidenceMapData / EvidenceCountsData，不直接消费外部 API JSON。
-- 必需能力：id、suggestTopics、nodeBundle、sampleWorks；可选能力：children、counts、topicsForDois。新增源不能假定所有可选方法都存在。
+- 必需能力：id、suggestTopics、nodeBundle、sampleWorks；可选能力：children、counts、topicsForDois、nodeLookup（分得出「没有这个节点」与「没问成」）。新增源不能假定所有可选方法都存在。
 - 规则：null 是取数失败，成功空数组是没有结果；sampleWorks 是示例，counts 才是声明范围的全量计数；partial 分类包不能写长缓存。
 - 改动影响：端口声明 → 适配器 → 服务能力降级 → guards/present → 契约和快照。不要只实现一个 HTTP 请求便宣称新源可用。
 - 检查：`pnpm exec jest --runInBand test/service.test.ts test/openalex.test.ts test/openalex-counts.test.ts test/integration.test.ts`。

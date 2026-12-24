@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 129 个：已实现 128，计划 1。
+场景 147 个：已实现 146，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -30,6 +30,7 @@
 | SMV-FRAME-006 | 泛泛列了一串干预的综述，不因为其中一样对上就进核心 | 已实现 | `test/frames.test.ts` |
 | SMV-FRAME-007 | 试验对综述进相近圈；做同一件事的试验照样进缺数字的队列 | 已实现 | `test/frames.test.ts` ×2 |
 | SMV-FRAME-008 | 社区说没有的标签，模型再建议也不进框架 | 已实现 | `test/frames.test.ts` |
+| SMV-FRAME-015 | 社区说没有的概念，模型换一个别名再建议也不进框架 | 已实现 | `test/frames.test.ts` ×2 |
 | SMV-FRAME-009 | 每个邻居写明哪一组对到了哪一级，不给相似度分数 | 已实现 | `test/frames.test.ts` |
 | SMV-FRAME-010 | 池里作品的顺序不影响结果 | 已实现 | `test/frames.test.ts` ×2 |
 | SMV-FRAME-011 | 概念词表有环、过深或一个写法指向两个概念，都报出来 | 已实现 | `test/frames.test.ts` |
@@ -48,6 +49,8 @@
 | SMV-HOST-005 | 改了一篇，只下载它所在的那一片 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-006 | 写到一半出错，读的人看到的仍是上一版完整数据 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-007 | 按分片存与整份快照，装配出的记录逐字段相同 | 已实现 | `test/community-shards.test.ts` ×2 |
+| SMV-HOST-016 | 社区作品用别的编号记着外部索引里的同一篇时，也只留社区那条 | 已实现 | `test/community-plugin.test.ts`、`test/community-service.test.ts` |
+| SMV-HOST-017 | 并进图谱的社区记录不算进外部示例，也不说成只有站内文章 | 已实现 | `test/community-service.test.ts` |
 | SMV-HOST-008 | 读不到社区数据时，外部示例原样返回，函数从不抛异常 | 已实现 | `test/community-shards.test.ts` ×2 |
 | SMV-HOST-009 | 社区功能缺省是关的 | 已实现 | `test/community-plugin.test.ts`、`test/community-service.test.ts` |
 | SMV-HOST-010 | 社区端口抛错是「不可用」，不是「没有」 | 已实现 | `test/community-service.test.ts` |
@@ -72,6 +75,8 @@
 | SMV-HYGIENE-009 | 路由指向的文档、源码与测试都存在 | 已实现 | `test/repo-hygiene.test.ts` |
 | SMV-HYGIENE-010 | Wiki 的每一页都有路由或首页收录 | 已实现 | `test/repo-hygiene.test.ts` |
 | SMV-HYGIENE-011 | 每个脚本都有人调用，或登记为手动 | 已实现 | `test/repo-hygiene.test.ts` ×2 |
+| SMV-HYGIENE-012 | 仓库说明里的最小例子粘贴就能跑 | 已实现 | `scripts/check-package.mjs`、`test/doc-examples.test.ts` ×2 |
+| SMV-HYGIENE-013 | 接入指南的示例配上宿主自己的占位后通得过严格的类型检查 | 已实现 | `test/doc-examples.test.ts` ×2 |
 
 ## 站内文章入库验形（`spec/intake.feature`）
 
@@ -79,7 +84,7 @@
 |---|---|---|---|
 | SMV-INTAKE-001 | 申报的方向与点估计矛盾时，两个都不信 | 已实现 | `test/onsite.test.ts` |
 | SMV-INTAKE-002 | 比值的区间不能小于等于零 | 已实现 | `test/onsite.test.ts` |
-| SMV-INTAKE-003 | 自报的显著性与 p 值、区间矛盾时只标记，不改原值 | 已实现 | `test/onsite.test.ts` |
+| SMV-INTAKE-003 | 自报的显著性或 p 值与区间矛盾时只标记，不改原值 | 已实现 | `test/onsite.test.ts` ×2 |
 | SMV-INTAKE-004 | 词表之外的研究设计、结果类型、方向被指出 | 已实现 | `test/onsite.test.ts` |
 | SMV-INTAKE-005 | 链接只收 http 与 https | 已实现 | `test/onsite.test.ts` ×2 |
 | SMV-INTAKE-006 | 开了审阅门槛，没审阅过的文章不进统计，但数得出有几篇在等 | 已实现 | `test/onsite.test.ts`、`test/service.test.ts` |
@@ -93,6 +98,7 @@
 | SMV-LADDER-003 | 信天翁图要方向、样本量和精确的 p 值 | 已实现 | `test/ladder.test.ts` |
 | SMV-LADDER-004 | 只有作者自报的「显著」，不构成任何一级 | 已实现 | `test/ladder.test.ts` |
 | SMV-LADDER-005 | 一条记录都没有也给得出答案 | 已实现 | `test/ladder.test.ts` |
+| SMV-LADDER-006 | 到上一级还差什么，说的是缺得最少的那几条记录各补什么 | 已实现 | `test/ladder.test.ts` ×3 |
 
 ## 按层级裁决的标签账本（`spec/ledger.feature`）
 
@@ -128,6 +134,7 @@
 | SMV-QUORUM-007 | 被拉黑的账号留档不计 | 已实现 | `test/community.test.ts` ×2 |
 | SMV-QUORUM-008 | 参数不合法按缺省算，不抛错 | 已实现 | `test/community.test.ts` |
 | SMV-QUORUM-009 | 不开比例规则时，结果与以前的版本逐字相同 | 已实现 | `test/community.test.ts` |
+| SMV-QUORUM-010 | 方法文档与 Wiki 的算例与实际裁决一致 | 已实现 | `test/doc-examples.test.ts` ×2 |
 
 ## 公开仓的卫生（`spec/repo.feature`）
 
@@ -145,7 +152,7 @@
 | SMV-ROW-002 | 两个人盲抄一致才成立 | 已实现 | `test/community.test.ts` |
 | SMV-ROW-003 | 两个人抄的不一致，自动变成不认可 | 已实现 | `test/community.test.ts` |
 | SMV-ROW-004 | 一致的标准写死：点估计与区间有容差，样本量与 p 值要精确 | 已实现 | `test/community.test.ts` ×3 |
-| SMV-ROW-005 | 一个人抄的数字，缺省不交给宿主 | 已实现 | `test/community-plugin.test.ts` |
+| SMV-ROW-005 | 一个人抄的数字，缺省不交给宿主 | 已实现 | `test/community-plugin.test.ts`、`test/community.test.ts` |
 | SMV-ROW-006 | 研究设计没有贴出处，最多待定 | 已实现 | `test/community.test.ts` |
 | SMV-ROW-007 | 同一个位置上两条成立的行数字不同，两条都是争议 | 已实现 | `test/community.test.ts` ×2 |
 | SMV-ROW-008 | 同一个位置上三条数字，不论先后，冲突的结论相同 | 已实现 | `test/community.test.ts` |
@@ -159,9 +166,17 @@
 | SMV-SOURCE-002 | 没问成的不缓存，查无的才缓存 | 已实现 | `test/service.test.ts` |
 | SMV-SOURCE-003 | 结果残缺时照用，但不长期缓存 | 已实现 | `test/service.test.ts` ×2 |
 | SMV-SOURCE-004 | 文章源抛错是「不可用」，不是一张空图 | 已实现 | `test/service.test.ts` |
+| SMV-SOURCE-008 | 缓存说「没有这一条」时照常去问，不当成一次没问成 | 已实现 | `test/service.test.ts` |
+| SMV-SOURCE-009 | 带着「这次没取到」的图谱不许进公共缓存 | 已实现 | `test/http.test.ts` ×2 |
+| SMV-SOURCE-010 | 外部索引明说没有这个节点，是「不存在」，不是「暂时取不到」 | 已实现 | `test/http.test.ts`、`test/openalex.test.ts`、`test/service.test.ts` ×2 |
+| SMV-SOURCE-014 | 外部索引刚刚没问成，半分钟内不再为同一件事出网 | 已实现 | `test/service.test.ts` ×2 |
+| SMV-SOURCE-015 | 标签对应的主题已经不在外部索引里，是「没有对应的主题」，不是「这次没连上」 | 已实现 | `test/http.test.ts`、`test/service.test.ts` |
 | SMV-SOURCE-005 | 被限流时按对方给的等待时间重试，超过次数就交回没问成 | 已实现 | `test/openalex.test.ts` ×2 |
 | SMV-SOURCE-006 | 读者随手输入的标签不出网 | 已实现 | `test/service.test.ts` |
 | SMV-SOURCE-007 | 密钥只进请求头 | 已实现 | `test/integration.test.ts` ×2、`test/openalex.test.ts` |
+| SMV-SOURCE-012 | 日志里没有读者在看的话题 | 已实现 | `test/openalex.test.ts` |
+| SMV-SOURCE-011 | 同一层的兄弟按篇数从多到少，没有篇数的排最后 | 已实现 | `test/service.test.ts` |
+| SMV-SOURCE-013 | 接入指南里的假响应例子原样能跑通 | 已实现 | `test/doc-examples.test.ts` |
 
 ## 规格追溯闸（`spec/spec.feature`）
 
@@ -199,7 +214,10 @@
 |---|---|---|---|
 | SMV-TAG-001 | 繁体与简体、不同语言的写法不会被合并 | 已实现 | `test/tags.test.ts` |
 | SMV-TAG-002 | 空的、不是字符串的、超长的标签不收 | 已实现 | `test/tags.test.ts` |
+| SMV-TAG-004 | 制表符与换行当空白，不把两个词粘在一起 | 已实现 | `test/tags.test.ts` |
 | SMV-TAG-003 | 同一篇的不同写法落到同一个键，认不出的拒收 | 已实现 | `test/tagging.test.ts` |
+| SMV-TAG-005 | DOI、外部索引编号、PubMed 编号三种作品键都能反解 | 已实现 | `test/workref.test.ts` ×2 |
+| SMV-TAG-006 | 归一后超过 100 个字符的标签，读口回参数不合法 | 已实现 | `test/doc-examples.test.ts` ×2 |
 
 ## 打标签器与贡献包（`spec/tagger.feature`）
 
@@ -215,7 +233,7 @@
 
 ## 还没挂到任何场景的测试文件
 
-这些文件里的测试照常在跑，只是还没有对应的场景（16 个）——补场景时从这里挑：
+这些文件里的测试照常在跑，只是还没有对应的场景（15 个）——补场景时从这里挑：
 
 - `test/appraisal.test.ts`
 - `test/charts.test.ts`
@@ -232,4 +250,3 @@
 - `test/provider-contract.test.ts`
 - `test/settings.test.ts`
 - `test/sync.test.ts`
-- `test/workref.test.ts`

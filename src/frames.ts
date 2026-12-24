@@ -209,6 +209,8 @@ export function studyFrameOf(input: StudyFrameInput, concepts: readonly Evidence
 /**
  * 社区导出的一篇作品（加上可选的模型建议）→ 研究框架。只用契约里的字段。
  * 0.6.8：社区裁决为不成立（absent）的标签，模型再建议也不进框架——人说了「不是」，就不再按模型的说法分组。
+ * 模型换成同一个概念的别名或正名也一样（按概念表认；概念表里没有登记的别名引擎认不出，由提供概念表的一方维护）。
+ * 只压同一个概念，不连带上位、下位概念。
  */
 export function studyFrameFromCommunity(
   work: EvidenceCommunityWork, concepts: readonly EvidenceConcept[],
@@ -217,12 +219,17 @@ export function studyFrameFromCommunity(
   const design = work.facets?.design
   const decided = design && (design.decision?.state === 'accepted' || design.decision?.state === 'confirmed') ? design.value as EvidenceStudyDesign : null
   const rejected = new Set(work.tags.filter((t) => t.state === 'absent').map((t) => normalizeTag(t.tag_key) ?? t.tag_key))
+  // 被否的标签在概念表里属于哪个概念：模型换成这个概念的别名或正名再建议，也算同一个（只认概念表里登记了的写法）
+  const idx = indexConcepts(concepts)
+  const rejectedConcepts = new Set<string>()
+  for (const k of rejected) { const c = idx.byKey.get(k); if (c) rejectedConcepts.add(c.id) }
+  const isRejected = (k: string): boolean => { if (rejected.has(k)) return true; const c = idx.byKey.get(k); return !!c && rejectedConcepts.has(c.id) }
   return studyFrameOf({
     work_id: work.work_id, title: work.card?.title ?? null, year: work.card?.year ?? null, publication_type: work.card?.publication_type ?? null,
     tags: [
       ...work.tags.filter((t) => t.state === 'present').map((t) => ({ label: t.label, source: 'community' as const })),
       // 社区判了「没有」的概念，模型写成「vs X」也不再进对照（0.6.13）
-      ...(opts.suggestions ?? []).filter((s) => { const k = normalizeTag(s.label); return !k || (!rejected.has(k) && !(k.startsWith('vs ') && rejected.has(k.slice(3)))) }).map((s) => ({ label: s.label, source: 'model' as const })),
+      ...(opts.suggestions ?? []).filter((s) => { const k = normalizeTag(s.label); return !k || (!isRejected(k) && !(k.startsWith('vs ') && isRejected(k.slice(3)))) }).map((s) => ({ label: s.label, source: 'model' as const })),
     ],
     design: decided, topic_ids: (work.card?.topics ?? []).map((t) => t.id), rows: work.rows?.length ?? 0,
   }, concepts, opts)

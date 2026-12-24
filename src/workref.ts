@@ -15,7 +15,8 @@ import type { EvidenceWorkRef } from './types'
 import { normalizeDoi } from './doi'
 import { safeHttpUrl } from './url'
 
-const OPENALEX = /^(?:https?:\/\/(?:api\.)?openalex\.org\/(?:works\/)?|openalex:)?(W\d{3,})\/?$/i
+// 带链接或 `openalex:` 前缀的，`W` 后面有数字就认（与 `normalizeWorkId` 一致）；光秃秃的 `W…` 要至少三位数字，免得把「W1」这样的短词当编号
+const OPENALEX = /^(?:(?:https?:\/\/(?:api\.)?openalex\.org\/(?:works\/)?|openalex:)(W\d+)|(W\d{3,}))\/?$/i
 const PMID_BARE = /^(?:pmid:\s*)?(\d{1,9})$/i
 const PMID_URL = /^https?:\/\/(?:www\.)?(?:pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov\/pubmed)\/(\d{1,9})\/?(?:[?#].*)?$/i
 /** 链接里嵌着的 DOI（出版社页面常见：`https://…/doi/10.1000/xyz`、`…?doi=10.1000/xyz`） */
@@ -31,7 +32,7 @@ export function parseWorkRef(raw: unknown): EvidenceWorkRef | null {
   const doi = normalizeDoi(s)
   if (doi) return { kind: 'doi', value: doi }
   const oa = OPENALEX.exec(s)
-  if (oa) return { kind: 'openalex', value: oa[1]!.toUpperCase() }
+  if (oa) return { kind: 'openalex', value: (oa[1] ?? oa[2])!.toUpperCase() }
   const pm = PMID_BARE.exec(s) ?? PMID_URL.exec(s)
   if (pm) return { kind: 'pmid', value: String(Number(pm[1])) }
   const url = safeHttpUrl(s)
@@ -63,7 +64,7 @@ export function workRefOfKey(key: unknown): EvidenceWorkRef | null {
   const kind = key.slice(0, i)
   const value = key.slice(i + 1)
   if (kind === 'doi') { const d = normalizeDoi(value); return d ? { kind, value: d } : null }
-  if (kind === 'openalex') return /^W\d{3,}$/.test(value) ? { kind, value } : null
+  if (kind === 'openalex') return /^W\d+$/.test(value) ? { kind, value } : null
   if (kind === 'pmid') return /^\d{1,9}$/.test(value) ? { kind, value } : null
   return null
 }

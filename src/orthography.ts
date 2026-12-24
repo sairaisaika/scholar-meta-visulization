@@ -5,8 +5,10 @@
  * 得到只用来比对正文与词条的形式。两处共用同一份折叠规则，所以「算不算同一个写法」只有一个答案。
  */
 
-// C0/C1 控制字符、软连字符、零宽字符、方向控制符、BOM
-const INVISIBLE = /[\u0000-\u001f\u007f-\u009f­​-‏‪-‮⁠-⁯﻿]/g
+// 制表符、换行、纵向制表、换页、回车、NEL（U+0085）：它们是空白，不是该删的控制字符——删掉会把两个词粘成一个键
+const LINE_WHITESPACE = /[\u0009-\u000d\u0085]/g
+// 其余 C0/C1 控制字符、软连字符、零宽字符、方向控制符、BOM
+const INVISIBLE = /[\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f­​-‏‪-‮⁠-⁯﻿]/g
 // 空白、下划线、ASCII 连字符、Unicode 连字符 / 破折号 / 减号
 const SEPARATORS = /[\s_\-‐-―−﹘﹣]+/g
 
@@ -19,11 +21,12 @@ export function nfkc(s: string): string {
 }
 
 /**
- * NFKC → 去不可见字符 → 去首尾空白 → 去开头的 `#` → 小写 → 空白 / 下划线 / 各种连字符折成一个空格。
+ * NFKC → 制表符 / 换行之类的空白换成空格 → 去其余不可见字符 → 去首尾空白 → 去开头的 `#` → 小写 → 空白 / 下划线 / 各种连字符折成一个空格。
  * 不限长度、不判空：调用方自己定上限（标签键 100 字符；正文匹配只设保护上限）。
  */
 export function foldOrthography(raw: string): string {
   return nfkc(raw)
+    .replace(LINE_WHITESPACE, ' ')
     .replace(INVISIBLE, '')
     .trim()
     .replace(/^#+/, '')

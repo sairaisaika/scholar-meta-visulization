@@ -2228,6 +2228,7 @@ exports[`行为回归快照 服务端到端：标签研究图谱（站内 + 外�
       },
     ],
     "children": null,
+    "community_count": 0,
     "counts_text": [
       "站内文章 2 篇",
       "外部文献只列了被引最多的 1 篇：示例，不代表全体",

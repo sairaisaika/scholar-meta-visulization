@@ -487,6 +487,28 @@ describe('⑤ 导出读取与宿主端口', () => {
     expect((await createCommunityPorts(agree.exp).articles.listArticles({}) as Array<Record<string, unknown>>)[0]).toMatchObject({ effect: { metric: 'smd', value: -0.42 } })
     expect(merge(agree.exp, 'double').community.map((r) => r.effect?.value)).toEqual([-0.42])
   })
+  // @spec SMV-ROW-005
+  it('缺省策略下一个人抄的行是待定：哪一档最低核验都拿不到；关掉盲复录要求、经别人认可后，single 档才拿得到', () => {
+    const through = (policy: typeof DEFAULT_COMMUNITY_POLICY | undefined, endorsed: boolean) => {
+      const anns = [ann(c1, 'row', 'add', 'row:o1', rowInput(-0.42)), ...(endorsed ? [ann(c2, 'review', 'endorse', 'row:o1', { kind: 'review' as const, reason: null }), ann(c3, 'review', 'endorse', 'row:o1', { kind: 'review' as const, reason: null })] : [])]
+      const d = (policy ? resolveAnnotations(anns, policy) : resolveAnnotations(anns)).find((x) => x.subject === 'row:o1')!
+      const read = readCommunityExport(manifest, [[JSON.parse(JSON.stringify(work({ rows: [{ row_id: 'o1', input: rowInput(-0.42), decision: d }] })))]])
+      if (!read.ok) throw new Error(JSON.stringify(read.issues))
+      const got = (min: 'single' | 'double' | 'editor') => [
+        createCommunityPorts(read.value, { minVerification: min }).outcomes(W).length,
+        mergeCommunityRecords({ export: read.value, fetched_at: '2026-11-03T00:00:00Z' }, { tags: ['ADHD'], external: [], settings: { 'community.apply': 'tags_and_records', 'community.minVerification': min } }).community[0]!.effect?.value ?? null,
+      ]
+      return { state: d.state, verification: d.verification, single: got('single'), double: got('double'), editor: got('editor') }
+    }
+    // 缺省策略（数字要盲复录）：只有一个人抄，或另有人「看过后认可」但没有复录
+    for (const endorsed of [false, true]) {
+      expect(through(undefined, endorsed)).toEqual({ state: 'pending', verification: 'single', single: [0, null], double: [0, null], editor: [0, null] })
+    }
+    // 平台关掉盲复录要求：一个人抄的仍是待定（独立人数不够）；另有人认可后成立，核验档是「单人」，只有 single 档拿得到
+    const lax = { ...DEFAULT_COMMUNITY_POLICY, row: { ...DEFAULT_COMMUNITY_POLICY.row, require_re_extraction: false } }
+    expect(through(lax, false)).toMatchObject({ state: 'pending', single: [0, null] })
+    expect(through(lax, true)).toEqual({ state: 'accepted', verification: 'single', single: [1, -0.42], double: [0, null], editor: [0, null] })
+  })
   it('合并账本端口：先到先得（宿主账本优先）；一个来源抛错整体抛错', async () => {
     const host = { async forWorks(ids: readonly string[]) { return new Map(ids.filter((i) => i === W).map((i) => [i, [{ tag_key: 'host', label: 'Host', state: 'present' as const, decided_by: 'editor' as const, support: {}, last_changed: '' }]])) } }
     const exp = (readCommunityExport(manifest, [[work()]]) as { ok: true; value: EvidenceCommunityExport }).value
@@ -504,18 +526,18 @@ const rec = (id: string, over: Partial<EvidenceRecord>): EvidenceRecord => recor
 })
 
 describe('⑥ 阶梯差距、frame 与人话', () => {
-  it('describeLadderGap：空 ⇒ gap_map，差 1 条带方向的；加草稿后到 direction，再差 1 条带 n / p 的到 albatross；汇总那句', () => {
+  it('describeLadderGap：空 ⇒ gap_map，差 1 条带方向的；加草稿后到 direction，到 albatross 还差：草稿补 n 与 p，另要一条方向、n、p 齐全的；汇总那句', () => {
     const empty = describeLadderGap([])
     expect(empty).toMatchObject({ current: 'gap_map', with_draft: null, next: 'direction', missing: [{ field: 'direction', count: 1 }], pooling: null })
     const draft = rec('d', { direction: 'favours' })
     const g = describeLadderGap([], draft)
-    expect(g).toMatchObject({ current: 'gap_map', with_draft: 'direction', next: 'albatross', missing: [{ field: 'n', count: 2 }] })
+    expect(g).toMatchObject({ current: 'gap_map', with_draft: 'direction', next: 'albatross', missing: [{ field: 'direction', count: 1 }, { field: 'n', count: 2 }, { field: 'p_value', count: 2 }] })
     const withEffects = [rec('a', { effect: { metric: 'smd', value: -0.4, ci_low: -0.7, ci_high: -0.1, n: 100, higher_is_better: false }, direction: 'favours' })]
     const h = describeLadderGap(withEffects)
     expect(h).toMatchObject({ current: 'forest', next: null, missing: [], pooling: { allowed: false, reason: 'too_few_studies', studies: 1, need: 4 } })
     const view = presentLadderGap(g, { usable: 0, total: 0 }, { locale: 'zh' })
     expect(view.with_draft_text).toContain('方向')
-    expect(view.next_text).toContain('人数')
+    expect(view.next_text).toContain('方向 1 条、人数 2 条、准确的 p 值 2 条')
     expect(presentLadderGap(h, null, { locale: 'en' }).pooling_text).toContain('4 more studies')
   })
   it('frame 键：有概念 id 的分面用 id，其余照原文；无 concept_ids 的键与以前逐字相同', () => {

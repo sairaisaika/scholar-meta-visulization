@@ -759,8 +759,8 @@
         "en": "Minimum verification for community numbers"
       },
       "help": {
-        "zh": "抄错一位比没有更糟：缺省要第二个人盲复录一致（double）。编辑层提出或认可的算 editor。",
-        "en": "A misread digit is worse than no number: by default a second person must blindly re-extract the same values (double). Rows proposed or endorsed by editors count as editor."
+        "zh": "抄错一位比没有更糟：缺省要第二个人盲复录一致（double）。编辑层提出或认可的算 editor。平台要求盲复录时（缺省如此），一个人抄的数字还是「待定」，选哪一档都不会进来；「一人抄录即可」只在平台关掉了这项要求时才多放行数字。",
+        "en": "A misread digit is worse than no number: by default a second person must blindly re-extract the same values (double). Rows proposed or endorsed by editors count as editor. While the platform requires blind re-extraction (its default), a number transcribed by one person stays pending and is left out at every level; “One transcription is enough” only lets more numbers through when the platform has turned that requirement off."
       },
       "option_labels": {
         "zh": {

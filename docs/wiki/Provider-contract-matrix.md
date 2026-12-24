@@ -27,11 +27,13 @@
 | 能力 | null | 空/零 | 抛错 | 缺可选方法 | 缓存/partial |
 |---|---|---|---|---|---|
 | suggestTopics | unavailable且再问 | no_match且缓存 | service unavailable且再问 | 必需，缺失不支持 | 既有并发合并测试保留 |
-| nodeBundle | service unavailable且再问 | 无合法“空节点” | service unavailable且再问 | 必需 | partial可显示但每次重取 |
+| nodeBundle | service unavailable且再问 | 无合法“空节点”；实现了可选的 nodeLookup 时，明确没有 ⇒ service not_found 并在进程里记十分钟 | service unavailable且再问 | 必需 | partial可显示但每次重取 |
 | sampleWorks | 图仍可用，external_match unavailable | []成功matched | service unavailable且再问 | 必需 | 成功空也缓存 |
 | children | children:null且再问 | []成功且缓存 | service unavailable且再问 | 字段省略 | partial:true不长缓存 |
 | counts | unavailable且再问 | total:0成功 | service unavailable且再问 | not_configured | 并发/后续成功读合并；get/set故障仍取数 |
 | topicsForDois | 名字候选仍在，cited:null且再问 | []成功且缓存 | service unavailable且再问 | 保留名字候选 | get/set故障仍取数 |
+
+表里的「再问」不是立刻：一次没问成（null 或抛错）之后，同一个键 30 秒内不再出网，照那一次的样子回，过后才再问；只记在进程里，不进宿主缓存。
 
 当前 service 对某个方法返回 null 与抛错不一定相同（例如 DOI null 允许名字候选降级，而抛错使整个 suggestBindings unavailable）。这是观察到并钉住的边界，不擅自把异常转换成“零”或更宽成功。自定义适配器应按端口将预期上游失败转换为 null；任意 JSON 必须先验形，不能把 TypeScript 声明当运行时安全保证。
 

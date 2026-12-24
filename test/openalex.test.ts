@@ -496,3 +496,53 @@ describe('OpenAlex · 单篇名片与标题搜索（0.6.0）', () => {
     expect(f).not.toHaveBeenCalled()
   })
 })
+
+describe('OpenAlex · 节点不存在与没问成分开；日志不带读者在看的话题', () => {
+  // @spec SMV-SOURCE-010
+  it('实体回 404 ⇒ not_found；其他失败 ⇒ null；找到了 ⇒ found 带整包；fetchNodeBundle 照旧两种都回 null', async () => {
+    const gone = jest.fn().mockResolvedValue(res(404, { error: 'not found' }))
+    const c = createOpenAlexClient({ fetch: asFetch(gone), log: jest.fn() })
+    expect(await c.lookupNode('topic', 'T99999')).toEqual({ kind: 'not_found' })
+    expect(await c.fetchNodeBundle('topic', 'T99999')).toBeNull()
+    expect(await createOpenAlexSource(c).nodeLookup!('topic', 'T99999')).toEqual({ kind: 'not_found' })
+    const down = createOpenAlexClient({ fetch: asFetch(jest.fn().mockResolvedValue(res(500, {}))), log: jest.fn() })
+    expect(await down.lookupNode('topic', 'T99999')).toBeNull()
+    expect(await createOpenAlexSource(down).nodeLookup!('topic', 'T99999')).toBeNull()
+    // 编号形状不对：不出网，也不说成「外部源里没有」
+    const f = jest.fn()
+    expect(await createOpenAlexClient({ fetch: asFetch(f), log: jest.fn() }).lookupNode('topic', '123')).toBeNull()
+    expect(f).not.toHaveBeenCalled()
+    const ok = jest.fn()
+      .mockResolvedValueOnce(res(200, { id: 'https://openalex.org/domains/4', display_name: 'Health Sciences', works_count: 7 }))
+      .mockResolvedValueOnce(res(200, { results: [{ id: 'https://openalex.org/domains/1', display_name: 'Life Sciences', works_count: 1 }] }))
+    const found = await createOpenAlexClient({ fetch: asFetch(ok), log: jest.fn() }).lookupNode('domain', '4')
+    expect(found).toMatchObject({ kind: 'found', bundle: { node: { id: 'openalex:4' }, siblings: [{ id: 'openalex:1' }] } })
+  })
+
+  // @spec SMV-SOURCE-012
+  it('请求失败的日志只有哪一类请求、错误信息与计数：没有查询串、标签、节点编号、文献编号', async () => {
+    const log = jest.fn()
+    const boom = createOpenAlexClient({ fetch: asFetch(jest.fn().mockRejectedValue(new Error('fetch failed'))), log })
+    await boom.suggestTopicsForTag('SecretTagQ')
+    await boom.fetchNodeBundle('topic', 'T10537')
+    await boom.fetchWorkCard({ kind: 'doi', value: '10.1234/secret.paper' })
+    await boom.fetchWorksForNode('subfield', '2738', 5)
+    const bad = createOpenAlexClient({ fetch: asFetch(jest.fn().mockResolvedValue(res(500, {}))), log })
+    await bad.suggestTopicsForTag('SecretTagQ')
+    await bad.countWorks('primary_topic.id:T10537')
+    const odd = createOpenAlexClient({ fetch: asFetch(jest.fn().mockResolvedValue(res(200, { meta: {} }))), log })
+    await odd.countWorks('primary_topic.id:T10537')
+    await odd.groupByWorks('primary_topic.id:T10537', 'type')
+    // 兄弟列表没拿到（实体拿到了）
+    const half = jest.fn()
+      .mockResolvedValueOnce(res(200, { id: 'https://openalex.org/T10537', display_name: 'X', subfield: { id: 'https://openalex.org/subfields/2738', display_name: 'S' } }))
+      .mockResolvedValue(res(500, {}))
+    await createOpenAlexClient({ fetch: asFetch(half), log }).fetchNodeBundle('topic', 'T10537')
+    expect(log.mock.calls.length).toBeGreaterThanOrEqual(9)
+    const all = JSON.stringify(log.mock.calls)
+    for (const leak of ['SecretTagQ', 'T10537', '2738', '10.1234', 'secret.paper', '?', 'filter=', 'q=']) expect(all).not.toContain(leak)
+    expect(log.mock.calls.every(([, d]) => !('path' in d) && !('query' in d))).toBe(true)
+    expect(log.mock.calls.find(([m]) => m === '[evidence.openalex] fetch failed')![1]).toEqual({ route: '/autocomplete/topics', error: 'fetch failed' })
+    expect(new Set(log.mock.calls.map(([, d]) => d.route).filter(Boolean))).toEqual(new Set(['/autocomplete/topics', '/topics/:id', '/topics', '/works/:id', '/works']))
+  })
+})

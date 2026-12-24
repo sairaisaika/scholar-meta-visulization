@@ -488,7 +488,10 @@ export interface EvidenceMapView {
   /** 必须显眼地告诉读者的几句话（外部层状态、只有站内） */
   notices: string[]
   onsite_count: number
+  /** 外部文献库的示例几篇（不含社区记录） */
   external_count: number
+  /** 并进图谱的社区记录几篇（`source: 'community'`）；与外部示例分开数、分开说 */
+  community_count: number
   counts_text: string[]
   /** 记录之间的边各几条（没接边时为 null：UI 只画点不画线） */
   edges: { cites: number; shares_tag: number } | null
@@ -506,23 +509,37 @@ export interface EvidenceMapView {
 export function presentEvidenceMap(map: EvidenceMapData, opts: PresentOptions = {}): EvidenceMapView {
   const c = context(opts)
   const onsite = map.records.filter((r) => r.source === 'onsite').length
-  const external = map.records.length - onsite
-  const binding = map.level === 'tag' ? presentBinding(map.binding ?? null, map.external_match, opts) : null
+  // 社区记录不是外部文献库的示例：不按被引取、被引数为空，单独数、单独说
+  const community = map.records.filter((r) => r.source === 'community').length
+  const external = map.records.length - onsite - community
+  const own = getMessages(c.locale).text
+  // 外部层状态的那一句：图上有社区记录时，「下面只有站内文章」的两句（没问成、没有对应主题）各换成带社区记录的说法
+  const statusText = (match: EvidenceExternalMatch): string => {
+    if (community > 0 && match === 'unavailable') return c.m.text.external_unavailable_community ?? own.external_unavailable_community ?? c.m.external.unavailable
+    if (community > 0 && match === 'no_match') return c.m.text.external_no_match_community ?? own.external_no_match_community ?? c.m.external.no_match
+    return c.m.external[match]
+  }
+  const plainBinding = map.level === 'tag' ? presentBinding(map.binding ?? null, map.external_match, opts) : null
+  // 绑定卡上的状态句与提示里的是同一句，不能一处说「只有站内文章」、一处说还有社区记录
+  const binding = plainBinding && map.external_match ? { ...plainBinding, status_text: statusText(map.external_match) } : plainBinding
   const notices: string[] = []
-  if (map.external_match && map.external_match !== 'matched') notices.push(c.m.external[map.external_match])
-  if (map.onsite_only) notices.push(c.m.text.onsite_only)
+  if (map.external_match && map.external_match !== 'matched') notices.push(statusText(map.external_match))
+  // 「只有站内文章」在图上有社区记录时不成立：换一句，照样说明这不是全部研究
+  if (map.onsite_only) notices.push(community > 0 ? c.m.text.onsite_only_community ?? own.onsite_only_community ?? c.m.text.onsite_only : c.m.text.onsite_only)
   if (map.certainty === null) notices.push(c.m.text.certainty_unavailable)
   if (map.onsite_pending) notices.push(formatMessage(c.m.text.onsite_pending, { n: c.int(map.onsite_pending) }))
   const keys: EvidenceCaveat[] = []
   if (binding?.caveat) keys.push('machine_binding')
   if (external > 0) keys.push('sample_not_population')
   if (onsite > 0) keys.push('onsite_self_selected', 'self_reported')
+  if (community > 0) keys.push('community_annotated')
   if (map.records.length > 0 && map.records.length < SMALL_CORPUS) keys.push('small_corpus')
   const edges = map.edges
     ? { cites: map.edges.filter((e) => e.kind === 'cites').length, shares_tag: map.edges.filter((e) => e.kind === 'shares_tag').length }
     : null
   if (edges && edges.shares_tag > 0) keys.push('cooccurrence_not_citation')
   const counts_text = [formatMessage(c.m.text.onsite_count, { n: c.int(onsite) })]
+  if (community > 0) counts_text.push(formatMessage(c.m.text.community_count ?? own.community_count ?? '', { n: c.int(community) }))
   if (external > 0) counts_text.push(formatMessage(c.m.text.sample, { n: c.int(external) }))
   return {
     title: map.focus?.display_name ?? '',
@@ -531,6 +548,7 @@ export function presentEvidenceMap(map: EvidenceMapData, opts: PresentOptions = 
     notices,
     onsite_count: onsite,
     external_count: external,
+    community_count: community,
     counts_text,
     edges,
     view: presentView(map.view, map.pooling, opts),

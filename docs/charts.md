@@ -49,7 +49,8 @@
 
 ```ts
 chartAvailabilityFor({ partition: true, buckets: 4, isYear: false, hasCross: false, hasOverlap: false, onsite_n: 12 })
-// 条形照画；饼 / 华夫 / 树图 / 洛伦兹 → needs_more_onsite（站内文章不到 30 篇，占比读不出可信的形状）
+// 条形照画；饼 / 华夫 / 树图 → needs_more_onsite（站内文章不到 30 篇，占比读不出可信的形状）
+// 洛伦兹 → too_few_buckets（只有 4 个桶，至少要 5 个；形状上的毛病先报，篇数其次）
 ```
 
 **站内篇数门槛**：格子是站内文章数出来的时候给 `onsite_n`。不到 30 篇（`MIN_ONSITE_FOR_SHARE_CHARTS`，与「比例能不能印」同一个门槛），

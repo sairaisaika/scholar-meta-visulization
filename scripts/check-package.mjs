@@ -4,7 +4,8 @@
 //   ① 包的内容：有产物、许可、说明、清单、CHANGELOG；没有测试、演示、脚本与本机文件；exports 指向编译好的产物；
 //   ② 五个入口按包的 exports 解析：CommonJS 的 require 与 ESM 的 import 都能用，两边各核一遍同一张关键导出名单；
 //   ③ 类型按 exports 解析：TypeScript 用 bundler 与 node16 两种解析各编译一遍接入方代码（连同包里的 .d.ts 一起查）；
-//   ④ 端到端：浏览器客户端 → 读口 → 服务 → 内存端口，走一遍标签研究图谱（带偏倚风险与证据确定性），结果与契约一致。
+//   ④ 端到端：浏览器客户端 → 读口 → 服务 → 内存端口，走一遍标签研究图谱（带偏倚风险与证据确定性），结果与契约一致；
+//   ⑤ 仓库说明（中英两份）里的最小例子原样取出来，ES 模块与 CommonJS 两种写法各跑一遍，都出视图。
 // 发出去的是这个 .tgz（release 工作流附在 GitHub release 上），所以这里验的就是接入方拿到的东西。
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -129,6 +130,25 @@ console.log('esm ok')
 `)
   run(process.execPath, ['consumer.mjs'], app)
 
+  // @spec SMV-HYGIENE-012
+  // ⑤ 仓库说明里的最小例子：从两份说明里原样取出来，在装好的包上按 ES 模块与 CommonJS 各跑一遍。
+  //    说明里写的是「CommonJS 把开头的 import 换成那几行 require，其余不动」，这里照做，不替它改别的。
+  for (const readme of ['README.md', 'README.en.md']) {
+    const blocks = [...readFileSync(join(root, readme), 'utf8').matchAll(/^```js\r?\n([\s\S]*?)^```\s*$/gm)].map((m) => m[1])
+    const esm = blocks.filter((b) => b.startsWith('// first.mjs'))
+    const cjsHead = blocks.filter((b) => b.startsWith('// first.cjs'))
+    if (esm.length !== 1 || cjsHead.length !== 1) { fail(`${readme} 里应当各有一段 first.mjs 与 first.cjs 的例子`); continue }
+    const cjs = cjsHead[0] + esm[0].split('\n').filter((l) => !/^import\s/.test(l)).join('\n')
+    writeFileSync(join(app, 'first.mjs'), esm[0])
+    writeFileSync(join(app, 'first.cjs'), cjs)
+    try {
+      const outEsm = run(process.execPath, ['first.mjs'], app).trim().split(/\r?\n/)
+      const outCjs = run(process.execPath, ['first.cjs'], app).trim().split(/\r?\n/)
+      if (outEsm.length !== 2 || outEsm.some((l) => l.trim() === '') || !/sleep/i.test(outEsm[0])) fail(`${readme} 的最小例子没有印出两行视图文字：${JSON.stringify(outEsm)}`)
+      if (outEsm.join('\n') !== outCjs.join('\n')) fail(`${readme} 的最小例子两种模块写法结果不同：${JSON.stringify([outEsm, outCjs])}`)
+    } catch (e) { fail(`${readme} 的最小例子在安装包上跑不起来：\n${e.stderr || e.message}`) }
+  }
+
   // ③ 类型：bundler 与 node16 两种解析；node16 下 .mts 走 import 条件、.cts 走 require 条件
   const consumerTs = `
 import { intakeOutcomeRows, buildSynthesisTable, type SynthesisContext, pickEvidenceView, pointEstimate, presentCertainty, type EvidenceCertainty, type EvidenceRecord, type EvidenceRiskOfBias } from 'scholar-meta'
@@ -182,4 +202,4 @@ function readContractVersion() {
 }
 
 if (bad) process.exit(1)
-console.log(`✅ 安装包 ${pkg.name}-${pkg.version}.tgz：内容齐、exports 指向产物；require / import 五个入口都能用；bundler 与 node16 两种解析的类型都过；客户端 → 读口 → 服务端到端走通`)
+console.log(`✅ 安装包 ${pkg.name}-${pkg.version}.tgz：内容齐、exports 指向产物；require / import 五个入口都能用；bundler 与 node16 两种解析的类型都过；客户端 → 读口 → 服务端到端走通；仓库说明的最小例子两种模块写法都跑通`)

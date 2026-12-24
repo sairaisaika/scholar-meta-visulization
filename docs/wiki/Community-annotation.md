@@ -101,7 +101,7 @@ GitHub 硬约束（设计输入）：单文件 > 50 MB 警告、> 100 MB 拒绝�
 5. **行的附加规则**：要 accepted 还需 `verification ∈ { double, editor }`（≥ 1 次独立盲复录在容差内一致，或编辑层提出 / 认可），否则停在 pending（`needs_re_extraction`）；同一 frame 槽位 ≥ 2 条 accepted 行、两两比对只要有一对超出容差 ⇒ 全部降 disputed 并标 `competing_value`（结论不随行的先后变）；缺 `locator` 的抬级字段封顶 pending（`missing_locator`）。
 6. **导出到账本立场的映射**：accepted / confirmed → `present`；rejected / removed → `absent`；disputed → `disputed`；**pending 不转成 `EvidenceWorkTag`**（账本没说），单独放在导出的 `pending` 列表里给页面与任务板。
 
-算例（z = 1.2816）：1:0 → [0.378, 1] pending；2:0 → [0.549, 1] accepted；3:1 → [0.433, 0.922] disputed；4:1 → [0.514, 0.938] accepted；1:1 → [0.164, 0.836] disputed；1:4 → [0.062, 0.486] rejected；7:3 → [0.497, 0.846] disputed；8:2 → [0.602, 0.914] accepted。置信度旋钮（一致同意首次 accepted 所需人数 / 有 1 人反对时所需总人数）：0.80 → 2 / 5；0.90 → 3 / 7；0.95 → 4 / 8。
+算例（下发的缺省参数，z = 1.2816；区间按入 n 的票算，反对只有 1 人时反对票不入 n）：1:0 → [0.378, 1] pending；2:0 → [0.549, 1] accepted；1:1 → [0.378, 1] pending（n = 1，标 `challenged`）；2:1 → [0.549, 1] accepted（n = 2，标 `challenged`）；3:1 → [0.646, 1] accepted（n = 3，标 `challenged`）；4:1 → [0.709, 1] accepted（n = 4，标 `challenged`）；2:2 → [0.23, 0.77] disputed；1:4 → [0.062, 0.486] rejected；7:3 → [0.497, 0.846] disputed；8:2 → [0.602, 0.914] accepted。置信度旋钮（一致同意首次 accepted 所需人数 / 有 2 人反对时所需总人数）：0.80 → 2 / 8；0.90 → 3 / 9；0.95 → 4 / 11。只有 1 人反对时，需要的支持人数与一致同意时相同（那位反对者不入 n）。
 
 ```mermaid
 stateDiagram-v2
@@ -200,7 +200,7 @@ flowchart LR
 | 函数 | 入参 | 出参 | 规则 |
 |---|---|---|---|
 | `refreshCommunityExport` | 导出根地址、宿主给的 `fetch`（宿主自己的服务端包装）、宿主给的 `sha256`（对 UTF-8 文本算）、上一份快照 | `{ status: 'updated' \| 'unchanged' \| 'failed', snapshot, issues }` | 拉 `manifest.json`；`bindings.json` / `concepts.json` / `frames.json` 有就拉（404 当没有）；分片集合与哈希都没变就复用上一份的作品，不再下载分片；变了就全部重拉、逐个核 sha256、逐行解析；交给 `readCommunityExport`；作品数必须等于清单各分片之和、不能有整片坏掉。**任何一步失败都原样交回上一份**（失败 ≠ 没有数据）。路径只接受清单里的相对路径，拒绝 `..`、绝对路径与带协议的路径 |
-| `mergeCommunityRecords` | 快照、站内标签（任何写法，函数内换成引擎键）、外部示例、引擎设置 | `{ community, external }` | `community.apply` 不是 `tags_and_records` 或没有快照 ⇒ 原样返回外部示例、社区为空；否则取带这些标签的社区作品，一篇一条记录（`source: 'community'`，出处是导出的来源名与 CC0），外部示例里同 DOI 或同 OpenAlex 编号的丢掉。服务层的 `tags_and_records` 改用同一份去重函数 |
+| `mergeCommunityRecords` | 快照、站内标签（任何写法，函数内换成引擎键）、外部示例、引擎设置 | `{ community, external }` | `community.apply` 不是 `tags_and_records` 或没有快照 ⇒ 原样返回外部示例、社区为空；否则取带这些标签的社区作品，一篇一条记录（`source: 'community'`，出处是导出的来源名与 CC0），外部示例里同 DOI 或同 OpenAlex 编号的丢掉（编号认社区作品的主编号、别名与名片上的编号）。服务层的 `tags_and_records` 改用同一份去重函数 |
 
 快照是可直接存成 JSON 的普通对象（拉取时间、分片哈希、附带文件哈希、解析后的导出）。宿主的事只剩三件：定时调 `refreshCommunityExport` 并在 `updated` 时存快照；图谱装配处调 `mergeCommunityRecords`；把三项设置交进来（有按清单渲染的插件区就自动有）。
 
