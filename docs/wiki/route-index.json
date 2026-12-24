@@ -5357,6 +5357,184 @@
           "sha256": "256c4f611dd338918e225c5bef5a7014b696ddbf8c168a3e09422af48f3f088d"
         }
       ]
+    },
+    {
+      "id": "surface-pin",
+      "title": "整理代码前钉住的公开表面：入口的类型面与词典整串",
+      "aliases": [
+        "类型面",
+        "类型面快照",
+        "词典整串",
+        "词典键序",
+        "挪文件前先比",
+        "compare-surface",
+        "surface-pin"
+      ],
+      "sources": [
+        {
+          "id": "surface",
+          "path": "scripts/compare-surface.mjs",
+          "needle": "export function typeSurface",
+          "role": "implementation",
+          "reason": "类型面一行印什么的规则只在这里；测试与两个提交的对比都用它"
+        },
+        {
+          "id": "messages",
+          "path": "scripts/compare-surface.mjs",
+          "needle": "export function messagesString",
+          "role": "implementation",
+          "reason": "取一个提交的词典整串，对比两个提交时用"
+        },
+        {
+          "id": "type-test",
+          "path": "test/type-surface.test.ts",
+          "needle": "describe('类型面'",
+          "role": "consumer",
+          "reason": "把工作区的类型面钉进快照"
+        },
+        {
+          "id": "messages-test",
+          "path": "test/messages-order.test.ts",
+          "needle": "describe('词典整串'",
+          "role": "consumer",
+          "reason": "把中英两本词典的键、键序与文字钉进快照"
+        }
+      ],
+      "docs": [
+        "docs/wiki/Repository-readability.md",
+        "docs/wiki/Repository-map.md"
+      ],
+      "tests": [
+        "test/type-surface.test.ts",
+        "test/messages-order.test.ts"
+      ],
+      "checks": [
+        {
+          "command": "pnpm exec jest test/type-surface.test.ts test/messages-order.test.ts",
+          "scope": "工作区对快照：名字、种类、一层文字；词典的键、键序、文字"
+        },
+        {
+          "command": "node scripts/compare-surface.mjs HEAD",
+          "scope": "工作区对一个提交，手动跑；不进 pnpm check"
+        }
+      ],
+      "boundary": "只钉名字、种类与一层文字（函数的参数名、接口与对象类型的成员名）；参数与成员的类型、返回类型、联合类型的成员都不看。词典只看整串，不看哪一句写得对不对。",
+      "kind": "behavior",
+      "interface": {
+        "inputs": [
+          "五个入口的源文件（取自 package.json 的 exports）、中英两本词典"
+        ],
+        "outputs": [
+          "每个入口一组行；词典每种语言一串"
+        ],
+        "errors": [
+          "与快照不同时测试失败，差异里看得到是哪个名字、哪一句"
+        ],
+        "compatibility": "仓内检查，不影响安装包的公开接口与行为",
+        "failure_modes": {
+          "returned": [
+            "两个提交之间多了、少了、变了的行"
+          ],
+          "thrown": [
+            "入口文件读不到时报错"
+          ],
+          "unsupported": [
+            "类型文字的细节、行为是否相同（行为由行为快照管）"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "id": "pin-before-move",
+          "statement": "挪或拆 src 下的文件之前先确认两份快照是绿的；挪完零差异才算纯搬家",
+          "source_ids": [
+            "surface",
+            "type-test",
+            "messages-test"
+          ],
+          "tests": [
+            "test/type-surface.test.ts",
+            "test/messages-order.test.ts"
+          ]
+        },
+        {
+          "id": "snapshot-change-is-public",
+          "statement": "类型面或词典快照变了就是公开接口或文字变了，要在变更记录里写明",
+          "source_ids": [
+            "type-test",
+            "messages-test"
+          ],
+          "tests": [
+            "test/type-surface.test.ts",
+            "test/messages-order.test.ts"
+          ]
+        }
+      ],
+      "impact": [
+        "挪、拆、合并 src 下文件的人",
+        "改词典文字或键的人"
+      ],
+      "unknowns": [
+        "类型文字的细节没有钉；要钉得更细得先看等价改写会不会带来噪声"
+      ],
+      "reviewed_at": "2026-12-24",
+      "evidence": {
+        "implementation": "implemented",
+        "observations": [
+          {
+            "level": "offline-tested",
+            "reference": "test/type-surface.test.ts",
+            "claim": "五个入口共 534 个导出名进了快照；多一个或少一个类型导出、函数参数改名都让测试失败，试挪一个小文件零差异",
+            "revision": "candidate-based-on-b1e613b",
+            "observed_at": "2026-12-24"
+          },
+          {
+            "level": "offline-tested",
+            "reference": "test/messages-order.test.ts",
+            "claim": "词典 1220 句进了快照；相邻两个键换位置、改一个字都让测试失败",
+            "revision": "candidate-based-on-b1e613b",
+            "observed_at": "2026-12-24"
+          }
+        ]
+      },
+      "locations": [
+        {
+          "id": "surface",
+          "path": "scripts/compare-surface.mjs",
+          "needle": "export function typeSurface",
+          "role": "implementation",
+          "reason": "类型面一行印什么的规则只在这里；测试与两个提交的对比都用它",
+          "line": 29,
+          "sha256": "cd94403ea87e4977d0dda548829ecb85009c81923cb6c8977d7cae0ccf957eba"
+        },
+        {
+          "id": "messages",
+          "path": "scripts/compare-surface.mjs",
+          "needle": "export function messagesString",
+          "role": "implementation",
+          "reason": "取一个提交的词典整串，对比两个提交时用",
+          "line": 70,
+          "sha256": "cd94403ea87e4977d0dda548829ecb85009c81923cb6c8977d7cae0ccf957eba"
+        },
+        {
+          "id": "type-test",
+          "path": "test/type-surface.test.ts",
+          "needle": "describe('类型面'",
+          "role": "consumer",
+          "reason": "把工作区的类型面钉进快照",
+          "line": 17,
+          "sha256": "57503a2dd8927b99991374eca9712d30883d253c42024fac55710395a755bf62"
+        },
+        {
+          "id": "messages-test",
+          "path": "test/messages-order.test.ts",
+          "needle": "describe('词典整串'",
+          "role": "consumer",
+          "reason": "把中英两本词典的键、键序与文字钉进快照",
+          "line": 9,
+          "sha256": "4364729c0495dd2537bfde6e2c5d960e158c469de497ec2f0257bee2fd8683f6"
+        }
+      ]
     }
   ],
   "task_maps": [

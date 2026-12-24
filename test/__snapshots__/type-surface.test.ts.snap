@@ -1,0 +1,550 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`类型面 scholar-meta 导出的名字（值与类型） 1`] = `
+"APPRAISAL_TEXT_MAX: const
+AppliedWorkTags: interface { caveats, records, stats }
+ArticleContextView: interface { advances_text, cited_by, cited_by_title, cites, cites_title, id, kind_hint, kind_label, kind_text, legend, notes, rank_text, title, topics_text }
+BINDING_BADGES: const
+BindingBadge: type
+BindingQueueRowView: interface { articles, articles_text, badge, candidate_text, label, status_text, tag_key }
+BindingResolution: interface { binding, external_match }
+BindingSuggestionView: interface { cited_text, display_name, name_text, rank_text, topic_id, works_count_text }
+BindingView: interface { badge, caveat, status_text, text }
+COMMUNITY_EXPORT_MAX_WORKS: const
+CONCEPT_HIERARCHY_ISSUES: const
+CaveatView: interface { key, text }
+CertaintyView: interface { label, level, meaning, reasons_text, symbol, text, url }
+ChartContext: interface { dimension, egmPair?, hasCross, overlap, records?, series }
+ChartMenuItem: interface { available, blocker, kind, label, reason }
+ChartShape: interface { buckets, hasCross, hasOverlap, isYear, onsite_n?, partition, records?, sampleOk? }
+CitationLegendRowView: interface { count, count_text, function, label, meaning }
+CitationLinkView: interface { declared_by, declared_text, from, from_title, functions, labels, text, to, to_title }
+CitationsView: interface { legend, links, machine_text, undeclared, undeclared_text }
+CommunityDecisionView: interface { alternatives_text, counted, issues_text, kind, kind_text, quorum_text, re_extractions_text, reasons_text, state, state_text, subject, text, value, verification_text }
+CommunityExportSnapshot: interface { base, export, extras, fetched_at, shards }
+CommunityMergeInput: interface { external, settings?, tags }
+CommunityPorts: interface { articles, bindings, outcomes, records, work, workTags }
+CommunityPortsOptions: interface { minVerification?, retrieved_at?, tagStates? }
+CommunityRefreshFailure: type
+CommunityRefreshOptions: interface { base, get, now?, previous?, sha256 }
+CommunityRefreshResult: interface { issues, path, reason, snapshot, status }
+CommunityShardCheckResult: interface { checked, mismatched, missing, ok, reason, shards, unreadable }
+CommunityShardEntry: interface { key, sha256, tags, works }
+CommunityShardIndex: interface { base, extras, fetched_at, manifest, pending, retired, shards }
+CommunityShardMismatch: type
+CommunityShardReadFailure: type
+CommunityShardReadResult: type
+CommunityShardRefreshOptions: interface { base, get, now?, sha256, store }
+CommunityShardRefreshResult: interface { cleaned, cleanup_failed, issues, path, reason, shards, status }
+CommunityShardStore: interface { deleteShard, readIndex, readShard, writeIndex, writeShard }
+CommunityWorkView: interface { card, facets, pending, pending_hint, rows, tags, unsure, work_id }
+ConceptHierarchyIssue: interface { code, concept_id, detail }
+ConceptHierarchyIssueCode: type
+CountsView: interface { charts, onsite, other_scope_text, scope_text, series, title }
+DEFAULT_COMMUNITY_POLICY: const
+DEFAULT_LEDGER_POLICY: const
+DEFAULT_QUORUM_RULE: const
+DENOMINATOR_FILTERS: const
+EFFECT_METRICS: const
+EGM_PAIR: const
+EVIDENCE_ANNOTATION_KINDS: const
+EVIDENCE_ANNOTATION_OPS: const
+EVIDENCE_CAVEATS: const
+EVIDENCE_CERTAINTY_DOWNGRADES: const
+EVIDENCE_CERTAINTY_LEVELS: const
+EVIDENCE_CERTAINTY_UPGRADES: const
+EVIDENCE_CHANGE_REQUEST_STATUSES: const
+EVIDENCE_CHART_BLOCKERS: const
+EVIDENCE_CHART_KINDS: const
+EVIDENCE_CITATION_DECLARERS: const
+EVIDENCE_CITATION_FUNCTIONS: const
+EVIDENCE_COMMUNITY_EXPORT_ISSUES: const
+EVIDENCE_COMMUNITY_ISSUES: const
+EVIDENCE_COMMUNITY_STATES: const
+EVIDENCE_CONTRACT_VERSION: const
+EVIDENCE_CONTRIBUTION_ISSUES: const
+EVIDENCE_COUNT_SCOPES: const
+EVIDENCE_DENOMINATOR_KINDS: const
+EVIDENCE_DIMENSIONS: const
+EVIDENCE_DIMENSION_IDS: const
+EVIDENCE_DIRECTIONS: const
+EVIDENCE_DOWNGRADE_REASONS: const
+EVIDENCE_EFFECT_METRICS: const
+EVIDENCE_EXTERNAL_MATCHES: const
+EVIDENCE_FACET_IDS: const
+EVIDENCE_FACET_SLOT: const
+EVIDENCE_FEATURES: const
+EVIDENCE_FRAME_CAVEATS: const
+EVIDENCE_FRAME_MATCHES: const
+EVIDENCE_FRAME_RINGS: const
+EVIDENCE_FRAME_SLOTS: const
+EVIDENCE_INTAKE_ISSUES: const
+EVIDENCE_LEDGER_REFUSALS: const
+EVIDENCE_MESSAGES: const
+EVIDENCE_PLUGIN_SECRETS: const
+EVIDENCE_PLUGIN_SECRET_KEYS: const
+EVIDENCE_POOLING_REASONS: const
+EVIDENCE_ROB_BANDS: const
+EVIDENCE_ROB_JUDGEMENTS: const
+EVIDENCE_ROB_SCALES: const
+EVIDENCE_ROB_TOOLS: const
+EVIDENCE_SCALE_LADDER: const
+EVIDENCE_SELF_REPORTED_CLAIMS: const
+EVIDENCE_SETTINGS: const
+EVIDENCE_SETTING_GROUPS: const
+EVIDENCE_SETTING_ISSUES: const
+EVIDENCE_STUDY_DESIGNS: const
+EVIDENCE_TAG_BINDING_KINDS: const
+EVIDENCE_TRUST_TIERS: const
+EVIDENCE_VERIFICATIONS: const
+EVIDENCE_VIEWS: const
+EVIDENCE_VIEW_LADDER: const
+EVIDENCE_WORK_REF_KINDS: const
+EVIDENCE_WORK_TAG_STATES: const
+EffectMetricSpec: interface { fromAnalysis, inDomain, metric, nullValue, toAnalysis }
+EvidenceAnnotation: interface { at, by, id, kind, note, op, payload, source, subject, supersedes, work_id }
+EvidenceAnnotationKind: type
+EvidenceAnnotationOp: type
+EvidenceAnnotationPayload: type
+EvidenceBindingQueueItem: interface { articles, binding, candidate, external_match, label, tag_key }
+EvidenceBindingSuggestion: interface { cited, display_name, name_match, rank, topic_id, works_count }
+EvidenceCaveat: type
+EvidenceCell: interface { count, key, label, provisional? }
+EvidenceCertainty: interface { level, outcome, rated_down_for?, rated_up_for?, source, url? }
+EvidenceCertaintyDowngrade: type
+EvidenceCertaintyLevel: type
+EvidenceCertaintyUpgrade: type
+EvidenceChangeRequestStatus: type
+EvidenceChartAvailability: interface { available, blocker, kind }
+EvidenceChartBlocker: type
+EvidenceChartKind: type
+EvidenceCitationDeclarer: type
+EvidenceCitationFunction: type
+EvidenceCitationPurpose: interface { declared_by, functions }
+EvidenceCommunityDecision: interface { alternatives?, decided_by, effective_id, independence?, issues, kind, last_changed, quorum, re_extractions, reasons, state, subject, support, value, verification, work_id }
+EvidenceCommunityExport: interface { bindings, concepts, frames, manifest, works }
+EvidenceCommunityExportIssue: interface { code, path }
+EvidenceCommunityExportIssueCode: type
+EvidenceCommunityExportManifest: interface { concepts_version, contract, counts, export_version, facet_vocab, generated_at, label, license, maintainers, policy, repository, shards, source_commit }
+EvidenceCommunityIssue: type
+EvidenceCommunityPolicy: interface { min_tier, model_min_confidence, quorum, row }
+EvidenceCommunityRow: interface { concept_ids?, decision, input, row_id }
+EvidenceCommunityState: type
+EvidenceCommunityWork: interface { aliases, card, facets, pending, rows, tags, unsure, updated_at, work_id }
+EvidenceConcept: interface { aliases, broader, default_higher_is_better?, default_kind?, facet, grouping?, id, label, mappings?, replaced_by?, status }
+EvidenceContributionIssue: interface { code, index }
+EvidenceContributionIssueCode: type
+EvidenceCountProvenance: interface { credits, license, query, retrieved_at, source_label }
+EvidenceCountScope: type
+EvidenceCountSeries: interface { by?, caveats?, cells, cross?, denominator, dimension, partition, provenance, sample_gate?, unknown }
+EvidenceCountsData: interface { availability, node, onsite?, other_scope_total, overlap, scope, series, total }
+EvidenceDataProvenance: interface { decided_by, license, locator, retrieved_at, source_label, verification }
+EvidenceDenominator: interface { kind, value }
+EvidenceDenominatorKind: type
+EvidenceDimensionId: type
+EvidenceDimensionSpec: interface { binaryTrueOnly?, boolean?, caveats, denominator, groupBy, id, labels, multiDimOk, partition }
+EvidenceDirection: type
+EvidenceDowngradeReason: type
+EvidenceEdge: interface { from, kind, purpose?, to }
+EvidenceEffect: interface { ci_high, ci_low, higher_is_better, metric, n, p_value?, value }
+EvidenceEffectMetric: type
+EvidenceEntry: type
+EvidenceExternalMatch: type
+EvidenceFacetId: type
+EvidenceFeature: interface { answers, audience, consumer, id, payload, producer, route }
+EvidenceFeatureEnd: interface { entry, export, method?, module }
+EvidenceFilters: interface { onlyOa, onlyOnsite }
+EvidenceFrame: interface { blockers, concept_labels?, facets, higher_is_better, key, metric, pooling, record_ids, studies, study_type, tag_keys, topic_ids, view, works }
+EvidenceFrameCaveat: type
+EvidenceFrameChange: interface { after, before, changed, key }
+EvidenceFrameConceptSlot: type
+EvidenceFrameMatch: type
+EvidenceFrameNeighbor: interface { primary, ring, rows, shared_tags, shared_topics, slots, title, work_id, year }
+EvidenceFrameNeighborhood: interface { caveats, counts, map, neighbors, queue, seed, truncated }
+EvidenceFrameRing: type
+EvidenceFrameSlot: type
+EvidenceFrameSlotAlignment: interface { match, other, seed, slot, via }
+EvidenceFrameTerm: interface { key, label, labels? }
+EvidenceFrameValue: interface { concept_id, key, label, source }
+EvidenceIntakeIssue: interface { action, code, field }
+EvidenceIntakeIssueCode: type
+EvidenceLabelAgreement: interface { agreed, agreement, kappa, labels, n }
+EvidenceLadderGap: interface { current, missing, next, pooling, with_draft }
+EvidenceLedgerRefusal: type
+EvidenceLocale: type
+EvidenceManifestDiff: interface { contract_changed, features_added, features_removed, from, settings_added, settings_changed, settings_removed, to }
+EvidenceMapData: interface { binding?, certainty?, children?, children_partial?, edges?, external_match?, focus, level, onsite_only, onsite_pending?, parent, pooling, records, siblings, sources, view }
+EvidenceMapView: interface { binding, caveats, certainty, children, community_count, counts_text, edges, external_count, footnotes, level_text, notices, onsite_count, risk_of_bias, title, view }
+EvidenceMessageCatalog: interface { annotationKind, binding, blocker, bucket, caveat, certainty, chart, citation, claim, communityIssue, communityState, contributionIssue, denominator, dimension, direction, downgrade, exportIssue, external, facet, frameCaveat?, frameDesignMatch?, frameMatch?, frameRing?, frameSlot?, intake, ladderField, ledgerRefusal, metric, pluginSecret, pooling, publicationTypeMeaning, reliability, requestStatus, rob, scale, setting, settingApply, settingGroup, settingIssue, settingUnit, studyDesign, studyDesignMeaning, text, trustTier, venueType, verification, view, workTagState }
+EvidenceMessageTemplates: interface { authors_more, autocomplete_rank, card_cited, card_keywords, card_mesh, card_meta, card_retracted, card_topics, card_type, card_type_hint, certainty, certainty_down, certainty_unavailable, certainty_up, children_no_tags, children_none, children_partial, children_title, children_unavailable, cited_evidence, clause_sep, community_challenged, community_count?, community_decided, community_pending_hint, community_quorum, community_quorum_none, community_re_extractions, community_reasons, community_verification, ctx_advances, ctx_advances_part, ctx_citations_note, ctx_cited_by_title, ctx_cites_title, ctx_design, ctx_none, ctx_overlap, ctx_rank, ctx_scope_note, ctx_topics, ctx_type, external_no_match_community?, external_unavailable_community?, facet_count, facet_more, facet_onsite, facet_sample, facet_value, footnote, frame_blockers, frame_changed, frame_count, frame_counts?, frame_map_empty?, frame_map_title?, frame_new, frame_none, frame_not_pooled?, frame_primary_no?, frame_primary_unknown?, frame_primary_yes?, frame_queue?, frame_queue_none?, frame_slot_line?, frame_source_community?, frame_source_model?, frame_title, frame_truncated?, frame_unchanged, frame_via?, graph_collapsed, graph_threshold, ladder_current, ladder_missing, ladder_next, ladder_pooling_blocked, ladder_pooling_need, ladder_pooling_ok, ladder_top, ladder_with_draft, legend_count, link_declared, link_undeclared, links_machine, links_undeclared, list_sep, multi_label_sum, name_contains, name_exact, name_none, node_works, onsite_count, onsite_only, onsite_only_community?, onsite_pending, parts_sep, pooled, pooled_short, provisional, quality_agreement, quality_coverage, quality_kappa, quality_macro, quality_none, quality_summary, quality_tag, query, queue_articles, queue_candidate, request_changes, rob_missing, rob_not_assessed, rob_record, rob_source, rob_summary, row_no_effect, row_summary, sample, scope_other, scope_primary, scope_topics, sensitivity, suggestion_confidence, undeclared_design, unknown, usable, venue_oa, venue_with_type, work_access_unknown, work_citations, work_cited_by, work_cites, work_free, work_not_free, work_read_onsite, work_tag_decided, work_tag_reviewed }
+EvidenceOnsiteCounts: interface { availability, pending?, scope, series, tag_graph, total }
+EvidenceOverlap: interface { dimension, pairs, provenance, sets }
+EvidencePluginManifest: interface { changelog, contract_version, entries, features, id, manifest_version, repository, routes, secrets, settings, version }
+EvidencePluginSecretDef: interface { entry, env, key, option, required }
+EvidencePluginSecretKey: type
+EvidencePooledEstimate: interface { ci_high, ci_low, df, estimate, i2, k, method, metric, pi_high, pi_low, q, tau2 }
+EvidencePooling: interface { allowed, estimate?, reason, sensitivity?, studies }
+EvidencePoolingReason: type
+EvidencePoolingSensitivity: interface { allowed, estimate, excluded, reason, studies }
+EvidenceProvenance: interface { license, retrieved_at, source_label }
+EvidenceQualityScore: interface { f1, fn, fp, precision, recall, tp }
+EvidenceQuorum: interface { add, challenged, challengers, ci_high, ci_low, confidence, min_independent, n, remove, share, threshold, unsure, z }
+EvidenceQuorumRule: interface { confidence, min_disputers, min_independent, threshold, tier }
+EvidenceRecord: interface { authors, cited_by_count, cites?, data_provenance?, direction, doi, effect, external_id, id, is_open_access, is_retracted, oa_url?, provenance, publication_type?, reviewed_at?, risk_of_bias?, self_reported_claim, source, study_type, tags?, title, topic_ids, topics?, url, venue?, year }
+EvidenceRiskOfBias: interface { overall, source, tool }
+EvidenceRobBand: type
+EvidenceRobJudgement: type
+EvidenceRobSummary: interface { assessed, by_band, tools, total }
+EvidenceRobTool: type
+EvidenceRowContextInput: interface { analysis, comparison, kind, locator, outcome, population, row_id, study_id?, timepoint, timepoint_raw?, unit }
+EvidenceRowEffectInput: interface { ci_high, ci_low, higher_is_better, metric, n, p_value, value }
+EvidenceSampleGate: interface { min, n, ok }
+EvidenceScaleLevel: type
+EvidenceSelfReportedClaim: type
+EvidenceSettingDef: interface { apply, default, group, key, max?, maxLength?, min?, options?, scope, since, type, unit }
+EvidenceSettingGroup: type
+EvidenceSettingIssue: interface { code, key }
+EvidenceSettingIssueCode: type
+EvidenceSettingKey: type
+EvidenceSettings: interface { binding.machinePolicy, cache.bundleDays, cache.countsDays, cache.resolveDays, cache.sampleDays, community.apply, community.minVerification, community.tagStates, external.dailyCreditBudget, external.gate, external.maxReferenceDois, external.sampleSize, graph.maxNodes, graph.minSupport, http.cacheMaxAge, http.route.counts, http.route.map, http.route.tagCounts, http.route.tagGraph, ledger.apply, ledger.modelMinConfidence, ledger.reviewTier, onsite.label, onsite.license, onsite.reviewGate }
+EvidenceSourceId: type
+EvidenceStudyDesign: type
+EvidenceStudyFrame: interface { design, other, primary, publication_type, rows, slots, title, topic_ids, work_id, year }
+EvidenceTagActor: interface { id, kind, model_version?, tier }
+EvidenceTagAssertion: interface { at, by, confidence, id, note, op, request_id, tag_key, tag_label, work_id }
+EvidenceTagBinding: interface { bound_at, bound_by, confidence, kind, note, tag_key, topic_id, topic_name }
+EvidenceTagBindingConfidence: type
+EvidenceTagBindingKind: type
+EvidenceTagChangeRequest: interface { by, changes, created_at, decided_at, decided_by, decision_note, id, reason, status, work_id }
+EvidenceTagContribution: interface { contract, items, tagger }
+EvidenceTagEdge: interface { a, b, count, jaccard, lift }
+EvidenceTagGraph: interface { caveats, collapsed, edges, focus, min_support, nodes, pending?, provenance, records }
+EvidenceTagNode: interface { count, key, label, topic_id }
+EvidenceTagQuality: interface { coverage, macro_f1, micro, per_tag, works }
+EvidenceTagSuggestion: interface { confidence, rationale?, tag }
+EvidenceTagger: interface { id, tag, version, vocabulary }
+EvidenceTaggerInput: interface { abstract?, keywords?, language?, title, topics?, work_id }
+EvidenceTopic: interface { description, display_name, external_id, id, level, parent_id, source, works_count }
+EvidenceTopicRef: interface { display_name, id }
+EvidenceTrustTier: type
+EvidenceVenue: interface { id, is_oa, issn_l, name, publisher, type }
+EvidenceVerification: type
+EvidenceViewDecision: interface { downgrade_reason, kind, total, usable }
+EvidenceViewKind: type
+EvidenceViewSpec: interface { accepts, downgradeReason, kind, minRecords }
+EvidenceWorkCard: interface { abstract, authors, cited_by_count, doi, id, is_open_access, is_retracted, keywords, language, mesh, oa_url, pmid, publication_type, title, topics, venue, year }
+EvidenceWorkRef: interface { kind, value }
+EvidenceWorkRefKind: type
+EvidenceWorkTag: interface { decided_by, label, last_changed, quorum?, request_id?, state, support, tag_key }
+EvidenceWorkTagState: type
+FRAME_DEFAULTS: const
+FRAME_DESIGN_TAGS: const
+FRAME_PRIMARY_HINTS: const
+FacetRowView: interface { count, count_text, id, label }
+FacetView: interface { base_text, more, more_text, rows }
+FrameChipView: interface { label, source, source_text }
+FrameNeighborView: interface { primary_text, shared_text, slot_texts, title, unknown_text, work_id, year }
+FrameNeighborhoodView: interface { caveat_texts, counts_text, design_text, groups, map, note_text, other, queue_text, rings, truncated_text }
+FrameView: interface { blockers_text, can_pool, count_text, key, title, view_text }
+IntakeResult: interface { issues, purposes?, record, references }
+Interval: interface { high, low }
+LadderGapView: interface { current_text, next_text, pooling_text, with_draft_text }
+LedgerPolicy: interface { modelMinConfidence, quorum?, reviewTier, tierOrder }
+LiveSettings: interface { get, peek, refresh }
+MACHINE_BINDING_POLICIES: const
+MACHINE_CANDIDATE_LIMIT: const
+MAX_SHARE_CI_WIDTH: const
+MIN_CLAIMS_FOR_POSITIVE_RATE: const
+MIN_N_FOR_SHARE: const
+MIN_ONSITE_FOR_SHARE_CHARTS: const
+MIN_STUDIES_FOR_POOLING: const
+MachineBindingPolicy: type
+MachineResolution: type
+NEVER_AS_EFFECT_AXIS: const
+NodeChildRowView: interface { count, count_text, external_id, id, label, level, size }
+NodeChildrenView: interface { caveats, level_text, notice, rows, title }
+ONSITE_DEFAULT_LABEL: const
+ONSITE_DEFAULT_LICENSE: const
+ONSITE_DIMENSIONS: const
+ONSITE_DIMENSION_IDS: const
+ONSITE_EGM_PAIR: const
+ONSITE_MAX_TAGS: const
+OVERLAP_DIMENSION: const
+OVERLAP_TOP_SETS: const
+OnsiteArticle: interface { authors?, claim?, direction?, doi?, effect?, id, is_public?, is_retracted?, publication_type?, published_at?, references?, reviewed_at?, risk_of_bias?, study_design?, tags?, title, url?, year? }
+OnsiteArticleEffect: interface { ci_high?, ci_low?, higher_is_better?, metric?, n?, p_value?, value? }
+OnsiteCountOptions: interface { excludeKeys?, license?, retrieved_at?, source_label? }
+OnsiteCountsView: interface { charts, graph, pending_text, series, title, total_text }
+OnsiteDimensionId: type
+OnsiteDimensionSpec: interface { caveats, denominator, id, keys, labels, partition }
+OnsiteIntakeOptions: interface { license?, maxTags?, maxYear?, requireReview?, retrieved_at?, source?, source_label? }
+OnsiteReference: interface { declared_by?, doi?, functions? }
+PLUGIN_REPOSITORY: const
+PendingWorkTag: interface { decided_by, label, last_changed, quorum, request_id?, support, tag_key }
+PoolResult: interface { ci_high, ci_low, df, i2, k, mu, pi_high, pi_low, q, se, se_hksj, tau2 }
+PoolStudy: interface { v, y }
+PresentOptions: interface { locale?, messages? }
+QuorumState: type
+RecordEdgeOptions: interface { focusKeys?, maxSharedTagEdges?, minSharedTags?, purposes? }
+RecordFacetsView: interface { caveats, tags, topics, venues }
+RiskOfBiasSummaryView: interface { assessed, by_band, missing_text, text, total }
+RiskOfBiasView: interface { assessed, band, label, source_text }
+RunTaggerResult: interface { dropped, suggestions, tagger }
+SHARE_RELIABILITIES: const
+SMALL_CORPUS: const
+SeriesRowView: interface { ci, count, count_text, key, label, provisional, reliability, share, share_text }
+SeriesView: interface { by, caveats, cross, cross_unassigned, denominator, dimension, footnote, layer, multi_label_text, partition, query_text, rows, sample_gate, sum_exceeds_denominator, title, unknown_text }
+SettingFieldView: interface { apply_text, changed, default, help, issue_text, key, label, max, max_length, min, options, scope, since, type, unit_text, value }
+SettingsFormView: interface { groups, unknown }
+SettingsInput: type
+ShareReliability: type
+StudyFrameInput: interface { design?, publication_type?, rows?, tags, title?, topic_ids?, work_id, year? }
+StudyFrameOptions: interface { designTags? }
+SynthesisContext: interface { analysis, comparison, components?, concept_ids?, dependence_id, formula?, independence_verified, kind, locator, outcome, population, record_id, report_id, reviewed, study_id, timepoint, timepoint_raw?, unit }
+SynthesisTable: interface { counts, facets, overall, rows }
+TAG_GRAPH_DEFAULTS: const
+TAG_MAX_LENGTH: const
+TagGraphOptions: interface { excludeKeys?, focus?, license?, maxNodes?, maxTagsPerRecord?, minSupport?, retrieved_at?, source_label? }
+TagGraphView: interface { caption, caveats, edges, focus, footnote, nodes }
+TagGroup: interface { count, key, label, variants }
+TagLedger: type
+TagLedgerStore: interface { append, getRequest, listByWork, listByWorks?, listRequests, putRequest }
+TagQualityView: interface { coverage_text, macro_text, none_text, summary_text, tags }
+TagSetInput: interface { tags, work_id }
+TagSuggestionView: interface { confidence, label, rationale, tag_key }
+TagWriteResult: interface { refused, unchanged, written }
+ValidatedSettings: interface { issues, provided, values }
+ValidatedTagContribution: interface { dropped, issues, items, tagger }
+ViewSummary: interface { estimate_text, kind, pooling_allowed, pooling_text, sensitivity_text, title, usable_text, why_not_higher }
+VocabularyEntry: interface { aliases?, tag }
+WorkCardView: interface { abstract, cited_text, keywords_text, mesh_text, meta, oa_url, open_access, retracted_text, title, topics_text, type_hint, type_text, venue }
+WorkRowView: interface { access_text, authors_text, citations_text, cited_by, cites, id, kind_hint, kind_label, kind_text, layer, links_text, open, other_tags, other_topics, read_url, risk_of_bias, title, url, venue_id, venue_text, year_text }
+WorkTagRowView: interface { counted, label, quorum_text, reviewed, state, support_text, tag_key, text }
+Z_95: const
+alignStudyFramePool: function(pool, concepts, opts?)
+alignStudyFrames: function(seed, pool, concepts, opts?)
+applyEvidenceFilters: function(data, f)
+applyReviewGate: function(records)
+applyWorkTags: function(records, decisions, opts?)
+assessPooling: function(records)
+assessQuorum: function(votes, rule?)
+bindingBadge: function(binding)
+bucketKey: function(raw)
+buildPluginManifest: function(input)
+buildRecordEdges: function(records, references, opts?)
+buildSynthesisTable: function(records, contexts?)
+buildTagContribution: function(tagger, results)
+buildTagGraph: function(records, opts?)
+chartAvailability: function(c)
+chartAvailabilityFor: function(shape)
+chartShapeOf: function(c)
+chartsMatchContract: function()
+checkAssertion: function(current, incoming, policy?)
+checkCertainties: function(raw)
+checkCertainty: function(raw)
+checkCommunityShards: function(store)
+checkConceptHierarchy: function(concepts)
+checkRiskOfBias: function(raw, field?)
+cochranQ: function(studies)
+communityStateToWorkTagState: function(state)
+countOnsite: function(records, dimension, opts?)
+countOnsiteLayer: function(records, input)
+createCommunityPorts: function(exp, opts?)
+createCuratedBinding: function(input)
+createLiveSettings: function(provider, opts?)
+createMemoryShardStore: function()
+createMemoryTagLedgerStore: function()
+createTagLedger: function(input)
+createVocabularyTagger: function(input)
+crossOnsite: function(records, opts?)
+decideChangeRequest: function(request, input, policy?)
+defaultSettings: function()
+describeLadderGap: function(records, draft?)
+diffPluginManifests: function(installed, latest)
+dimensionsMatchContract: function()
+directionFromEffect: function(e)
+effectDecimals: function(metric, ciLow, ciHigh)
+effectMetricsMatchContract: function()
+formatMessage: function(template, vars?)
+formatProvenance: function(p, opts?)
+getMessages: function(locale?)
+groupTags: function(records)
+hasTagKey: function(record, key)
+intakeArticle: function(article, opts?)
+intakeArticles: function(articles, opts?)
+intakeOutcomeRows: function(article, outcomes, opts?)
+intervalExcludesNull: function(e)
+isEffectMetric: function(x)
+isEvidenceCountsData: function(x)
+isEvidenceMapData: function(x)
+isEvidenceOnsiteCounts: function(x)
+isEvidenceTagGraph: function(x)
+isHighRiskOfBias: function(rob)
+isLiveSettings: function(x)
+isReviewed: function(record)
+isValidRiskOfBias: function(x)
+ledgerPolicyFromSettings: function(values)
+logGamma: function(x)
+machineConfidence: function(tagKey, topicDisplayName)
+matchReExtraction: function(a, b, tol?)
+mergeCommunityRecords: function(snapshot, input)
+mergeCommunityRecordsFromShards: function(store, input)
+mergeMessages: function(base, override)
+mergeWorkTagSources: function(sources)
+normalQuantile: function(p)
+normalizeDoi: function(raw)
+normalizeTag: function(raw)
+normalizeWorkId: function(raw)
+onsiteDimensionsMatchContract: function()
+onsiteValueCount: function(records, dimension, excludeKeys?)
+openChangeRequest: function(input)
+parseWorkRef: function(raw)
+pickEvidenceView: function(records)
+pickMachineCandidate: function(tagKey, candidates)
+placeholders: function(template)
+pointEstimate: function(e)
+poolEvidence: function(records)
+poolRandomEffects: function(studies)
+presentArticleContext: function(map, recordId, opts?)
+presentBinding: function(binding, externalMatch?, opts?)
+presentBindingQueue: function(items, opts?)
+presentBindingSuggestions: function(suggestions, opts?)
+presentCertainty: function(cert, opts?)
+presentChangeRequests: function(requests, opts?)
+presentChartMenu: function(availability, opts?)
+presentCitations: function(map, opts?)
+presentCommunityDecision: function(d, opts?)
+presentCommunityWork: function(work, opts?)
+presentContributionIssues: function(issues, opts?)
+presentCounts: function(counts, opts?)
+presentEvidenceMap: function(map, opts?)
+presentFrameChange: function(changes, opts?)
+presentFrameNeighborhood: function(nb, opts?)
+presentFrames: function(frames, opts?)
+presentIntakeIssues: function(issues, opts?)
+presentLabelAgreement: function(a, opts?)
+presentLadderGap: function(gap, current, opts?)
+presentNodeChildren: function(map, opts?)
+presentOnsiteCounts: function(layer, opts?)
+presentRecordFacets: function(map, opts?)
+presentRiskOfBias: function(rob, opts?)
+presentRiskOfBiasSummary: function(records, opts?)
+presentSeries: function(series, opts?)
+presentSettingsForm: function(values, issues?, opts?)
+presentTagGraph: function(graph, opts?)
+presentTagQuality: function(q, opts?)
+presentTagSuggestions: function(suggestions, opts?)
+presentView: function(decision, pooling?, opts?)
+presentWorkCard: function(card, opts?)
+presentWorkTags: function(tags, opts?)
+presentWorks: function(map, opts?)
+previewFrameChange: function(before, after)
+publicWorkCard: function(card)
+readCommunityExport: function(manifest, shards, extras?)
+readCommunityShards: function(store, opts)
+reconcileRows: function(rows, policy?)
+recordTagKeys: function(record)
+refreshCommunityExport: function(opts)
+refreshCommunityShards: function(opts)
+regularizedBeta: function(x, a, b)
+resolveAnnotations: function(annotations, policy?, opts?)
+resolveConcepts: function(context, concepts)
+resolveTagBinding: function(input)
+resolveWorkTags: function(assertions, policy?)
+resolveWorkTagsWithPending: function(assertions, policy?)
+robBand: function(rob)
+runTagger: function(tagger, input, opts?)
+safeHttpUrl: function(raw)
+scopeFilter: function(level, externalId, scope)
+scoreLabelAgreement: function(pairs)
+scoreTagSets: function(gold, predicted)
+settingsReader: function(input)
+shareReliability: function(k, n)
+splitTopicId: function(id)
+studentTCdf: function(t, df)
+studentTQuantile: function(p, df)
+studyFrameFromCommunity: function(work, concepts, opts?)
+studyFrameOf: function(input, concepts, opts?)
+summarizeFrames: function(table, meta?)
+summarizeRiskOfBias: function(records)
+synthesisFrameKey: function(context, record)
+tagNameMatch: function(tagKey, displayName)
+tau2DerSimonianLaird: function(studies)
+tau2Reml: function(studies, maxIter?, tol?)
+validateSettings: function(input)
+validateTagContribution: function(raw, opts?)
+viewLadderMatchesContract: function()
+wilsonInterval: function(k, n, z?)
+withdrawChangeRequest: function(request, by, at)
+workKeyOf: function(ref)
+workRefOfKey: function(key)"
+`;
+
+exports[`类型面 scholar-meta/client 导出的名字（值与类型） 1`] = `
+"EVIDENCE_CLIENT_ROUTES: const
+EvidenceClient: type
+EvidenceClientError: type
+EvidenceClientOptions: interface { baseUrl?, fetch?, headers? }
+EvidenceClientResult: type
+EvidenceResultClient: type
+createEvidenceClient: function(opts?)
+createEvidenceResultClient: function(opts?)"
+`;
+
+exports[`类型面 scholar-meta/http 导出的名字（值与类型） 1`] = `
+"EVIDENCE_ROUTES: const
+EvidenceHandlerOptions: interface { basePath?, cacheControl?, log? }
+EvidenceRoute: type
+createEvidenceHandler: function(service, opts?)"
+`;
+
+exports[`类型面 scholar-meta/openalex 导出的名字（值与类型） 1`] = `
+"OPENALEX_DOI_BATCH: const
+OPENALEX_PROVENANCE: const
+OPENALEX_WORKS_LIMIT: const
+OpenAlexClient: type
+OpenAlexCountResult: interface { credits, groups, query, retrieved_at, total }
+OpenAlexGroup: interface { count, key, label, sub? }
+OpenAlexLevel: type
+OpenAlexNodeBundle: interface { ancestors, node, partial?, siblings }
+OpenAlexNodeLevel: type
+OpenAlexNodeLookup: type
+OpenAlexOptions: interface { apiKey?, baseUrl?, dailyCreditBudget?, fetch?, log?, onCredits? }
+OpenAlexTopicBundle: interface { ancestors, siblings, topic }
+OpenAlexTopicCandidate: interface { display_name, external_id, works_count }
+OpenAlexWorkHit: interface { cited_by_count, doi, hint, id, title, year }
+PROVISIONAL_YEARS: const
+TagTopicResolution: type
+WorkCardResolution: type
+createOpenAlexClient: function(opts?, settings?)
+createOpenAlexSource: function(clientOrOptions?, settings?)
+fetchEvidenceCounts: function(client, level, externalId, scope, opts?)
+isFreeOpenAlexPath: function(path)
+workCardOf: function(raw)"
+`;
+
+exports[`类型面 scholar-meta/service 导出的名字（值与类型） 1`] = `
+"CertaintySource: interface { forScope }
+CurateInput: interface { by, note?, tag, topic_id }
+DEFAULT_TTL: const
+EXTERNAL_LEVELS: const
+EvidenceCache: interface { delete?, get, set }
+EvidenceService: interface { bindingQueue, curate, getCounts, getNodeMap, getTagCounts, getTagGraph, getTagMap, intake, settings, suggestBindings }
+EvidenceServiceOptions: interface { allowNode?, bindings?, cache?, certainty?, community?, external?, externalGate?, log?, machineBinding?, maxReferenceDois?, now?, onsite, onsiteLabel?, onsiteLicense?, sampleSize?, settings?, ttl?, workTags? }
+ExternalEvidenceSource: interface { children?, counts?, id, nodeBundle, nodeLookup?, sampleWorks, suggestTopics, topicsForDois? }
+ExternalLevel: type
+ExternalNodeBundle: interface { ancestors, node, partial?, siblings }
+ExternalTopicCandidate: interface { display_name, topic_id, works_count }
+OnsiteArticleSource: interface { listArticles }
+ServiceError: type
+ServiceResult: type
+TagBindingStore: interface { get, getMany?, listByTopic, put }
+TagGraphQuery: interface { focus?, maxNodes?, minSupport? }
+WorkTagSource: interface { forWorks }
+createEvidenceService: function(opts)
+createMemoryBindingStore: function(initial?)
+createMemoryCache: function(opts?)
+createMemoryCertaintySource: function(entries)
+createMemoryOnsiteSource: function(articles)
+isValidNodeId: function(level, externalId)"
+`;

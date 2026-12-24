@@ -28,6 +28,7 @@ Generated positions; source wins over stale prose. Read only the relevant route.
 | next-round: 下一轮目标：从能分组到第一张真实的候选森林图 | `src/frames.ts:165` (contract)<br>`src/frames.ts:335` (contract)<br>`src/frames.ts:549` (contract)<br>`src/present.ts:1562` (contract)<br>`src/types.ts:1509` (contract)<br>`src/synthesis.ts:97` (contract) | [Next-round.md](Next-round.md)<br>[Study-frames.md](Study-frames.md)<br>[Outcome-synthesis.md](Outcome-synthesis.md) |
 | architecture-feasibility: 架构可行性设计：走得通吗、先在哪里断、以后怎么改 | `src/frames.ts:335` (contract)<br>`scripts/check-spec.mjs:2` (declaration)<br>`spec/README.md:1` (declaration)<br>`src/synthesis.ts:97` (contract) | [Architecture-feasibility.md](Architecture-feasibility.md)<br>[Feasibility-research.md](Feasibility-research.md)<br>[Feasibility-brief.md](Feasibility-brief.md)<br>[Delivery-plan.md](Delivery-plan.md)<br>[Next-round.md](Next-round.md)<br>[Study-frames.md](Study-frames.md) |
 | repo-hygiene: 仓库卫生：文件分类、文档可达、路由与脚本都有人管 | `test/repo-hygiene.test.ts:73` (implementation)<br>`test/repo-hygiene.test.ts:16` (declaration)<br>`test/repo-hygiene.test.ts:55` (consumer) | [Repository-map.md](Repository-map.md) |
+| surface-pin: 整理代码前钉住的公开表面：入口的类型面与词典整串 | `scripts/compare-surface.mjs:29` (implementation)<br>`scripts/compare-surface.mjs:70` (implementation)<br>`test/type-surface.test.ts:17` (consumer)<br>`test/messages-order.test.ts:9` (consumer) | [Repository-readability.md](Repository-readability.md)<br>[Repository-map.md](Repository-map.md) |
 
 ## Compound task maps
 

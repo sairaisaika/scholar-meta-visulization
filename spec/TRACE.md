@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 147 个：已实现 146，计划 1。
+场景 149 个：已实现 148，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -135,6 +135,13 @@
 | SMV-QUORUM-008 | 参数不合法按缺省算，不抛错 | 已实现 | `test/community.test.ts` |
 | SMV-QUORUM-009 | 不开比例规则时，结果与以前的版本逐字相同 | 已实现 | `test/community.test.ts` |
 | SMV-QUORUM-010 | 方法文档与 Wiki 的算例与实际裁决一致 | 已实现 | `test/doc-examples.test.ts` ×2 |
+
+## 整理代码时公开的东西不跟着变（`spec/readability.feature`）
+
+| 编号 | 场景 | 状态 | 测试 |
+|---|---|---|---|
+| SMV-READABILITY-001 | 入口导出的名字多了或少了一个，检查失败 | 已实现 | `test/type-surface.test.ts` |
+| SMV-READABILITY-002 | 词典的键、键序或文字与整理前不同，检查失败 | 已实现 | `test/messages-order.test.ts` |
 
 ## 公开仓的卫生（`spec/repo.feature`）
 
