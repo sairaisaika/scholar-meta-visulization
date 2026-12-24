@@ -29,6 +29,26 @@ const withLine = (file: string, line: string) => {
   appendFileSync(path, `\n${line}\n`)
   try { return run(root) } finally { writeFileSync(path, before) }
 }
+/** 往临时副本里加几个新文件（可以在子目录里），可选再往已有文件末尾各追加一行；跑闸，再全部还原 */
+const withFiles = (added: Record<string, string>, appended: Record<string, string> = {}) => {
+  const before = Object.keys(appended).map(file => [file, readFileSync(join(root, file), 'utf8')] as const)
+  for (const [file, text] of Object.entries(added)) {
+    mkdirSync(join(root, file, '..'), { recursive: true })
+    writeFileSync(join(root, file), `${text}\n`)
+  }
+  for (const [file, line] of Object.entries(appended)) appendFileSync(join(root, file), `\n${line}\n`)
+  try { return run(root) } finally {
+    for (const [file, text] of before) writeFileSync(join(root, file), text)
+    for (const file of Object.keys(added)) rmSync(join(root, file), { force: true })
+    rmSync(join(root, 'src', 'sub'), { recursive: true, force: true })
+  }
+}
+const expectFails = (r: { status: number | null; out: string }, ...messages: string[]) => {
+  expect(r.status).toBe(1)
+  expect(r.out).toContain('❌')
+  for (const m of messages) expect(r.out).toContain(m)
+  expect(r.out).not.toContain('✅ 引擎边界干净')
+}
 
 // @spec SMV-API-007
 describe('边界闸：喂违规样本，闸失败', () => {
@@ -69,5 +89,83 @@ describe('边界闸：喂违规样本，闸失败', () => {
     expect(r.status).toBe(2)
     expect(r.out).toContain('下没有 src/')
     expect(r.out).not.toContain('✅')
+  })
+})
+
+describe('边界闸：认子目录与名字前缀，不靠人补名单', () => {
+  // @spec SMV-HYGIENE-014
+  it('子目录里的文件调 fetch ⇒ 失败并点出这个文件；允许名单不因此放宽', () => {
+    expectFails(withFiles({ 'src/sub/pull.ts': "export const g = () => fetch('https://example.org')" }),
+      '只有 openalex.ts 与 client.ts 可以调 fetch', 'src/sub/pull.ts')
+    // 子目录里叫 openalex.ts / client.ts 的文件不在允许名单里：名单认的是整条路径
+    expectFails(withFiles({ 'src/sub/client.ts': 'export const g = fetch' }), '只有 openalex.ts 与 client.ts 可以调 fetch', 'src/sub/client.ts')
+    expectFails(withFiles({ 'src/sub/deep/openalex.ts': 'export const g = fetch' }), 'src/sub/deep/openalex.ts')
+  })
+
+  // @spec SMV-HYGIENE-014
+  it('对照：子目录里的普通文件、注释里提到 fetch、类型位置的 fetch 都通过', () => {
+    expect(withFiles({
+      'src/sub/plain.ts': "// 这里不许调 fetch\nexport interface Opts { fetch?: typeof fetch }\nexport const one = 1",
+    }).status).toBe(0)
+  })
+
+  // @spec SMV-HYGIENE-015
+  it.each<[string, string, string]>([
+    ['service-', 'src/service-x.ts', 'src/index.ts'],
+    ['openalex-', 'src/openalex-x.ts', 'src/index.ts'],
+    ['http-', 'src/http-x.ts', 'src/index.ts'],
+    ['service-', 'src/service-x.ts', 'src/client.ts'],
+  ])('新加的 %s 开头的文件（%s）被 %s 经子目录文件引到 ⇒ 失败并印出引用链，不用登记', (_prefix, file, entry) => {
+    const name = file.slice('src/'.length, -'.ts'.length)
+    expectFails(
+      withFiles({ [file]: 'export const g = 1', 'src/sub/relay.ts': `export { g } from '../${name}'` }, { [entry]: "export { g } from './sub/relay'" }),
+      '运行时引到了服务端模块', `${entry} → src/sub/relay.ts → ${file}`)
+  })
+
+  // @spec SMV-HYGIENE-015
+  it('入口直接引到新加的服务端文件，或它放在子目录里 ⇒ 同样失败', () => {
+    expectFails(withFiles({ 'src/service-x.ts': 'export const g = 1' }, { 'src/index.ts': "import './service-x'" }), 'src/index.ts → src/service-x.ts')
+    expectFails(withFiles({ 'src/sub/http-x.ts': 'export const g = 1' }, { 'src/index.ts': "export { g } from './sub/http-x'" }), 'src/index.ts → src/sub/http-x.ts')
+  })
+
+  // @spec SMV-HYGIENE-015
+  it('对照：新加的服务端文件只被服务端入口引到、或浏览器入口只引它的类型 ⇒ 通过；名字只是相近的不算服务端', () => {
+    expect(withFiles({ 'src/service-x.ts': 'export const g = 1\nexport interface G { a: 1 }' },
+      { 'src/service.ts': "export { g } from './service-x'", 'src/index.ts': "export type { G } from './service-x'" }).status).toBe(0)
+    expect(withFiles({ 'src/services.ts': 'export const g = 1' }, { 'src/index.ts': "export { g } from './services'" }).status).toBe(0)
+  })
+
+  // @spec SMV-HYGIENE-016
+  it('两个文件互相运行时引用 ⇒ 失败并印出这个环', () => {
+    expectFails(withFiles({
+      'src/cyc-a.ts': "import { b } from './cyc-b'\nexport const a = () => b",
+      'src/cyc-b.ts': "import { a } from './cyc-a'\nexport const b = () => a",
+    }), '运行时循环引用', 'src/cyc-a.ts → src/cyc-b.ts → src/cyc-a.ts')
+  })
+
+  // @spec SMV-HYGIENE-016
+  it('环绕过子目录、或接在已有文件上 ⇒ 同样失败', () => {
+    expectFails(withFiles({
+      'src/cyc-a.ts': "export { c } from './sub/cyc-c'",
+      'src/sub/cyc-c.ts': "import { b } from '../cyc-b'\nexport const c = () => b",
+      'src/cyc-b.ts': "import './cyc-a'\nexport const b = 1",
+    }), '运行时循环引用', 'src/cyc-a.ts → src/sub/cyc-c.ts → src/cyc-b.ts → src/cyc-a.ts')
+    // tags.ts 本来被 present.ts 运行时引着：反过来再引一次就成环
+    expectFails(withLine('src/tags.ts', "import './present'"), '运行时循环引用', 'src/tags.ts')
+  })
+
+  // @spec SMV-HYGIENE-016
+  it('对照：只引类型的互相引用不算环', () => {
+    expect(withFiles({
+      'src/cyc-a.ts': "import type { B } from './cyc-b'\nexport interface A { b?: B }",
+      'src/cyc-b.ts': "import type { A } from './cyc-a'\nexport interface B { a?: A }",
+    }).status).toBe(0)
+  })
+
+  // @spec SMV-HYGIENE-017
+  it('子目录里放 index.ts ⇒ 失败并点出这个文件；顶层的主入口不受影响', () => {
+    expectFails(withFiles({ 'src/sub/index.ts': 'export const one = 1' }), '子目录里不放 index.ts', 'src/sub/index.ts')
+    expectFails(withFiles({ 'src/sub/deep/index.ts': 'export const one = 1' }), 'src/sub/deep/index.ts')
+    expect(withFiles({ 'src/sub/main.ts': 'export const one = 1' }).status).toBe(0)
   })
 })

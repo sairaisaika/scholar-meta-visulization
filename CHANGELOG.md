@@ -93,6 +93,11 @@
   `test/messages-order.test.ts` 把中英两本词典的键、键序与每一句话钉进快照（共 1220 句）。
   这两份快照变了，等于公开接口或文字变了，与另外两份快照一样要在这里写明。
   新脚本 `scripts/compare-surface.mjs` 比两个提交（或一个提交与工作区）的类型面与词典，搬文件时手动跑，不进 `pnpm check`；路由清单加了一条 `surface-pin`。
+- 两道边界闸改成跟着源码长（`SMV-HYGIENE-014` – `SMV-HYGIENE-017`），不改 `src/`、不改原有报错文字：
+  `scripts/check-boundary.sh` 查 `fetch` 时查整个 `src/`（原先只看顶层一层），允许名单仍只有 `src/openalex.ts` 与 `src/client.ts`，子目录里同名的文件不算；
+  `scripts/check-entry-graph.mjs` 的服务端模块改成按文件名认（`service`、`openalex`、`http` 三个入口，加名字以 `service-`、`openalex-`、`http-` 开头的文件，放在哪一层都算），原先是写死的五个文件，认出来的还是那五个；
+  另加两样检查：`src/` 里不许有运行时循环引用（只引类型的不算），子目录里不放 `index.ts`。现在的 `src/` 两样都没有。
+  把 `src/` 原样拷走、并自己跑这两道闸的接入方：新文件起名以这三个前缀开头就会被当成服务端模块，浏览器入口引到它闸会失败。
 
 ## 0.6.15（2026-12-23）
 

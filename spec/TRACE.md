@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 149 个：已实现 148，计划 1。
+场景 153 个：已实现 152，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -77,6 +77,10 @@
 | SMV-HYGIENE-011 | 每个脚本都有人调用，或登记为手动 | 已实现 | `test/repo-hygiene.test.ts` ×2 |
 | SMV-HYGIENE-012 | 仓库说明里的最小例子粘贴就能跑 | 已实现 | `scripts/check-package.mjs`、`test/doc-examples.test.ts` ×2 |
 | SMV-HYGIENE-013 | 接入指南的示例配上宿主自己的占位后通得过严格的类型检查 | 已实现 | `test/doc-examples.test.ts` ×2 |
+| SMV-HYGIENE-014 | 源码子目录里的文件发网络请求，边界检查失败 | 已实现 | `scripts/check-boundary.sh`、`test/boundary-gate.test.ts` ×2 |
+| SMV-HYGIENE-015 | 新加的服务端文件按名字前缀认，不用登记 | 已实现 | `test/boundary-gate.test.ts` ×3 |
+| SMV-HYGIENE-016 | 源码里出现运行时循环引用，入口依赖检查失败 | 已实现 | `test/boundary-gate.test.ts` ×3 |
+| SMV-HYGIENE-017 | 源码子目录里不放目录入口文件 | 已实现 | `test/boundary-gate.test.ts` |
 
 ## 站内文章入库验形（`spec/intake.feature`）
 
