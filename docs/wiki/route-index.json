@@ -144,8 +144,8 @@
           "id": "s2",
           "role": "implementation",
           "reason": "export function createOpenAlexSource",
-          "line": 792,
-          "sha256": "46cbf8327e678a03e2a57d1d4394b71671d2e35f501f4ab1080c536239b928ed"
+          "line": 203,
+          "sha256": "11c6341b7e2c01b51dae93b49e1fea6456f33dbe29e7761a56baeb2314693a0d"
         },
         {
           "path": "src/openalex-counts.ts",
@@ -153,8 +153,8 @@
           "id": "s3",
           "role": "implementation",
           "reason": "export async function fetchEvidenceCounts",
-          "line": 56,
-          "sha256": "5010e5b151f06f0aceb75d8c56f99c20be5eb5364dc2e042ca745a9b43b4f1b4"
+          "line": 224,
+          "sha256": "879e9dd155e97c808931d15669fffb3c71b8727eb5f7d142f143e8fc31dd3c9d"
         },
         {
           "path": "src/service.ts",
@@ -189,7 +189,7 @@
       ],
       "sources": [
         {
-          "path": "src/openalex.ts",
+          "path": "src/openalex-types.ts",
           "needle": "export interface OpenAlexOptions",
           "id": "s1",
           "role": "declaration",
@@ -219,7 +219,7 @@
         {
           "id": "request",
           "path": "src/openalex.ts",
-          "needle": "const getJson: GetJson = async (path, attempt = 0",
+          "needle": "async function getJson(conn: Connection, path: string, attempt = 0",
           "role": "implementation",
           "reason": "请求、预算、429 重试、计费和超时的内部接缝",
           "edit_for": [
@@ -307,13 +307,13 @@
       },
       "locations": [
         {
-          "path": "src/openalex.ts",
+          "path": "src/openalex-types.ts",
           "needle": "export interface OpenAlexOptions",
           "id": "s1",
           "role": "declaration",
           "reason": "export interface OpenAlexOptions",
-          "line": 84,
-          "sha256": "46cbf8327e678a03e2a57d1d4394b71671d2e35f501f4ab1080c536239b928ed"
+          "line": 14,
+          "sha256": "091021bc41d51fc5dec796af13535cef4c3e4b2e71e9bf78b52948bbfbbe7446"
         },
         {
           "path": "src/openalex.ts",
@@ -321,8 +321,8 @@
           "id": "s2",
           "role": "implementation",
           "reason": "export function createOpenAlexClient",
-          "line": 673,
-          "sha256": "46cbf8327e678a03e2a57d1d4394b71671d2e35f501f4ab1080c536239b928ed"
+          "line": 184,
+          "sha256": "11c6341b7e2c01b51dae93b49e1fea6456f33dbe29e7761a56baeb2314693a0d"
         },
         {
           "path": "src/openalex.ts",
@@ -330,8 +330,8 @@
           "id": "s3",
           "role": "implementation",
           "reason": "export function isFreeOpenAlexPath",
-          "line": 103,
-          "sha256": "46cbf8327e678a03e2a57d1d4394b71671d2e35f501f4ab1080c536239b928ed"
+          "line": 80,
+          "sha256": "11c6341b7e2c01b51dae93b49e1fea6456f33dbe29e7761a56baeb2314693a0d"
         },
         {
           "path": "src/service.ts",
@@ -345,15 +345,15 @@
         {
           "id": "request",
           "path": "src/openalex.ts",
-          "needle": "const getJson: GetJson = async (path, attempt = 0",
+          "needle": "async function getJson(conn: Connection, path: string, attempt = 0",
           "role": "implementation",
           "reason": "请求、预算、429 重试、计费和超时的内部接缝",
           "edit_for": [
             "请求、预算、429 重试、计费和超时的内部接缝"
           ],
           "visibility": "internal",
-          "line": 697,
-          "sha256": "46cbf8327e678a03e2a57d1d4394b71671d2e35f501f4ab1080c536239b928ed"
+          "line": 115,
+          "sha256": "11c6341b7e2c01b51dae93b49e1fea6456f33dbe29e7761a56baeb2314693a0d"
         }
       ]
     },
@@ -2647,8 +2647,8 @@
           "needle": "export function createOpenAlexSource",
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
-          "line": 792,
-          "sha256": "46cbf8327e678a03e2a57d1d4394b71671d2e35f501f4ab1080c536239b928ed"
+          "line": 203,
+          "sha256": "11c6341b7e2c01b51dae93b49e1fea6456f33dbe29e7761a56baeb2314693a0d"
         },
         {
           "id": "records",
@@ -3118,7 +3118,7 @@
         },
         {
           "id": "workcard",
-          "path": "src/openalex.ts",
+          "path": "src/openalex-types.ts",
           "needle": "export type WorkCardResolution",
           "role": "contract",
           "reason": "单篇作品名片的三态（found / not_found / error）"
@@ -3298,12 +3298,12 @@
         },
         {
           "id": "workcard",
-          "path": "src/openalex.ts",
+          "path": "src/openalex-types.ts",
           "needle": "export type WorkCardResolution",
           "role": "contract",
           "reason": "单篇作品名片的三态（found / not_found / error）",
-          "line": 475,
-          "sha256": "46cbf8327e678a03e2a57d1d4394b71671d2e35f501f4ab1080c536239b928ed"
+          "line": 75,
+          "sha256": "091021bc41d51fc5dec796af13535cef4c3e4b2e71e9bf78b52948bbfbbe7446"
         },
         {
           "id": "quantile",
@@ -5866,8 +5866,8 @@
           "needle": "const MAX_FUNCTION_LINES",
           "role": "declaration",
           "reason": "三个上限（函数行数、文件代码行数、列宽）与不计入的契约文件都在这一段",
-          "line": 49,
-          "sha256": "c323c5312840b101d1f462ad83a186ed93c44e7c58c806bbaf51495a40040a27"
+          "line": 52,
+          "sha256": "06cf6760267c0d4231675fc22e10a2a62e843ef487ca388f53be7cb62ef7c3cc"
         },
         {
           "id": "rules",
@@ -5875,8 +5875,8 @@
           "needle": "const RULES = [",
           "role": "declaration",
           "reason": "只许定义一处的规则按这里登记的写法认；加一条规则就加一行",
-          "line": 64,
-          "sha256": "c323c5312840b101d1f462ad83a186ed93c44e7c58c806bbaf51495a40040a27"
+          "line": 67,
+          "sha256": "06cf6760267c0d4231675fc22e10a2a62e843ef487ca388f53be7cb62ef7c3cc"
         },
         {
           "id": "measure",
@@ -5884,8 +5884,8 @@
           "needle": "function measure(file)",
           "role": "implementation",
           "reason": "一个文件怎么量：函数从哪行算到哪行、哪些行算代码、怎么去掉注释",
-          "line": 138,
-          "sha256": "c323c5312840b101d1f462ad83a186ed93c44e7c58c806bbaf51495a40040a27"
+          "line": 162,
+          "sha256": "06cf6760267c0d4231675fc22e10a2a62e843ef487ca388f53be7cb62ef7c3cc"
         },
         {
           "id": "ratchet",
@@ -5893,8 +5893,8 @@
           "needle": "function compare(",
           "role": "implementation",
           "reason": "预算与实测逐条比：超了失败，比预算小了也失败",
-          "line": 263,
-          "sha256": "c323c5312840b101d1f462ad83a186ed93c44e7c58c806bbaf51495a40040a27"
+          "line": 288,
+          "sha256": "06cf6760267c0d4231675fc22e10a2a62e843ef487ca388f53be7cb62ef7c3cc"
         },
         {
           "id": "baseline",
@@ -5902,8 +5902,8 @@
           "needle": "const BASE_REF",
           "role": "implementation",
           "reason": "预算与基线提交里的那一份逐项比：变大、多出条目、删了重量都失败；搬家的项按 moved 登记找旧条目",
-          "line": 229,
-          "sha256": "c323c5312840b101d1f462ad83a186ed93c44e7c58c806bbaf51495a40040a27"
+          "line": 254,
+          "sha256": "06cf6760267c0d4231675fc22e10a2a62e843ef487ca388f53be7cb62ef7c3cc"
         },
         {
           "id": "budget",
@@ -5912,7 +5912,7 @@
           "role": "declaration",
           "reason": "今天超标的欠账；拆短之后回来删或改小",
           "line": 3,
-          "sha256": "918de8dcccf6539177741cf9f7cd02ebd428844052abdd5b210516482f98f29e"
+          "sha256": "3aa62cd9d975a91e11e6f2ca6d637e996ee448e07f7c55b3b8bcb7147489e533"
         },
         {
           "id": "gate-test",
@@ -5921,7 +5921,7 @@
           "role": "consumer",
           "reason": "喂样本目录确认闸会失败；改闸的规则时这里跟着改",
           "line": 75,
-          "sha256": "0e9d52be0c8a326c63ae55b20d09ec9f77b5d61790e2a14dae6049c9a47f004d"
+          "sha256": "9efed9e9b1ab67826fa6543b9713470c3629cf8fbea54765d28829b40bb582dd"
         },
         {
           "id": "rule-small-corpus",
@@ -5956,8 +5956,8 @@
           "needle": "function sliceProblem(sf)",
           "role": "implementation",
           "reason": "词典的一片怎么才算合规矩：导出的每个常量都是中文在上、英文紧跟在下的一对；词典目录每个文件的行数上限在它上面那几个常量里",
-          "line": 105,
-          "sha256": "c323c5312840b101d1f462ad83a186ed93c44e7c58c806bbaf51495a40040a27"
+          "line": 108,
+          "sha256": "06cf6760267c0d4231675fc22e10a2a62e843ef487ca388f53be7cb62ef7c3cc"
         },
         {
           "id": "dictionary-assembly",

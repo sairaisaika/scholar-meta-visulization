@@ -148,7 +148,7 @@ flowchart LR
   M -. "持久化与多实例协调由宿主提供" .-> DB["宿主自选数据库 / 共享缓存"]
 ```
 
-**图表来源**：`package.json::exports/publishConfig`、`src/client.ts::EvidenceClientOptions`、`src/http.ts::EvidenceHandlerOptions`、`src/service.ts::EvidenceServiceOptions`、`src/openalex.ts::OpenAlexOptions`。路由 system-views / compatibility / host-ports。虚线是可选接线责任，没有声明本仓启动了数据库或部署了主机。
+**图表来源**：`package.json::exports/publishConfig`、`src/client.ts::EvidenceClientOptions`、`src/http.ts::EvidenceHandlerOptions`、`src/service.ts::EvidenceServiceOptions`、`src/openalex-types.ts::OpenAlexOptions`。路由 system-views / compatibility / host-ports。虚线是可选接线责任，没有声明本仓启动了数据库或部署了主机。
 
 五个入口是模块，不是五个进程。源码 package engines 声明 Node >=20，不等于任意宿主运行时均经部署验证。内存实现不持久、不保证多实例预算或事务。本仓没有 SMT 独立服务；具体 TLS、鉴权、端口和存储 schema 留在宿主工程。
 

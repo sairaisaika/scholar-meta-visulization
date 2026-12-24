@@ -142,7 +142,7 @@
    ],
    "sources": [
     {
-     "path": "src/openalex.ts",
+     "path": "src/openalex-types.ts",
      "needle": "export interface OpenAlexOptions",
      "id": "s1",
      "role": "declaration",
@@ -172,7 +172,7 @@
     {
      "id": "request",
      "path": "src/openalex.ts",
-     "needle": "const getJson: GetJson = async (path, attempt = 0",
+     "needle": "async function getJson(conn: Connection, path: string, attempt = 0",
      "role": "implementation",
      "reason": "请求、预算、429 重试、计费和超时的内部接缝",
      "edit_for": [
@@ -2101,7 +2101,7 @@
     },
     {
      "id": "workcard",
-     "path": "src/openalex.ts",
+     "path": "src/openalex-types.ts",
      "needle": "export type WorkCardResolution",
      "role": "contract",
      "reason": "单篇作品名片的三态（found / not_found / error）"

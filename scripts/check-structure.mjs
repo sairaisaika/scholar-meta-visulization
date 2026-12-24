@@ -9,6 +9,9 @@
 //      zh 与 en 的值要么直接写成对象，要么是本文件里写成对象的常量，除了 `import type` 不许引别的文件
 //      （不然两种语言可以各放在一个单语言的文件里，这一片只剩两个名字）。
 //      这一条没有预算：改一句文案时，两种语言要在同一个文件里上下挨着、一屏之内看得全。
+//   7. 文件之间的引用不成环，只引类型的也算（`import type`、`export type … from`、类型位置上的 `import('…')`）。
+//      运行时的环由入口依赖闸（scripts/check-entry-graph.mjs）管；这里多管的是「甲引乙的函数、乙回头引甲的类型」：
+//      编译得过，但读甲要先读乙、读乙又要先读甲。这一条也没有预算：共用的类型放到一个只被引、不回头引的文件里。
 // 契约文件 src/types.ts 不计入第 2、3 条（它本来就该是一整份，接入方逐字节比对）。
 //
 // 今天超标的记在预算文件 scripts/structure/budget.json 里，数字就是当时的实测。闸要求预算与实测**完全一致**：
@@ -134,7 +137,28 @@ function sliceProblem(sf) {
   return pairs === 0 ? '没有导出任何成对的中英常量' : null
 }
 
-/** 量一个文件：超长的函数、代码行数、超宽行数、去掉注释的源码、顶层不是「逐名转出」的语句数 */
+/** 一个文件引用的别的源文件（相对仓根；运行时的与只引类型的都算）。引包名的、解析不到的不算 */
+function importsOf(file, sf) {
+  const out = new Set()
+  const add = node => {
+    if (!node || !ts.isStringLiteralLike(node) || !node.text.startsWith('.')) return
+    const base = join(dirname(file), node.text).split('\\').join('/')
+    const target = [`${base}.ts`, base.replace(/\.[cm]?js$/, '.ts'), base, `${base}/index.ts`].find(t => t.endsWith('.ts') && existsSync(join(root, t)))
+    if (target && target !== file) out.add(target)
+  }
+  const visit = node => {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) add(node.moduleSpecifier)
+    else if (ts.isImportEqualsDeclaration(node)) { if (ts.isExternalModuleReference(node.moduleReference)) add(node.moduleReference.expression) }
+    else if (ts.isImportTypeNode(node)) { if (ts.isLiteralTypeNode(node.argument)) add(node.argument.literal) }
+    else if (ts.isCallExpression(node) && node.arguments.length >= 1
+      && (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require'))) add(node.arguments[0])
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return out
+}
+
+/** 量一个文件：超长的函数、代码行数、超宽行数、去掉注释的源码、顶层不是「逐名转出」的语句数、引用了哪些文件 */
 function measure(file) {
   const text = readFileSync(join(root, file), 'utf8')
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
@@ -175,6 +199,7 @@ function measure(file) {
     wide: text.split(/\r?\n/).filter(l => [...l].length > MAX_LINE_WIDTH).length,
     code: kept.join(''),
     facadeViolations,
+    imports: importsOf(file, sf),
     sliceProblem: DICTIONARY_SLICE_DIRS.some(d => file.startsWith(d)) ? sliceProblem(sf) : null,
   }
 }
@@ -300,6 +325,30 @@ for (const [file, m] of measured) {
   if (!file.startsWith(DICTIONARY_DIR)) continue
   if (m.fileLines > MAX_DICTIONARY_FILE_LINES) over.push(`${file} 有 ${m.fileLines} 行代码，词典目录里每个文件上限 ${MAX_DICTIONARY_FILE_LINES} 行；按主题再分一片（这一条没有预算）`)
   if (m.sliceProblem) over.push(`词典分片 ${file}：${m.sliceProblem}`)
+}
+
+// ── 引用不成环（只引类型的也算）：没有预算。深度优先，走到还在栈里的文件就是一个环，每个环只报一次 ──
+{
+  const state = new Map() // 1 = 在栈里，2 = 查完了
+  const stack = []
+  const reported = new Set()
+  const visit = file => {
+    state.set(file, 1)
+    stack.push(file)
+    for (const d of measured.get(file)?.imports ?? []) {
+      if (state.get(d) === 1) {
+        const cycle = stack.slice(stack.indexOf(d))
+        const key = [...cycle].sort().join('|')
+        if (!reported.has(key)) {
+          reported.add(key)
+          over.push(`src/ 里有循环引用（只引类型的也算）：${[...cycle, d].join(' → ')}；把共用的类型放到一个不回头引的文件里（这一条没有预算）`)
+        }
+      } else if (!state.has(d)) visit(d)
+    }
+    stack.pop()
+    state.set(file, 2)
+  }
+  for (const f of files) if (!state.has(f)) visit(f)
 }
 
 // ── 预算与基线比：不许比上一版宽 ─────────────────────────────────────

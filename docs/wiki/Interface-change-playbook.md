@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 公共 HTTP/SDK 错误 | public-api / [公共读口](Interface-map.md#public-api) | service.ServiceResult/ServiceError；http.done；client.get；service.guard | 数据、返回错误、抛错与形状失败；旧 data/null 兼容；四个 GET/HEAD 读口不增写权限 |
 | 新外部文献源 | external-source / [外部源](Interface-map.md#external-source) | ports.ExternalEvidenceSource → openalex.createOpenAlexSource → service | 必需/可选方法、null/空/partial、sample 与 counts 的范围 |
-| 重试、取消、预算 | external-transport / [请求层](Interface-map.md#external-transport) | openalex.createOpenAlexClient 内 getJson | 当前 429 重试/实例 UTC 日预算；共享预算与调用方取消仍是提案 |
+| 重试、取消、预算 | external-transport / [请求层](Interface-map.md#external-transport) | openalex.ts 的 getJson（createOpenAlexClient 给它一份连接状态） | 当前 429 重试/实例 UTC 日预算；共享预算与调用方取消仍是提案 |
 | 存储和缓存 | host-ports / [宿主依赖](Interface-map.md#host-ports) | ports 声明 → service.cached/onsiteRecords | cache miss/异常降级、账本失败、持久化/并发/失效责任 |
 | 标签键与主题绑定 | tag-normalization / [归一](Interface-map.md#tag-normalization) | tags.normalizeTag/resolveTagBinding | 历史索引、绑定、断言、缓存迁移；不是语义同义词合并 |
 | 模型与交换包 | tagger-contribution / [模型贡献](Interface-map.md#tagger-contribution) | tagging.runTagger + validateTagContribution 共用 sanitizeSuggestions | 缺置信度、词表 null/[]、去重/门槛/上限；模型版本与贡献包兼容 |

@@ -49,7 +49,7 @@ sequenceDiagram
   A->>E: 重新导出（同一工作流的后续作业）
 ```
 
-**图表来源**：`src/workref.ts::parseWorkRef / workKeyOf`、`src/openalex.ts::WorkCardResolution`（三态名片）、`src/synthesis.ts::intakeOutcomeRows / buildSynthesisTable`（表单实时验形与预览）；Action 与导出是 SMT 侧实现，本仓只提供它们调用的纯函数。
+**图表来源**：`src/workref.ts::parseWorkRef / workKeyOf`、`src/openalex-types.ts::WorkCardResolution`（三态名片）、`src/synthesis.ts::intakeOutcomeRows / buildSynthesisTable`（表单实时验形与预览）；Action 与导出是 SMT 侧实现，本仓只提供它们调用的纯函数。
 
 - **三种人、三种最低动作**：路人对已有标签 / 分面值点 ✓ / ✗ / ？（< 60 秒）；认真标注者答三个问题（讲什么 / 什么研究 / 主结局偏向哪边）+ 可选数字卡；编辑 / 维护者（仓库 write / maintain / admin）同一页面，提交即生效。
 - **本地 PDF 不离开浏览器**：只在浏览器里提取 DOI（找不到取最长一行当标题去自动补全）。
@@ -176,7 +176,7 @@ flowchart LR
 | M6 | `src/ladder.ts` | `describeLadderGap(records, draft?)` |
 | M7 | `src/onsite.ts` | `OnsiteIntakeOptions.source?: 'onsite' \| 'community'` |
 | M8 | `src/service.ts` | `EvidenceServiceOptions.community?`；设置 `community.apply` 为 `tags_and_records` 时把社区记录并入标签级 / 主题级图谱（同一验形、账本、阶梯；与外部示例按键去重，社区记录优先；图注 `community_annotated`）；计数层不收 |
-| M9 | `src/openalex.ts` | 已有 `fetchWorkCard`（三态）与 `autocompleteWorks`；`workCardOf` 顶层导出；`isFreeOpenAlexPath` 暂不改（单实体计费先实测） |
+| M9 | `src/openalex.ts`、`src/openalex-works.ts` | 已有 `fetchWorkCard`（三态）与 `autocompleteWorks`；`workCardOf` 顶层导出；`isFreeOpenAlexPath` 暂不改（单实体计费先实测） |
 | M10 | `src/index.ts` | 导出 `workref` 与 `community` |
 | M11 | `src/present.ts` + `src/messages.ts`（现为转出口，文案在 `src/messages/`） | `presentWorkCard`、`presentCommunityWork`、`presentFrames` / `presentFrameChange`、`presentLadderGap`；`presentWorkTags` 识别 `quorum`；词典新增各键中英各一句 |
 | M12 | `src/features.ts` + `docs/architecture.md` | `work_card`、`frame_preview`、`ladder_gap`、`community_export`、`community_records` |

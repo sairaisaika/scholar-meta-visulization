@@ -15,12 +15,6 @@
     "src/onsite.ts": {
       "intakeArticle": 164
     },
-    "src/openalex-counts.ts": {
-      "fetchEvidenceCounts": 158
-    },
-    "src/openalex.ts": {
-      "createOpenAlexClient": 110
-    },
     "src/service.ts": {
       "createEvidenceService": 559
     }
@@ -29,7 +23,6 @@
     "src/community.ts": 1123,
     "src/frames.ts": 431,
     "src/onsite.ts": 597,
-    "src/openalex.ts": 575,
     "src/present.ts": 1276,
     "src/service.ts": 593
   },
@@ -53,7 +46,6 @@
     "src/messages/text/frames.ts": 1,
     "src/messages/text/ladder.ts": 3,
     "src/onsite.ts": 2,
-    "src/openalex.ts": 7,
     "src/present.ts": 24,
     "src/service.ts": 3,
     "src/settings.ts": 10,

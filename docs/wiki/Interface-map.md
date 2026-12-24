@@ -6,7 +6,7 @@
 ## 外部文献源端口
 
 - 声明：`src/ports.ts::ExternalEvidenceSource`、`ExternalNodeBundle`，数据形状在 `src/types.ts`。
-- 实现：`src/openalex.ts::createOpenAlexSource`；分组计数由 `src/openalex-counts.ts::fetchEvidenceCounts` 负责。
+- 实现：`src/openalex.ts::createOpenAlexSource`（端口的每个方法对到客户端的哪个方法在 `src/openalex-source.ts::openAlexSourceOver`）；分组计数由 `src/openalex-counts.ts::fetchEvidenceCounts` 负责。
 - 下游：`src/service.ts::createEvidenceService` 组合到 getTagMap/getNodeMap/getCounts；前端消费 EvidenceMapData / EvidenceCountsData，不直接消费外部 API JSON。
 - 必需能力：id、suggestTopics、nodeBundle、sampleWorks；可选能力：children、counts、topicsForDois、nodeLookup（分得出「没有这个节点」与「没问成」）。新增源不能假定所有可选方法都存在。
 - 规则：null 是取数失败，成功空数组是没有结果；sampleWorks 是示例，counts 才是声明范围的全量计数；partial 分类包不能写长缓存。
@@ -20,7 +20,7 @@
 <a id="external-transport"></a>
 ## 外部请求、预算与限流
 
-- 声明/实现：`src/openalex.ts::OpenAlexOptions`、`createOpenAlexClient`、`isFreeOpenAlexPath`；这是外部请求层，不是 HTTP 读者路由。
+- 声明/实现：`src/openalex-types.ts::OpenAlexOptions`、`src/openalex.ts::createOpenAlexClient`、`isFreeOpenAlexPath`；这是外部请求层，不是 HTTP 读者路由。请求、限流重试与日预算只在 `src/openalex.ts` 的 `getJson`；各组查询在 `src/openalex-{taxonomy,candidates,works,group-by}.ts`，把传输当参数收，客户端的方法表在 `src/openalex-client.ts::bindOpenAlexClient`。
 - 下游：createOpenAlexSource 及其计数请求；有效设置由 settingsReader 接入，记录 credit 的回调是 onCredits。
 - 规则：密钥由宿主注入，仅服务端；失败不伪装成空集；budget 是实例内 UTC 日统计，直接不传则不限额；并发和多实例不是全局硬限额。
 - 改动影响：新增取消、重试、共享预算等能力时，需要先设计宿主端口，保持 `src/` 无运行时依赖、无 process/node 引用；浏览器不能运行时依赖此层。
@@ -28,7 +28,7 @@
 - 边界：此页不声称存在共享预算端口或新取消接口，也不保证第三方今天的费用。
 
 
-**章节来源**（`external-transport`）：`src/openalex.ts :: export interface OpenAlexOptions`、`src/openalex.ts :: export function createOpenAlexClient`、`src/openalex.ts :: export function isFreeOpenAlexPath`。当前行号见[生成索引](route-index.md)，失败分类和未知项见 `routes.json` 对应契约。
+**章节来源**（`external-transport`）：`src/openalex-types.ts :: export interface OpenAlexOptions`、`src/openalex.ts :: export function createOpenAlexClient`、`src/openalex.ts :: export function isFreeOpenAlexPath`。当前行号见[生成索引](route-index.md)，失败分类和未知项见 `routes.json` 对应契约。
 
 <a id="host-ports"></a>
 ## 宿主依赖与注入
@@ -178,7 +178,7 @@ flowchart LR
 
 ### OpenAlex 429 与响应计费（2026-10-17）
 
-生产端为 OpenAlex HTTP status/headers，消费端为 `createOpenAlexClient` 的内部 `getJson`，再经外部源供服务层使用。改动入口沿 external-transport 查询，验收用 `test/openalex.test.ts` 的“429 退避”测试组。
+生产端为 OpenAlex HTTP status/headers，消费端为 `src/openalex.ts` 里的 `getJson`（每个客户端一份连接状态），再经外部源供服务层使用。改动入口沿 external-transport 查询，验收用 `test/openalex.test.ts` 的“429 退避”测试组。
 
 每个响应在验正文前记录正有限的 `x-ratelimit-credits-used`，包括错误/坏正文；每次尝试前重查实例预算。429 若 `x-ratelimit-remaining` 明确为零立即返回 null；不能据此区分所有额度方案，也不推断未知错误正文。其余 429 解析 Retry-After 秒数/HTTP 日期，缺失或无效值用既有退避；等待超过 4 秒返回 null 交宿主调度，允许等待仍最多重试两次。失败保持 null，不冒充成功空结果或缓存。
 

@@ -354,6 +354,60 @@ describe('结构闸：喂违规样本，闸失败', () => {
     })
   })
 
+  describe('引用不成环（只引类型的也算）', () => {
+    // @spec SMV-READABILITY-012
+    it('甲运行时引乙、乙只引甲的类型：失败并印出这个环', () => {
+      expectFails(check({
+        'src/a.ts': "import { b } from './b'\nexport interface A { n: number }\nexport const a = b\n",
+        'src/b.ts': "import type { A } from './a'\nexport const b: A = { n: 1 }\n",
+      }), 'src/ 里有循环引用（只引类型的也算）：src/a.ts → src/b.ts → src/a.ts')
+    })
+
+    // @spec SMV-READABILITY-012
+    it.each<[string, Record<string, string>, string]>([
+      ['两边都只引类型', {
+        'src/a.ts': "import type { B } from './b'\nexport interface A { b?: B }\n",
+        'src/b.ts': "import { type A } from './a'\nexport interface B { a?: A }\n",
+      }, 'src/a.ts → src/b.ts → src/a.ts'],
+      ['环绕过子目录，其中一条边是只转出类型', {
+        'src/a.ts': "import { c } from './sub/c'\nexport interface A { n: number }\nexport const a = c\n",
+        'src/sub/c.ts': "import { b } from '../b'\nexport const c = b\n",
+        'src/b.ts': "export type { A } from './a'\nexport const b = 1\n",
+      }, 'src/a.ts → src/sub/c.ts → src/b.ts → src/a.ts'],
+      ['类型写成 import(…) 的形式', {
+        'src/a.ts': "import { b } from './b'\nexport interface A { n: number }\nexport const a = b\n",
+        'src/b.ts': "export const b: import('./a').A = { n: 1 }\n",
+      }, 'src/a.ts → src/b.ts → src/a.ts'],
+    ])('%s：同样失败', (_name, files, cycle) => {
+      expectFails(check(files), '循环引用（只引类型的也算）', cycle)
+    })
+
+    // @spec SMV-READABILITY-012
+    it('对照：共用的类型放进第三个文件，两边都引它：通过；注释与字符串里的路径不算', () => {
+      expectPasses(check({
+        'src/types-shared.ts': 'export interface A { n: number }\n',
+        'src/a.ts': "import { b } from './b'\nimport type { A } from './types-shared'\n// import type { X } from './b'\nexport const a: A = b\n",
+        'src/b.ts': "import type { A } from './types-shared'\nexport const note = \"import './a'\"\nexport const b: A = { n: 1 }\n",
+      }))
+    })
+
+    // @spec SMV-READABILITY-012
+    it('没有欠账清单可记：预算里写什么都不放行', () => {
+      const files = {
+        'src/a.ts': "import { b } from './b'\nexport interface A { n: number }\nexport const a = b\n",
+        'src/b.ts': "import type { A } from './a'\nexport const b: A = { n: 1 }\n",
+      }
+      expectFails(check(files, { rules: { 'import-cycles': 1 } }), '循环引用（只引类型的也算）')
+    })
+
+    // @spec SMV-READABILITY-012
+    it('引到 src/ 外面或包名的不管；解析不到的相对路径不当成一条边', () => {
+      expectPasses(check({
+        'src/a.ts': "import ts from 'typescript'\nimport type { X } from './missing'\nexport const a = 1\nexport type Y = X | typeof ts\n",
+      }))
+    })
+  })
+
   describe('门面文件', () => {
     const leaf = { 'src/a.ts': 'export const a0 = 0\nexport type T = number\n' }
     // @spec SMV-READABILITY-008

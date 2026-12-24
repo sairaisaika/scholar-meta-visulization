@@ -404,6 +404,25 @@ export const openalex = createOpenAlexClient({ apiKey: () => process.env.OPENALE
 - **标签账本只追加、不删**：断言里的 `actor.id` 用不可逆的假名（比如宿主自己保管盐的哈希），显示名另表另查；
   账本里不放邮箱、真名。这样账号注销时删掉对照表即可，审计链不用改写。
 
+### 外部源的实测成本
+
+随包的 OpenAlex 适配器每种请求花多少额度（2026-09-22 首测，2026-09-28 按当日实测更正；逐次核对响应头 `x-ratelimit-credits-used`）。
+这份记录原先写在 `src/openalex.ts` 的头注里；改适配器里与计费有关的判断（哪些请求算免费、预算花完后放行什么）之前先看这里，
+对方改了计费就重新量一遍并更新日期。
+
+| 请求 | 花费 | 说明 |
+|---|---|---|
+| `/autocomplete/topics?q=…` | 0 credit | 标签 → 主题的解析走这条，不走 10 credit 的 search |
+| `/topics/{id}` | 0 credit | 祖先链内联（subfield / field / domain 各一个对象） |
+| `/subfields/{id}`、`/fields/{id}`、`/domains/{id}` | 各 1 credit | 上级三级的实体查询不免费；「实体查询 0 credit」只对主题成立 |
+| 任何列表端点 | 1 credit（$0.0001） | `/topics?filter=…` 同级兄弟、`/works?filter=…` 作品列表、`group_by` 计数都算 |
+
+- 匿名额度实测 `x-ratelimit-limit: 1000`、`limit-usd: 0.1`。
+- 一个标签的主题图冷启动 2 credit（兄弟列表 + 作品列表）；往上缩一格 2 credit（上级实体 + 它的兄弟列表）。
+- 实体自带的 `siblings[]` 不读：subfield / field 级它给的是「该级全部节点」而不是同父兄弟，也不带 `works_count`；
+  兄弟一律走同级列表端点按父过滤。适配器只管「一次请求花多少」，缓存多久是调用方（服务层）的事。
+- 对方已经取消 mailto 的「礼貌池」：同一个地址带与不带 mailto，限流头逐字相同（本机对照过）。
+
 ## 8. 升级
 
 ### 从 0.5 到 0.6

@@ -8,7 +8,7 @@ on:
     branches: [main]
     paths:
       - src/openalex.ts
-      - src/openalex-counts.ts
+      - 'src/openalex-*.ts'
       - scripts/probe-openalex.mjs
       - src/dimensions.ts
       - test/openalex.live.test.ts

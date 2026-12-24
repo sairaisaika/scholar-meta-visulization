@@ -202,6 +202,35 @@ describe('④ 每日预算', () => {
     expect(onCredits.mock.calls).toEqual([[1], [1]])
     expect(log).toHaveBeenCalledWith('[evidence.openalex] daily credit budget exhausted', { budget: 2 })
   })
+  it('额度的计数每个客户端一份：同一份选项造出两个客户端，各记各的、各拦各的', async () => {
+    const f = jest.fn(async () => res(200, { meta: { count: 1 }, group_by: [] }, 1))
+    const opts = { fetch: f as unknown as typeof fetch, dailyCreditBudget: 1, log: () => {} }
+    const a = createOpenAlexClient(opts)
+    const b = createOpenAlexClient(opts)
+    expect(await a.groupByWorks('primary_topic.id:T1', 'type')).not.toBeNull()
+    expect([a.creditsSpentToday(), b.creditsSpentToday()]).toEqual([1, 0])
+    expect(await a.groupByWorks('primary_topic.id:T1', 'type')).toBeNull() // a 花完了
+    expect(await b.groupByWorks('primary_topic.id:T1', 'type')).not.toBeNull() // b 还没花
+    expect([a.creditsSpentToday(), b.creditsSpentToday()]).toEqual([1, 1])
+    expect(f).toHaveBeenCalledTimes(2)
+  })
+  it('过了 UTC 午夜计数清零：昨天花完的额度今天重新可用', async () => {
+    jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'nextTick', 'queueMicrotask'], now: Date.UTC(2026, 0, 1, 23, 59) })
+    try {
+      const f = jest.fn(async () => res(200, { meta: { count: 1 }, group_by: [] }, 1))
+      const c = createOpenAlexClient({ fetch: f as unknown as typeof fetch, dailyCreditBudget: 1, log: () => {} })
+      expect(await c.groupByWorks('primary_topic.id:T1', 'type')).not.toBeNull()
+      expect(await c.groupByWorks('primary_topic.id:T1', 'type')).toBeNull()
+      expect(c.creditsSpentToday()).toBe(1)
+      jest.setSystemTime(Date.UTC(2026, 0, 2, 0, 1))
+      expect(c.creditsSpentToday()).toBe(0)
+      expect(await c.groupByWorks('primary_topic.id:T1', 'type')).not.toBeNull()
+      expect(c.creditsSpentToday()).toBe(1)
+      expect(f).toHaveBeenCalledTimes(2)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
   it('免费路径判定', () => {
     expect(isFreeOpenAlexPath('/autocomplete/topics?q=a')).toBe(true)
     expect(isFreeOpenAlexPath('/topics/T1')).toBe(true)

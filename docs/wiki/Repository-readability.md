@@ -40,7 +40,7 @@
 - 引擎：超过 160 列的行数按文件只减不增；新建文件里为 0。列按字符数算（一个汉字算一列），不含 types.ts：起点 src 共 159 行。按字节数算会多出几倍（一个汉字占 3 个字节，同一批文件是 472 行），结构闸不用那种口径。
 - 引擎：门面文件（present、messages、community、onsite）里只有 export … from，没有声明、没有 export *；src 子目录里没有 index.ts。
 - 引擎：调 fetch 的文件恰好是 src/openalex.ts 与 src/client.ts（边界闸递归查）；名字以 service-、openalex-、http- 开头的文件从主入口与客户端入口运行时不可达。
-- 引擎：运行时循环引用 0 条，类型上的循环引用 0 条（起点 1 条）。
+- 引擎：运行时循环引用 0 条，类型上的循环引用 0 条（起点 1 条；P0-12 起由结构闸查，没有预算）。
 - 引擎：同一规则只定义一处——比例门槛 30、small_corpus 的判断、later 与 actorKey、读口路径字面量、效应量的小数位与适用结局，各 1 处。
 - 引擎：@spec 每个编号的处数不少于 P0-1 记下的基线（按追溯闸 `node scripts/check-spec.mjs` 的口径，写这一页时共 208 处测试标记；基线以 P0-1 当时跑出来的为准）；jest 用例全名集合只增不减。
 - 引擎：两个基准脚本（社区分片、框架池）相对起点不慢超过一成。
@@ -67,7 +67,7 @@
 | 引擎 | `src/routes.ts` | 中性路由表（不引服务端模块），http 与 client 各以原来的公开名字转出。 |
 | 引擎 | `src/community.ts 与 src/community-{decide,export,ports,refresh,shards}.ts、src/community-records.ts` | community.ts 只逐名转出；五个文件分别是裁决规则、导出读取与按字段的读取表、宿主端口、整包拉取与合并、分片存储。 |
 | 引擎 | `src/onsite.ts 与 src/onsite-{article,intake,counts}.ts` | onsite.ts 只逐名转出；输入形状、验形与审阅门（有序检查表）、计数与共现图与记录边。 |
-| 引擎 | `src/openalex-{types,taxonomy,candidates,works,source,counts,meta}.ts` | 外部源的共用类型与各组业务查询，都把客户端当参数收，自己不调 fetch。 |
+| 引擎 | `src/openalex-{types,meta,taxonomy,candidates,works,group-by,counts,client,source}.ts` | 外部源的共用类型与小工具、各组业务查询（把传输当参数收）、客户端的方法表、客户端到外部源端口的对接；都不调 fetch。 |
 | 引擎 | `src/ledger.ts、ledger-store.ts、frames.ts、frames-vocabulary.ts` | 账本规则与存储分开；研究框架的对齐与词表校验分开。 |
 | 引擎 | `src/latest-per-actor.ts、src/effect-traits.ts、src/small-corpus.ts` | 内部小文件，不进 index.ts：「每人只算最新一条」唯一一份；效应量的小数位规则与适用结局，以度量联合为键；「记录太少」这条限定的门槛与判断。 |
 | 引擎 | `src/{ladder,charts,stats,tags,tagging,quality,synthesis,settings,ports,appraisal,filters,guards,features,manifest,dimensions,effects,workref,doi,orthography,url}.ts` | 原地不动或只做小改。ladder.ts 必须留实现（有测试读它的源码文本）。 |
@@ -101,7 +101,7 @@
 | P0-9 | 引擎 | 路由表合一，http 改成分发表 | P0-1、P0-2、P0-4、P0-8 | 中 | 没开始 |
 | P0-10 | 引擎 | 社区模块：五件事分五个文件，再拆裁决与分片刷新 | P0-3、P0-4、P0-5 | 高 | 没开始 |
 | P0-11 | 引擎 | 站内入库：四件事分开，intakeArticle 改成有序检查表 | P0-3、P0-4、P0-5 | 中 | 没开始 |
-| P0-12 | 引擎 | 外部源：传输留在入口，业务查询平铺拆开 | P0-2、P0-4 | 中 | 没开始 |
+| P0-12 | 引擎 | 外部源：传输留在入口，业务查询平铺拆开 | P0-2、P0-4 | 中 | 测试过了 |
 | P0-13 | 引擎 | 账本与研究框架：规则与存储分开、规则与优化分开 | P0-3、P0-4、P0-5 | 中 | 没开始 |
 | P0-14 | 引擎 | 引擎收尾：预算清空成硬闸，文档对齐 | P0-6、P0-7、P0-8、P0-9、P0-10、P0-11、P0-12、P0-13 | 低 | 没开始 |
 | P0-15 | 平台 | 记基线，补字节级特征测试与页面结构快照 | 无 | 中 | 测试过了 |
@@ -343,6 +343,10 @@
 **怎么算做完**：openalex 三组测试与外部源契约套件全过；边界闸通过（fetch 仍只在两个入口文件）；三份快照零差异；类型环为 0。
 
 **风险**：中。预算计数少算就是多花额度；真实接口的行为只有联网的 live 工作流能验，本机不跑。
+
+**实测（做完这一项时量的）**：场景是 `SMV-READABILITY-012`（计划写的是不加新场景；结构闸多了一条新检查，就给它配了一条）。结构闸的新检查「文件之间的引用不成环，只引类型的也算」先写了 7 例测试（闸还不认这条规则时 5 例红，通过的 2 例是对照），加上之后本仓红在 `src/openalex-counts.ts → src/openalex.ts → src/openalex-counts.ts` 这一条，拆完转绿；这一条没有预算。闸的测试从 72 例到 79 例。四份快照（接口、行为、类型面、词典次序）零差异，`src/types.ts` 没动；`scholar-meta/openalex` 导出的 22 个名字与每个签名不变。`src/openalex.ts` 从 812 行（代码 575 行）变成 206 行（代码 119 行），只剩传输与逐名转出；内容分到七个新文件：`openalex-types.ts`（代码 43 行）、`openalex-taxonomy.ts`（110）、`openalex-candidates.ts`（51）、`openalex-works.ts`（177）、`openalex-group-by.ts`（64）、`openalex-client.ts`（30）、`openalex-source.ts`（24），原有的 `openalex-meta.ts` 从 4 行到 23 行、`openalex-counts.ts` 从 183 行到 203 行。函数：`createOpenAlexClient` 110 → 12 行，`fetchEvidenceCounts` 158 → 37 行（拆出的五段里最长的是算一维格子的 `seriesOf`，43 行）；外部源这一组里现在最长的是原样搬来的 `fetchWorksForNode`（70 行，折了两处长行，原先 67 行）与提到顶层的 `getJson`（64 行）。预算：超长函数 9 → 7，超长文件 6 → 5，超宽行 139 → 132（`openalex.ts` 的 7 行全折掉了，十个文件里一行都没有）。用例全名 1076 → 1085，只增不减；测试标记按追溯闸的口径 259 → 264 处，每个编号的处数不减。先补的两例特征测试（同一份选项造出的两个客户端各记各的额度；过了 UTC 午夜计数清零）对着没改的 `src/` 就绿。搬过去的代码与原文件逐行比过：除下面列的几处，每一行都能在新文件里找到。
+
+与计划不同的七处。一是文件比计划多两个：分组计数与作品数两种查询放在 `openalex-group-by.ts`（放进 `openalex-counts.ts` 会让「客户端的方法表 → 计数 → 客户端的类型」又绕成环）；客户端的方法表放在 `openalex-client.ts`。二是 `OpenAlexClient` 的类型不在 `openalex-types.ts`：它必须仍是「从拼装函数推出来的匿名对象类型」，改写成有名字的接口，类型面快照里三个函数的参数会从展开的成员表变成一个名字（快照认不出这种等价改写），所以它跟着拼装函数 `bindOpenAlexClient` 放在 `openalex-client.ts`。三是 `createOpenAlexSource` 留在入口：它在收到选项时要造客户端，搬进 `openalex-source.ts` 就得回头引入口，成运行时的环；搬过去的是不造客户端的那一半（`openAlexSourceOver`）。四是共用的小工具（短编号、带名字的实体、日志里的请求类别）放进了原有的 `openalex-meta.ts`，没有另起文件。五是内部类型 `Ctx` 改名叫 `OpenAlexTransport`（没导出过；各组查询的签名因此多了几个字，其中折了七处长行，另把名片要的列那一条长字符串写成两段相加，值逐字相同）。六是 `fetchEvidenceCounts` 拆成五段而不是三段：交集那一轮请求要等格子算出来才知道查谁，所以「执行」分成了两轮；请求的内容与先后没变。七是头注里搬去 `docs/integration.md` 的只有按日期记的那一段实测成本；分组计数那一节的实测要点（为什么必须带 `per_page=200`）是在解释旁边的代码，留在 `openalex-group-by.ts`。另外，「外部节点编号的格式」这条规则仍是 3 处（服务层一处带长度上限，维度注册表与主题树各一处不带）：P0-5 的实测把它留给了这一项，但本项的计划里没有它，三处的写法也不逐字相同，没有合并，留在预算里。联网的 live 工作流本机没跑。
 
 ### P0-13 账本与研究框架：规则与存储分开、规则与优化分开（引擎）
 
@@ -617,6 +621,9 @@
 | 引擎 | 合成表（`src/synthesis.ts` 的 `buildSynthesisTable`，经 `src/ladder.ts` 的 `assessPooling`） | 记录的效应量度量不在注册表里时（接入方自己拼的记录，没走入库验形），这一行先被判了 `unsupported_kind_metric`，随后判断能不能汇总时抛 `TypeError`，出不了表 | 同一个文件里方向判断对不认识的度量回空、不抛；这里一条坏记录让整张表出不来 |
 | 引擎 | `small_corpus` 这条限定（`src/onsite.ts` 的 `countOnsite`、`crossOnsite`、`buildTagGraph` 与 `src/present.ts` 的 `presentEvidenceMap`） | 0 条记录时，站内三处印这条限定，研究图谱视图不印（视图只在有记录时才判） | 同一条限定两处口径不同：一条记录都没有算不算「记录太少」，两处答案相反 |
 | 引擎 | 比对脚本（`scripts/compare-surface.mjs`，手动跑的那一个） | 拿工作区与一个提交比时，哪怕工作区一个字没改，也报一行差异：`FRAME_PRIMARY_HINTS` 的类型里迭代器那个成员的名字带着编译器内部的编号（一边是 `__@iterator@24`，另一边是 `__@iterator@3814`） | 编号随装载的次序变，不是类型变了；脚本因此总以失败退出，真差异要人从这一行里分出来。钉进快照的那份类型面不受影响（它只印工作区一棵树） |
+| 引擎 | 外部源的作品数查询（`src/openalex-group-by.ts` 的 `countWorks`） | 只查总数是不是数：负数、小数、无穷大都原样交回，会被拿去当分母 | 同一个文件里的分组计数对总数查的是「非负的安全整数」，两处口径不一 |
+| 引擎 | 外部源的一层节点列表（`src/openalex-taxonomy.ts` 的 `listNodes`） | 一页恰好放满、而响应里没有总数时，当成已经取全，不标残缺 | 分组计数遇到「满页又没有结束标记」是拒绝的；这里可能悄悄少了后面几页的兄弟 |
+| 引擎 | 按一批 DOI 取主主题（`src/openalex-candidates.ts` 的 `fetchPrimaryTopicsForDois`） | 发出去的 DOI 用仓里共用的归一函数，交回来的 DOI 另写了一遍（只转小写、去掉网址前缀） | 两套归一不是同一份；对方交回的写法带空白或别的前缀时，调用方按归一后的 DOI 对不上 |
 | 平台 | 贡献包的文件名（`packageName` 与 `isOwnPackage`） | 第 1000 片的包名是四位数字，但认「自己的包」时只认三位数字 | 超过 999 片的包不会被认成自己的 |
 | 平台 | 贡献包入库（`runImport`） | 按传入的时钟挑月份文件，而每行的时刻会被推到账本最后时刻之后：时钟落后于账本时，三月的行会写进二月的文件 | 行的时刻与它所在的文件对不上 |
 | 平台 | 入库流程，评议命令 | 认可或反对第 N 条，而那一条表单条目没有对象字段时，得到一条对象为空的评议，再被当成「对象不认识」拒掉 | 该在读命令时就说清楚指的那一条不能评议 |
