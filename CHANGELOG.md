@@ -98,6 +98,13 @@
   `scripts/check-entry-graph.mjs` 的服务端模块改成按文件名认（`service`、`openalex`、`http` 三个入口，加名字以 `service-`、`openalex-`、`http-` 开头的文件，放在哪一层都算），原先是写死的五个文件，认出来的还是那五个；
   另加两样检查：`src/` 里不许有运行时循环引用（只引类型的不算），子目录里不放 `index.ts`。现在的 `src/` 两样都没有。
   把 `src/` 原样拷走、并自己跑这两道闸的接入方：新文件起名以这三个前缀开头就会被当成服务端模块，浏览器入口引到它闸会失败。
+- 新增结构闸 `scripts/check-structure.mjs`（`SMV-READABILITY-003` – `SMV-READABILITY-008`），接进 `pnpm check`（单跑 `pnpm check:structure`），不改 `src/`：
+  `src/` 里的函数不超过 80 行、文件的代码行（空行与纯注释行不算）不超过 400 行、没有超过 160 列的行（按字符数，一个汉字算一列）；契约文件 `src/types.ts` 不计入后两样。
+  今天超标的记在预算 `scripts/structure/budget.json` 里：超长函数 9 个、超长文件 7 个、超宽行 159 行（14 个文件）。预算必须与实测完全一致——超了失败，拆短之后不把预算改小也失败，所以清单只会变短；`--write` 只收紧、不放宽。
+  另查两样：登记过的六条规则（比例的最小分母、「记录太少」由谁判、两条表态谁更晚、表态的人怎么拼成键、读口路径的字面量、外部节点编号的格式）各只许定义一处，今天都不止一处，处数记在预算里只许减；
+  定为门面的四个文件（`present`、`messages`、`community`、`onsite`）拆完后只许有 `export { … } from`，今天都还没拆，登记在预算里。
+  闸按登记的写法认「同一规则」，换一种写法抄第二份认不出来；搬家或改名的超长函数要在预算里换一条，新旧谁长闸分不出，靠评审。路由清单加了一条 `structure-gate`。
+  把 `src/` 原样拷走的接入方不受影响（闸不在安装包里）；在本仓提交代码的人：新写的函数、文件与行没有豁免。
 - 只加测试，不改 `src/`、不加场景：给之后要拆的几段长函数补了特征测试（138 例，钉的是现在的行为，其中 9 处看着不像本意的也照样钉住，注以「现状：」开头）——
   入库验形问题清单的先后（`test/onsite-intake-order.test.ts`）、社区裁决里一个 subject 怎么判（`test/community-decide.test.ts`）、读社区导出时对不成形输入的处理（`test/community-read.test.ts`）、
   分片增量刷新各段的先后与服务缓存的键、时长、先后（加在 `test/community-shards.test.ts`、`test/service.test.ts` 里），以及 `src/effects.ts`、`src/url.ts`、`src/orthography.ts`、`src/community-records.ts`、`bindingBadge` 的直接测试。

@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 153 个：已实现 152，计划 1。
+场景 159 个：已实现 158，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -146,6 +146,12 @@
 |---|---|---|---|
 | SMV-READABILITY-001 | 入口导出的名字多了或少了一个，检查失败 | 已实现 | `test/type-surface.test.ts` |
 | SMV-READABILITY-002 | 词典的键、键序或文字与整理前不同，检查失败 | 已实现 | `test/messages-order.test.ts` |
+| SMV-READABILITY-003 | 新写的函数超过行数上限，检查失败 | 已实现 | `test/structure-gate.test.ts` ×4 |
+| SMV-READABILITY-004 | 源文件的代码行超过上限，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
+| SMV-READABILITY-005 | 多了一行超宽的行，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
+| SMV-READABILITY-006 | 已经达标的项还留在欠账清单里，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
+| SMV-READABILITY-007 | 登记过的规则出现第二处定义，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
+| SMV-READABILITY-008 | 只做转出的文件里出现别的语句，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
 
 ## 公开仓的卫生（`spec/repo.feature`）
 

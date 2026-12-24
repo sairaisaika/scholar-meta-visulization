@@ -52,7 +52,7 @@
 ## 五、提交之前
 
 ```bash
-pnpm check        # tsc + 边界闸 + 私有词闸 + 规格追溯闸 + jest（含行为快照）+ 打包与产物闸 + 安装包闸 + 演示页（CI 在每次推送时跑同一条）
+pnpm check        # tsc + 边界闸 + 结构闸 + 私有词闸 + 规格追溯闸 + jest（含行为快照）+ 打包与产物闸 + 安装包闸 + 演示页（CI 在每次推送时跑同一条）
 ```
 
 本地开发目录是仓根的 `local/`（实验数据、演示、草稿、给自己看的笔记都放这里）：整个目录被 `.gitignore` 忽略，代理的记忆文档（`memory/`、`MEMORY.md`、`.claude/`）与私有项目文档（仓根的 `PROJECT*.md`、`PRODUCT*.md`、`ROADMAP*.md`、`NOTES*.md`、任何 `*.local.md`）同样被忽略；`scripts/check-local-files.sh`（在 `pnpm check` 里）查已跟踪与已暂存的路径，`git add -f` 进去的也会被拦。

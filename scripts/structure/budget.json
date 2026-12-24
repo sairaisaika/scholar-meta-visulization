@@ -1,0 +1,67 @@
+{
+  "说明": "结构闸的预算：今天超标的函数、文件、超宽行、还没拆的门面、不止一处的规则。只许变短变小，见 scripts/check-structure.mjs 顶上的说明。",
+  "functions": {
+    "src/community.ts": {
+      "decideSubject": 146,
+      "createCommunityPorts": 92,
+      "refreshShardsOnce": 136
+    },
+    "src/frames.ts": {
+      "alignSeed": 102
+    },
+    "src/ledger.ts": {
+      "createTagLedger": 108
+    },
+    "src/onsite.ts": {
+      "intakeArticle": 164
+    },
+    "src/openalex-counts.ts": {
+      "fetchEvidenceCounts": 158
+    },
+    "src/openalex.ts": {
+      "createOpenAlexClient": 110
+    },
+    "src/service.ts": {
+      "createEvidenceService": 559
+    }
+  },
+  "files": {
+    "src/community.ts": 1126,
+    "src/frames.ts": 431,
+    "src/messages.ts": 1230,
+    "src/onsite.ts": 598,
+    "src/openalex.ts": 575,
+    "src/present.ts": 1280,
+    "src/service.ts": 593
+  },
+  "wideLines": {
+    "src/client.ts": 2,
+    "src/community-records.ts": 1,
+    "src/community.ts": 21,
+    "src/dimensions.ts": 8,
+    "src/frames.ts": 17,
+    "src/ladder.ts": 1,
+    "src/ledger.ts": 3,
+    "src/messages.ts": 55,
+    "src/onsite.ts": 2,
+    "src/openalex.ts": 7,
+    "src/present.ts": 24,
+    "src/service.ts": 3,
+    "src/settings.ts": 10,
+    "src/synthesis.ts": 5
+  },
+  "facades": [
+    "src/community.ts",
+    "src/messages.ts",
+    "src/onsite.ts",
+    "src/present.ts"
+  ],
+  "rules": {
+    "share-threshold": 2,
+    "small-corpus-caveat": 2,
+    "latest-order": 2,
+    "actor-key": 2,
+    "route-paths": 2,
+    "node-id-shape": 3
+  }
+}

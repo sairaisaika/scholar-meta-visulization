@@ -3990,6 +3990,168 @@
      }
     ]
    }
+  },
+  {
+   "id": "structure-gate",
+   "title": "结构闸：函数、文件与行的长度上限，同一规则只定义一处，欠账只许变少",
+   "aliases": [
+    "结构闸",
+    "可读性检查",
+    "函数太长",
+    "文件太长",
+    "超宽行",
+    "预算清单",
+    "棘轮",
+    "规则重复定义",
+    "门面文件",
+    "structure-gate"
+   ],
+   "sources": [
+    {
+     "id": "limits",
+     "path": "scripts/check-structure.mjs",
+     "needle": "const MAX_FUNCTION_LINES",
+     "role": "declaration",
+     "reason": "三个上限（函数行数、文件代码行数、列宽）与不计入的契约文件都在这一段"
+    },
+    {
+     "id": "rules",
+     "path": "scripts/check-structure.mjs",
+     "needle": "const RULES = [",
+     "role": "declaration",
+     "reason": "只许定义一处的规则按这里登记的写法认；加一条规则就加一行"
+    },
+    {
+     "id": "measure",
+     "path": "scripts/check-structure.mjs",
+     "needle": "function measure(file)",
+     "role": "implementation",
+     "reason": "一个文件怎么量：函数从哪行算到哪行、哪些行算代码、怎么去掉注释"
+    },
+    {
+     "id": "ratchet",
+     "path": "scripts/check-structure.mjs",
+     "needle": "function compare(",
+     "role": "implementation",
+     "reason": "预算与实测逐条比：超了失败，比预算小了也失败"
+    },
+    {
+     "id": "budget",
+     "path": "scripts/structure/budget.json",
+     "needle": "\"functions\"",
+     "role": "declaration",
+     "reason": "今天超标的欠账；拆短之后回来删或改小"
+    },
+    {
+     "id": "gate-test",
+     "path": "test/structure-gate.test.ts",
+     "needle": "describe('结构闸：喂违规样本，闸失败'",
+     "role": "consumer",
+     "reason": "喂样本目录确认闸会失败；改闸的规则时这里跟着改"
+    }
+   ],
+   "docs": [
+    "docs/wiki/Repository-readability.md"
+   ],
+   "tests": [
+    "test/structure-gate.test.ts"
+   ],
+   "checks": [
+    {
+     "command": "pnpm check:structure",
+     "scope": "本仓 src/ 对预算：必须完全一致"
+    },
+    {
+     "command": "pnpm exec jest test/structure-gate.test.ts",
+     "scope": "闸自己的测试：样本目录里的违规都被点出来"
+    },
+    {
+     "command": "node scripts/check-structure.mjs --write",
+     "scope": "拆短之后收紧预算；只改小、只删，不放宽"
+    }
+   ],
+   "boundary": "只量长度、数定义处数、看门面文件的语句种类；不判断代码好不好读。同一规则按登记的写法认，换一种写法抄第二份认不出来；搬家或改名的超长函数要人在预算里换一条。",
+   "kind": "behavior",
+   "interface": {
+    "inputs": [
+     "src/ 下全部 .ts 文件（含子目录）、预算文件"
+    ],
+    "outputs": [
+     "超标或与预算不一致的条目，一行一条"
+    ],
+    "errors": [
+     "有任何一条时以非零状态退出"
+    ],
+    "compatibility": "仓内检查，不影响安装包的公开接口与行为",
+    "failure_modes": {
+     "returned": [
+      "超了上限或预算的条目",
+      "预算比实测宽的条目"
+     ],
+     "thrown": [
+      "没有 src/ 目录或预算读不成 JSON 时失败并说明"
+     ],
+     "unsupported": [
+      "换了写法的重复规则、搬家的超长函数是不是变长了、注释的质量"
+     ]
+    }
+   },
+   "rules": [
+    {
+     "id": "no-new-debt",
+     "statement": "不在预算里的函数不超过 80 行、文件代码不超过 400 行、没有超过 160 列的行；预算不收新条目",
+     "source_ids": [
+      "limits",
+      "measure",
+      "ratchet"
+     ],
+     "tests": [
+      "test/structure-gate.test.ts"
+     ]
+    },
+    {
+     "id": "ratchet-only-down",
+     "statement": "拆短之后同一次提交里把预算改小或删掉那一条；预算与实测不一致闸就失败",
+     "source_ids": [
+      "ratchet",
+      "budget"
+     ],
+     "tests": [
+      "test/structure-gate.test.ts"
+     ]
+    },
+    {
+     "id": "one-definition",
+     "statement": "登记过的规则只定义一处；今天不止一处的处数记在预算里，只许减",
+     "source_ids": [
+      "rules",
+      "budget"
+     ],
+     "tests": [
+      "test/structure-gate.test.ts"
+     ]
+    }
+   ],
+   "impact": [
+    "在 src 下写新函数、新文件的人",
+    "拆长函数与大文件的人（拆完要回来收紧预算）"
+   ],
+   "unknowns": [
+    "同一规则只按登记的写法认；搬家或改名的超长函数靠评审对照预算的旧条目"
+   ],
+   "reviewed_at": "2026-12-24",
+   "evidence": {
+    "implementation": "implemented",
+    "observations": [
+     {
+      "level": "offline-tested",
+      "reference": "test/structure-gate.test.ts",
+      "claim": "样本目录里的超长函数、超长文件、超宽行、已达标却留着的预算项、重复定义的规则、门面里的声明都让闸失败；本仓现状与预算一致",
+      "revision": "candidate-based-on-b02df7c",
+      "observed_at": "2026-12-24"
+     }
+    ]
+   }
   }
  ],
  "quality": {
