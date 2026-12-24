@@ -979,6 +979,20 @@
       "审核门面 append 后 putRequest 的非原子边界"
      ],
      "visibility": "public"
+    },
+    {
+     "id": "latest-per-actor",
+     "path": "src/latest-per-actor.ts",
+     "needle": "export function keepLatest",
+     "role": "implementation",
+     "reason": "「每人只算最新一条」的定义处：两条谁更晚、同一时刻怎么分先后；裁决前先经它收成每人一条"
+    },
+    {
+     "id": "actor-key",
+     "path": "src/latest-per-actor.ts",
+     "needle": "export const actorKey",
+     "role": "implementation",
+     "reason": "「同一个人怎么认」的定义处：身份种类与编号拼成的键"
     }
    ],
    "docs": [
@@ -1962,6 +1976,13 @@
      "needle": "export function buildSynthesisTable",
      "role": "consumer",
      "reason": "分面表与独立性闸"
+    },
+    {
+     "id": "effect-traits",
+     "path": "src/effect-traits.ts",
+     "needle": "export const effectFitsOutcomeKind",
+     "role": "implementation",
+     "reason": "「度量可配哪类结局」的定义处：合成表判 unsupported_kind_metric 时查的表"
     }
    ],
    "docs": [
@@ -2326,6 +2347,13 @@
      "needle": "export function presentCommunityWork",
      "role": "consumer",
      "reason": "「这篇现在被说成什么」的人话"
+    },
+    {
+     "id": "latest-per-actor",
+     "path": "src/latest-per-actor.ts",
+     "needle": "export function keepLatest",
+     "role": "implementation",
+     "reason": "「每人只算最新一条」与「同一个人怎么认」的定义处；社区裁决与账本裁决调的是同一份"
     }
    ],
    "docs": [

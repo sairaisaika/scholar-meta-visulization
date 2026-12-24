@@ -1406,6 +1406,20 @@
             "审核门面 append 后 putRequest 的非原子边界"
           ],
           "visibility": "public"
+        },
+        {
+          "id": "latest-per-actor",
+          "path": "src/latest-per-actor.ts",
+          "needle": "export function keepLatest",
+          "role": "implementation",
+          "reason": "「每人只算最新一条」的定义处：两条谁更晚、同一时刻怎么分先后；裁决前先经它收成每人一条"
+        },
+        {
+          "id": "actor-key",
+          "path": "src/latest-per-actor.ts",
+          "needle": "export const actorKey",
+          "role": "implementation",
+          "reason": "「同一个人怎么认」的定义处：身份种类与编号拼成的键"
         }
       ],
       "docs": [
@@ -1575,6 +1589,24 @@
           "visibility": "public",
           "line": 418,
           "sha256": "f46a7226b549175717d670283e0f70e18b15b28dd75550a09d42e3e6758afd49"
+        },
+        {
+          "id": "latest-per-actor",
+          "path": "src/latest-per-actor.ts",
+          "needle": "export function keepLatest",
+          "role": "implementation",
+          "reason": "「每人只算最新一条」的定义处：两条谁更晚、同一时刻怎么分先后；裁决前先经它收成每人一条",
+          "line": 13,
+          "sha256": "e76648c6ea409cfff859a88c30aa0d3ac4d447ff4a8d87228cd04cbf6c1e0920"
+        },
+        {
+          "id": "actor-key",
+          "path": "src/latest-per-actor.ts",
+          "needle": "export const actorKey",
+          "role": "implementation",
+          "reason": "「同一个人怎么认」的定义处：身份种类与编号拼成的键",
+          "line": 7,
+          "sha256": "e76648c6ea409cfff859a88c30aa0d3ac4d447ff4a8d87228cd04cbf6c1e0920"
         }
       ]
     },
@@ -2923,6 +2955,13 @@
           "needle": "export function buildSynthesisTable",
           "role": "consumer",
           "reason": "分面表与独立性闸"
+        },
+        {
+          "id": "effect-traits",
+          "path": "src/effect-traits.ts",
+          "needle": "export const effectFitsOutcomeKind",
+          "role": "implementation",
+          "reason": "「度量可配哪类结局」的定义处：合成表判 unsupported_kind_metric 时查的表"
         }
       ],
       "docs": [
@@ -3035,6 +3074,15 @@
           "reason": "分面表与独立性闸",
           "line": 114,
           "sha256": "e83da90fe7c0dc1b591f2f5c479dc8d9025ff3410415b56c823cd4e322e4956a"
+        },
+        {
+          "id": "effect-traits",
+          "path": "src/effect-traits.ts",
+          "needle": "export const effectFitsOutcomeKind",
+          "role": "implementation",
+          "reason": "「度量可配哪类结局」的定义处：合成表判 unsupported_kind_metric 时查的表",
+          "line": 44,
+          "sha256": "886877c6c929cf3508db563acbbe1cfcd187597d407ab3a6f545a18b6cc498a7"
         }
       ]
     },
@@ -3372,6 +3420,13 @@
           "needle": "export function presentCommunityWork",
           "role": "consumer",
           "reason": "「这篇现在被说成什么」的人话"
+        },
+        {
+          "id": "latest-per-actor",
+          "path": "src/latest-per-actor.ts",
+          "needle": "export function keepLatest",
+          "role": "implementation",
+          "reason": "「每人只算最新一条」与「同一个人怎么认」的定义处；社区裁决与账本裁决调的是同一份"
         }
       ],
       "docs": [
@@ -3562,6 +3617,15 @@
           "reason": "「这篇现在被说成什么」的人话",
           "line": 1340,
           "sha256": "b59cb6037480e14552bda93931cbdeb512c4c26020b924b42c892514913c8c2f"
+        },
+        {
+          "id": "latest-per-actor",
+          "path": "src/latest-per-actor.ts",
+          "needle": "export function keepLatest",
+          "role": "implementation",
+          "reason": "「每人只算最新一条」与「同一个人怎么认」的定义处；社区裁决与账本裁决调的是同一份",
+          "line": 13,
+          "sha256": "e76648c6ea409cfff859a88c30aa0d3ac4d447ff4a8d87228cd04cbf6c1e0920"
         }
       ]
     },
