@@ -13,7 +13,7 @@
 │ openalex  openalex-*         │                        │
 └──────────────┬──────────────┘                        │
 ┌─ 门面与端口 ─┴──────────────┐   HTTP   ┌─ 客户端 ───┴────────────┐
-│ service  ports               │ ───────▶ │ client                  │
+│ service  service-*  ports    │ ───────▶ │ client                  │
 │ http（Request → Response）   │          │（只打宿主自己的 API）    │
 └──────────────────────────────┘          └─────────────────────────┘
 ```
@@ -22,7 +22,7 @@
 |---|---|---|---|
 | `scholar-meta` | types · ladder · charts · dimensions · effects · appraisal · stats · tags · onsite · filters · tagging · ledger · settings · manifest · messages · present · guards · features | 任何地方 | 不会 |
 | `scholar-meta/client` | client（+ guards） | 浏览器 | 只打宿主自己的读口 |
-| `scholar-meta/service` | service · ports | 服务端 | 通过外部源端口 |
+| `scholar-meta/service` | service（装配）· service-api · service-config · service-cache · service-context · service-records · service-external · service-read · service-bindings · ports | 服务端 | 通过外部源端口 |
 | `scholar-meta/http` | http | 服务端 | 不直接出网 |
 | `scholar-meta/openalex` | openalex（传输，唯一出网处）· openalex-types · openalex-meta · openalex-taxonomy · openalex-candidates · openalex-works · openalex-group-by · openalex-counts · openalex-client · openalex-source | 服务端 | 会（OpenAlex） |
 

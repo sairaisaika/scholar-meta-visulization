@@ -42,7 +42,7 @@ flowchart TD
   H --> I
 ```
 
-**图表来源**：`src/service.ts::onsiteRecords`、`guard`；`src/ledger.ts::applyWorkTags`；`src/onsite.ts::applyReviewGate`，路由 ledger-integration。guard 仅指服务工厂包裹的数据方法，不包括任意宿主调用。
+**图表来源**：`src/service-records.ts::onsiteRecords`、`src/service-context.ts::guard`；`src/ledger.ts::applyWorkTags`；`src/onsite.ts::applyReviewGate`，路由 ledger-integration。guard 仅指服务工厂包裹的数据方法，不包括任意宿主调用。
 
 召回必须先包含仅账本新增标签的文章；引擎不能补回宿主没返回的行。`onsiteRecords` 实际把非数组 rows 当作 `[]` 验形，不能笼统声称所有非法端口返回都会 unavailable。账本读取仅在条件满足时发生。cache 命中可能复用派生结果，图中展示重新计算路径；资格、标签或策略变化后的失效由接入方案处理。
 
@@ -74,7 +74,7 @@ sequenceDiagram
   end
 ```
 
-**图表来源**：`src/client.ts::createEvidenceClient`、`src/http.ts::createEvidenceHandler`、`src/service.ts::getTagCounts` 方法实现、`onsiteRecords/guard`、`src/guards.ts::isEvidenceOnsiteCounts`。路由 public-api 定位服务/handler/client，ledger-integration 定位内部召回。此图只展开合法参数、开启路由且进入服务重算的路径；完整状态码见[接入指南](../integration.md)第 3 节与第 11 节。
+**图表来源**：`src/client.ts::createEvidenceClient`、`src/http.ts::createEvidenceHandler`、`src/service-read.ts::getTagCounts` 方法实现、`src/service-records.ts::onsiteRecords`、`src/service-context.ts::guard`、`src/guards.ts::isEvidenceOnsiteCounts`。路由 public-api 定位服务/handler/client，ledger-integration 定位内部召回。此图只展开合法参数、开启路由且进入服务重算的路径；完整状态码见[接入指南](../integration.md)第 3 节与第 11 节。
 
 服务 `ServiceResult`、HTTP 状态与 SDK `data/null` 不同。旧 createEvidenceClient 不暴露细分错误码，也没有健康握手、前后台轮询、增量游标或订阅生命周期；这些需宿主自行设计，不能从参考 wiki 移植成“已有功能”。处理分发异常由 handler catch 返回 500；设置读取另有 catch 使用缺省。宿主 log 回调自身抛错不受“所有异常必转换”的保证。
 
@@ -148,7 +148,7 @@ flowchart LR
   M -. "持久化与多实例协调由宿主提供" .-> DB["宿主自选数据库 / 共享缓存"]
 ```
 
-**图表来源**：`package.json::exports/publishConfig`、`src/client.ts::EvidenceClientOptions`、`src/http.ts::EvidenceHandlerOptions`、`src/service.ts::EvidenceServiceOptions`、`src/openalex-types.ts::OpenAlexOptions`。路由 system-views / compatibility / host-ports。虚线是可选接线责任，没有声明本仓启动了数据库或部署了主机。
+**图表来源**：`package.json::exports/publishConfig`、`src/client.ts::EvidenceClientOptions`、`src/http.ts::EvidenceHandlerOptions`、`src/service-api.ts::EvidenceServiceOptions`、`src/openalex-types.ts::OpenAlexOptions`。路由 system-views / compatibility / host-ports。虚线是可选接线责任，没有声明本仓启动了数据库或部署了主机。
 
 五个入口是模块，不是五个进程。源码 package engines 声明 Node >=20，不等于任意宿主运行时均经部署验证。内存实现不持久、不保证多实例预算或事务。本仓没有 SMT 独立服务；具体 TLS、鉴权、端口和存储 schema 留在宿主工程。
 
@@ -181,7 +181,7 @@ stateDiagram-v2
 
 ## 章节来源、影响与验证
 
-**章节来源**：各图表块列出的类型/函数，加上 `src/service.ts::cached/onsiteRecords`、`src/settings.ts::createLiveSettings/settingsReader` 和 `CONTRIBUTING.md` 的公开引擎边界。由 routes.json 的 system-views 及特性路由解析当前位置；不要手工维护固定行号。源码提交链接应使用本页记录的 revision，移动行号以 helper 为准。
+**章节来源**：各图表块列出的类型/函数，加上 `src/service-cache.ts::createCachedRead`、`src/service-records.ts::onsiteRecords`、`src/settings.ts::createLiveSettings/settingsReader` 和 `CONTRIBUTING.md` 的公开引擎边界。由 routes.json 的 system-views 及特性路由解析当前位置；不要手工维护固定行号。源码提交链接应使用本页记录的 revision，移动行号以 helper 为准。
 
 定点检查：`pnpm exec jest --runInBand test/http.test.ts test/service.test.ts test/sync.test.ts test/tagging.test.ts test/ledger.test.ts test/settings.test.ts`。实际运行结果看当前提交的 CI，不要把存在测试文件当作测试已执行。修改接口时的工作面、接缝与交付顺序见[四类接口改动入口](Interface-change-playbook.md)，还没做的工作包见[开发 TODO](TODO.md)；本次只改文档和导航工具，没有实现新 API。
 

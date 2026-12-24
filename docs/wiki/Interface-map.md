@@ -41,7 +41,7 @@
 | WorkTagSource | forWorks | 服务应用裁决；不可用不能退回原始标签凑数 |
 | CertaintySource | forScope | [] 无评级；null/抛错取不到评级；不自动评 GRADE |
 
-装配点是 `src/service.ts::EvidenceServiceOptions`、`createEvidenceService`。对应内存实现也在 ports.ts，标签账本存储另在 `src/ledger.ts::TagLedgerStore`。内存缓存不是数据库或分布式一致性保证。
+装配点是 `src/service-api.ts::EvidenceServiceOptions`、`src/service.ts::createEvidenceService`。对应内存实现也在 ports.ts，标签账本存储另在 `src/ledger.ts::TagLedgerStore`。内存缓存不是数据库或分布式一致性保证。
 
 更换存储通常只需宿主实现端口，不需要改公共契约；新增引擎能力才考虑端口扩展。缓存失效、事务和身份授权需要写清宿主责任。检查：`pnpm exec jest --runInBand test/ports.test.ts test/service.test.ts test/sync.test.ts`。真实数据库事务不能用内存测试证明。
 
@@ -68,7 +68,7 @@ sequenceDiagram
 
 **图表来源**：public-api 路由的 service、handler、client 声明与实现；图只概括分层，具体失败路径见[交互时序](System-views.md#sequence)。
 
-声明：`src/service.ts::EvidenceService`、`ServiceResult`、`ServiceError`。HTTP 实现：`src/http.ts::EVIDENCE_ROUTES`、`createEvidenceHandler`。客户端：`src/client.ts::EVIDENCE_CLIENT_ROUTES`、`createEvidenceClient`；验形在 `src/guards.ts`。
+声明：`src/service-api.ts::EvidenceService`、`ServiceResult`、`ServiceError`（由 `src/service.ts` 逐名转出）。HTTP 实现：`src/http.ts::EVIDENCE_ROUTES`、`createEvidenceHandler`。客户端：`src/client.ts::EVIDENCE_CLIENT_ROUTES`、`createEvidenceClient`；验形在 `src/guards.ts`。
 
 精确返回和参数见[接入指南](../integration.md)第 3、4、11 节。规则：服务 data/error 联合、HTTP 数据正文与状态、旧客户端 data/null 是三种不同边界；四个公共读口不承载编辑写入。改错误模型必须检查三层，并保持现有调用者兼容；不能只改类型或把全部失败变成“零研究”。
 
@@ -80,7 +80,7 @@ sequenceDiagram
 <a id="tag-normalization"></a>
 ## 标签键与主题绑定
 
-定位：`src/tags.ts::normalizeTag`、`groupTags`、`resolveTagBinding`、`createCuratedBinding`、`MACHINE_BINDING_POLICIES`；服务编辑方法在 `src/service.ts::EvidenceService` 的 suggestBindings/curate/bindingQueue。
+定位：`src/tags.ts::normalizeTag`、`groupTags`、`resolveTagBinding`、`createCuratedBinding`、`MACHINE_BINDING_POLICIES`；服务编辑方法在 `src/service-bindings.ts` 的 suggestBindings/curate/bindingQueue（签名在 `src/service-api.ts::EvidenceService`）。
 
 两类键不能混淆：论文标签键由归一得到，主题键是 source:external_id。归一不是语义同义词合并；编辑确认/否决优先于机器候选，机器结果保留未确认出处。
 
@@ -133,7 +133,7 @@ flowchart LR
 <a id="ledger-integration"></a>
 ## 裁决怎样进入文章与图谱
 
-定位：`src/ports.ts::WorkTagSource`、`OnsiteArticleSource` → `src/ledger.ts::applyWorkTags` → `src/service.ts::createEvidenceService`。`onsite.reviewGate` 是另一条筛选规则，实现在 `src/onsite.ts::applyReviewGate`。
+定位：`src/ports.ts::WorkTagSource`、`OnsiteArticleSource` → `src/ledger.ts::applyWorkTags` → `src/service-records.ts::onsiteRecords`（由 `src/service.ts::createEvidenceService` 装配）。`onsite.reviewGate` 是另一条筛选规则，实现在 `src/onsite.ts::applyReviewGate`。
 
 当前服务内部 `onsiteRecords` 的顺序：先召回文章 → 验形 → 取账本结论 → 按 merge/ledger_only 应用 → 按生效标签筛选 → 应用审阅门槛并统计 pending → 下游计数/图谱。路由同时定位这个内部函数，避免只跳到数百行的服务工厂开头。它不是公开导出；只用于维护服务实现，宿主不能调用它。
 

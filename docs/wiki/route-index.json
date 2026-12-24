@@ -162,8 +162,8 @@
           "id": "s4",
           "role": "implementation",
           "reason": "export function createEvidenceService",
-          "line": 187,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 36,
+          "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         },
         {
           "path": "src/service.ts",
@@ -171,8 +171,8 @@
           "id": "consumer",
           "role": "consumer",
           "reason": "本路由的下游消费/装配位置",
-          "line": 187,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 36,
+          "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         }
       ]
     },
@@ -339,8 +339,8 @@
           "id": "consumer",
           "role": "consumer",
           "reason": "本路由的下游消费/装配位置",
-          "line": 187,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 36,
+          "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         },
         {
           "id": "request",
@@ -404,7 +404,7 @@
           "reason": "export interface CertaintySource"
         },
         {
-          "path": "src/service.ts",
+          "path": "src/service-api.ts",
           "needle": "export interface EvidenceServiceOptions",
           "id": "s6",
           "role": "declaration",
@@ -426,7 +426,7 @@
         },
         {
           "id": "cache-flow",
-          "path": "src/service.ts",
+          "path": "src/service-cache.ts",
           "needle": "async function cached<T>",
           "role": "implementation",
           "reason": "缓存命中、并发合并、null/partial 写回与异常降级",
@@ -437,7 +437,7 @@
         },
         {
           "id": "records",
-          "path": "src/service.ts",
+          "path": "src/service-records.ts",
           "needle": "async function onsiteRecords(",
           "role": "implementation",
           "reason": "文章验形、账本应用、标签与审阅筛选顺序",
@@ -445,6 +445,20 @@
             "文章验形、账本应用、标签与审阅筛选顺序"
           ],
           "visibility": "internal"
+        },
+        {
+          "id": "context",
+          "path": "src/service-context.ts",
+          "needle": "export interface ServiceContext",
+          "role": "implementation",
+          "reason": "服务每个方法共用的上下文：端口、时钟、日志、配置与缓存"
+        },
+        {
+          "id": "config",
+          "path": "src/service-config.ts",
+          "needle": "export function createServiceConfig",
+          "role": "implementation",
+          "reason": "后台设置、代码选项、缺省值三层合成与缓存时长"
         }
       ],
       "docs": [
@@ -454,11 +468,14 @@
       "tests": [
         "test/ports.test.ts",
         "test/service.test.ts",
+        "test/service-cache.test.ts",
+        "test/service-config.test.ts",
+        "test/service-context.test.ts",
         "test/sync.test.ts"
       ],
       "checks": [
         {
-          "command": "pnpm exec jest --runInBand test/ports.test.ts test/service.test.ts test/sync.test.ts",
+          "command": "pnpm exec jest --runInBand test/ports.test.ts test/service.test.ts test/service-cache.test.ts test/service-config.test.ts test/service-context.test.ts test/sync.test.ts",
           "scope": "离线受控输入/模拟依赖；不验证真实 provider、数据库或部署"
         }
       ],
@@ -572,13 +589,13 @@
           "sha256": "2edcb6c189ecd0096f82b7a0527d6423ab7fa2a680095d033b8860e2adab6e0b"
         },
         {
-          "path": "src/service.ts",
+          "path": "src/service-api.ts",
           "needle": "export interface EvidenceServiceOptions",
           "id": "s6",
           "role": "declaration",
           "reason": "export interface EvidenceServiceOptions",
-          "line": 86,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 40,
+          "sha256": "50f08aae0cb50b3b7be90d0a19844b4290534291e4cdc15d079b9deccd8e72db"
         },
         {
           "path": "src/service.ts",
@@ -586,8 +603,8 @@
           "id": "consumer",
           "role": "consumer",
           "reason": "本路由的下游消费/装配位置",
-          "line": 187,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 36,
+          "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         },
         {
           "id": "factory",
@@ -595,12 +612,12 @@
           "needle": "export function createEvidenceService",
           "role": "implementation",
           "reason": "宿主端口的装配、缓存降级和读取实现",
-          "line": 187,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 36,
+          "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         },
         {
           "id": "cache-flow",
-          "path": "src/service.ts",
+          "path": "src/service-cache.ts",
           "needle": "async function cached<T>",
           "role": "implementation",
           "reason": "缓存命中、并发合并、null/partial 写回与异常降级",
@@ -608,12 +625,12 @@
             "缓存命中、并发合并、null/partial 写回与异常降级"
           ],
           "visibility": "internal",
-          "line": 256,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 46,
+          "sha256": "60c5f66b95631ba6b1221226dcff5c87987551dbe23dcb610fdc8f99a31da5d7"
         },
         {
           "id": "records",
-          "path": "src/service.ts",
+          "path": "src/service-records.ts",
           "needle": "async function onsiteRecords(",
           "role": "implementation",
           "reason": "文章验形、账本应用、标签与审阅筛选顺序",
@@ -621,8 +638,26 @@
             "文章验形、账本应用、标签与审阅筛选顺序"
           ],
           "visibility": "internal",
-          "line": 295,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 29,
+          "sha256": "b1e6e98a6d588111e5f91c2187423123aada6da4cdc9f60672338c275e35ae41"
+        },
+        {
+          "id": "context",
+          "path": "src/service-context.ts",
+          "needle": "export interface ServiceContext",
+          "role": "implementation",
+          "reason": "服务每个方法共用的上下文：端口、时钟、日志、配置与缓存",
+          "line": 16,
+          "sha256": "eb20e169425d800e768b6a45bff6d70c553e6e046e5dd375c5f4466d43541900"
+        },
+        {
+          "id": "config",
+          "path": "src/service-config.ts",
+          "needle": "export function createServiceConfig",
+          "role": "implementation",
+          "reason": "后台设置、代码选项、缺省值三层合成与缓存时长",
+          "line": 79,
+          "sha256": "7aa795512c332bca972098fe536217faba5142db77bdace4a4d6f3fe60d32773"
         }
       ]
     },
@@ -640,21 +675,21 @@
       ],
       "sources": [
         {
-          "path": "src/service.ts",
+          "path": "src/service-api.ts",
           "needle": "export interface EvidenceService {",
           "id": "s1",
           "role": "declaration",
           "reason": "export interface EvidenceService {"
         },
         {
-          "path": "src/service.ts",
+          "path": "src/service-api.ts",
           "needle": "export type ServiceResult<",
           "id": "s2",
           "role": "declaration",
           "reason": "export type ServiceResult<"
         },
         {
-          "path": "src/service.ts",
+          "path": "src/service-api.ts",
           "needle": "export type ServiceError =",
           "id": "s3",
           "role": "declaration",
@@ -712,7 +747,7 @@
         },
         {
           "id": "service-guard",
-          "path": "src/service.ts",
+          "path": "src/service-context.ts",
           "needle": "const guard = async <T>",
           "role": "implementation",
           "reason": "服务方法异常转 unavailable",
@@ -807,31 +842,31 @@
       },
       "locations": [
         {
-          "path": "src/service.ts",
+          "path": "src/service-api.ts",
           "needle": "export interface EvidenceService {",
           "id": "s1",
           "role": "declaration",
           "reason": "export interface EvidenceService {",
-          "line": 147,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 101,
+          "sha256": "50f08aae0cb50b3b7be90d0a19844b4290534291e4cdc15d079b9deccd8e72db"
         },
         {
-          "path": "src/service.ts",
+          "path": "src/service-api.ts",
           "needle": "export type ServiceResult<",
           "id": "s2",
           "role": "declaration",
           "reason": "export type ServiceResult<",
-          "line": 84,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 38,
+          "sha256": "50f08aae0cb50b3b7be90d0a19844b4290534291e4cdc15d079b9deccd8e72db"
         },
         {
-          "path": "src/service.ts",
+          "path": "src/service-api.ts",
           "needle": "export type ServiceError =",
           "id": "s3",
           "role": "declaration",
           "reason": "export type ServiceError =",
-          "line": 74,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 28,
+          "sha256": "50f08aae0cb50b3b7be90d0a19844b4290534291e4cdc15d079b9deccd8e72db"
         },
         {
           "path": "src/http.ts",
@@ -897,7 +932,7 @@
         },
         {
           "id": "service-guard",
-          "path": "src/service.ts",
+          "path": "src/service-context.ts",
           "needle": "const guard = async <T>",
           "role": "implementation",
           "reason": "服务方法异常转 unavailable",
@@ -905,8 +940,8 @@
             "服务方法异常转 unavailable"
           ],
           "visibility": "internal",
-          "line": 434,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 61,
+          "sha256": "eb20e169425d800e768b6a45bff6d70c553e6e046e5dd375c5f4466d43541900"
         }
       ]
     },
@@ -1086,8 +1121,8 @@
           "id": "consumer",
           "role": "consumer",
           "reason": "本路由的下游消费/装配位置",
-          "line": 187,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 36,
+          "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         },
         {
           "path": "src/tags.ts",
@@ -1650,7 +1685,7 @@
           "reason": "export function applyReviewGate"
         },
         {
-          "path": "src/service.ts",
+          "path": "src/service-records.ts",
           "needle": "async function onsiteRecords(",
           "id": "s5",
           "role": "implementation",
@@ -1768,8 +1803,8 @@
           "id": "s3",
           "role": "implementation",
           "reason": "export function createEvidenceService",
-          "line": 187,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 36,
+          "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         },
         {
           "path": "src/onsite.ts",
@@ -1781,13 +1816,13 @@
           "sha256": "f08bd3ecee797dc093fc8723554bd3c20fee67d5cd21e3cfbfd381f045d31bec"
         },
         {
-          "path": "src/service.ts",
+          "path": "src/service-records.ts",
           "needle": "async function onsiteRecords(",
           "id": "s5",
           "role": "implementation",
           "reason": "async function onsiteRecords(",
-          "line": 295,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 29,
+          "sha256": "b1e6e98a6d588111e5f91c2187423123aada6da4cdc9f60672338c275e35ae41"
         },
         {
           "path": "src/service.ts",
@@ -1795,8 +1830,8 @@
           "id": "consumer",
           "role": "consumer",
           "reason": "本路由的下游消费/装配位置",
-          "line": 187,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 36,
+          "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         }
       ]
     },
@@ -2004,8 +2039,8 @@
           "id": "consumer",
           "role": "consumer",
           "reason": "本路由的下游消费/装配位置",
-          "line": 187,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 36,
+          "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         },
         {
           "path": "src/settings.ts",
@@ -2314,7 +2349,7 @@
         },
         {
           "id": "records",
-          "path": "src/service.ts",
+          "path": "src/service-records.ts",
           "needle": "async function onsiteRecords(",
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置"
@@ -2370,7 +2405,7 @@
         },
         {
           "id": "guard",
-          "path": "src/service.ts",
+          "path": "src/service-context.ts",
           "needle": "const guard = async <T>",
           "role": "implementation",
           "reason": "数据方法异常转 unavailable；不包含宿主 log 自身异常"
@@ -2539,8 +2574,8 @@
           "needle": "export function createEvidenceService",
           "role": "implementation",
           "reason": "六视图的当前边界和行为定位",
-          "line": 187,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 36,
+          "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         },
         {
           "id": "http",
@@ -2652,12 +2687,12 @@
         },
         {
           "id": "records",
-          "path": "src/service.ts",
+          "path": "src/service-records.ts",
           "needle": "async function onsiteRecords(",
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
-          "line": 295,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 29,
+          "sha256": "b1e6e98a6d588111e5f91c2187423123aada6da4cdc9f60672338c275e35ae41"
         },
         {
           "id": "applied",
@@ -2724,12 +2759,12 @@
         },
         {
           "id": "guard",
-          "path": "src/service.ts",
+          "path": "src/service-context.ts",
           "needle": "const guard = async <T>",
           "role": "implementation",
           "reason": "数据方法异常转 unavailable；不包含宿主 log 自身异常",
-          "line": 434,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 61,
+          "sha256": "eb20e169425d800e768b6a45bff6d70c553e6e046e5dd375c5f4466d43541900"
         }
       ]
     },
@@ -3409,7 +3444,7 @@
         },
         {
           "id": "service",
-          "path": "src/service.ts",
+          "path": "src/service-api.ts",
           "needle": "community?: (OnsiteArticleSource",
           "role": "caller",
           "reason": "服务层按 community.apply 把社区记录并进图谱"
@@ -3602,12 +3637,12 @@
         },
         {
           "id": "service",
-          "path": "src/service.ts",
+          "path": "src/service-api.ts",
           "needle": "community?: (OnsiteArticleSource",
           "role": "caller",
           "reason": "服务层按 community.apply 把社区记录并进图谱",
-          "line": 106,
-          "sha256": "bc801e55a5e998b75d6d0152ccf2e78b6753816551e0417b31d19d2d016febf1"
+          "line": 60,
+          "sha256": "50f08aae0cb50b3b7be90d0a19844b4290534291e4cdc15d079b9deccd8e72db"
         },
         {
           "id": "present",
@@ -5912,7 +5947,7 @@
           "role": "declaration",
           "reason": "今天超标的欠账；拆短之后回来删或改小",
           "line": 3,
-          "sha256": "3aa62cd9d975a91e11e6f2ca6d637e996ee448e07f7c55b3b8bcb7147489e533"
+          "sha256": "0746fe6fb91faf5e80a074a03acc10af24b06adef85ffe8736fa8cb16e54688d"
         },
         {
           "id": "gate-test",

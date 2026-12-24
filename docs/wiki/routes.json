@@ -306,7 +306,7 @@
      "reason": "export interface CertaintySource"
     },
     {
-     "path": "src/service.ts",
+     "path": "src/service-api.ts",
      "needle": "export interface EvidenceServiceOptions",
      "id": "s6",
      "role": "declaration",
@@ -328,7 +328,7 @@
     },
     {
      "id": "cache-flow",
-     "path": "src/service.ts",
+     "path": "src/service-cache.ts",
      "needle": "async function cached<T>",
      "role": "implementation",
      "reason": "缓存命中、并发合并、null/partial 写回与异常降级",
@@ -339,7 +339,7 @@
     },
     {
      "id": "records",
-     "path": "src/service.ts",
+     "path": "src/service-records.ts",
      "needle": "async function onsiteRecords(",
      "role": "implementation",
      "reason": "文章验形、账本应用、标签与审阅筛选顺序",
@@ -347,6 +347,20 @@
       "文章验形、账本应用、标签与审阅筛选顺序"
      ],
      "visibility": "internal"
+    },
+    {
+     "id": "context",
+     "path": "src/service-context.ts",
+     "needle": "export interface ServiceContext",
+     "role": "implementation",
+     "reason": "服务每个方法共用的上下文：端口、时钟、日志、配置与缓存"
+    },
+    {
+     "id": "config",
+     "path": "src/service-config.ts",
+     "needle": "export function createServiceConfig",
+     "role": "implementation",
+     "reason": "后台设置、代码选项、缺省值三层合成与缓存时长"
     }
    ],
    "docs": [
@@ -356,11 +370,14 @@
    "tests": [
     "test/ports.test.ts",
     "test/service.test.ts",
+    "test/service-cache.test.ts",
+    "test/service-config.test.ts",
+    "test/service-context.test.ts",
     "test/sync.test.ts"
    ],
    "checks": [
     {
-     "command": "pnpm exec jest --runInBand test/ports.test.ts test/service.test.ts test/sync.test.ts",
+     "command": "pnpm exec jest --runInBand test/ports.test.ts test/service.test.ts test/service-cache.test.ts test/service-config.test.ts test/service-context.test.ts test/sync.test.ts",
      "scope": "离线受控输入/模拟依赖；不验证真实 provider、数据库或部署"
     }
    ],
@@ -442,21 +459,21 @@
    ],
    "sources": [
     {
-     "path": "src/service.ts",
+     "path": "src/service-api.ts",
      "needle": "export interface EvidenceService {",
      "id": "s1",
      "role": "declaration",
      "reason": "export interface EvidenceService {"
     },
     {
-     "path": "src/service.ts",
+     "path": "src/service-api.ts",
      "needle": "export type ServiceResult<",
      "id": "s2",
      "role": "declaration",
      "reason": "export type ServiceResult<"
     },
     {
-     "path": "src/service.ts",
+     "path": "src/service-api.ts",
      "needle": "export type ServiceError =",
      "id": "s3",
      "role": "declaration",
@@ -514,7 +531,7 @@
     },
     {
      "id": "service-guard",
-     "path": "src/service.ts",
+     "path": "src/service-context.ts",
      "needle": "const guard = async <T>",
      "role": "implementation",
      "reason": "服务方法异常转 unavailable",
@@ -1114,7 +1131,7 @@
      "reason": "export function applyReviewGate"
     },
     {
-     "path": "src/service.ts",
+     "path": "src/service-records.ts",
      "needle": "async function onsiteRecords(",
      "id": "s5",
      "role": "implementation",
@@ -1597,7 +1614,7 @@
     },
     {
      "id": "records",
-     "path": "src/service.ts",
+     "path": "src/service-records.ts",
      "needle": "async function onsiteRecords(",
      "role": "contract",
      "reason": "图中具体交互或类型的权威位置"
@@ -1653,7 +1670,7 @@
     },
     {
      "id": "guard",
-     "path": "src/service.ts",
+     "path": "src/service-context.ts",
      "needle": "const guard = async <T>",
      "role": "implementation",
      "reason": "数据方法异常转 unavailable；不包含宿主 log 自身异常"
@@ -2336,7 +2353,7 @@
     },
     {
      "id": "service",
-     "path": "src/service.ts",
+     "path": "src/service-api.ts",
      "needle": "community?: (OnsiteArticleSource",
      "role": "caller",
      "reason": "服务层按 community.apply 把社区记录并进图谱"

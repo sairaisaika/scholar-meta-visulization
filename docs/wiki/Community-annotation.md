@@ -175,7 +175,7 @@ flowchart LR
 | M5 | `src/synthesis.ts` | `SynthesisContext.concept_ids?` / `timepoint_raw?`；`synthesisFrameKey`、`summarizeFrames`、`previewFrameChange` |
 | M6 | `src/ladder.ts` | `describeLadderGap(records, draft?)` |
 | M7 | `src/onsite.ts` | `OnsiteIntakeOptions.source?: 'onsite' \| 'community'` |
-| M8 | `src/service.ts` | `EvidenceServiceOptions.community?`；设置 `community.apply` 为 `tags_and_records` 时把社区记录并入标签级 / 主题级图谱（同一验形、账本、阶梯；与外部示例按键去重，社区记录优先；图注 `community_annotated`）；计数层不收 |
+| M8 | `src/service-api.ts`、`src/service-records.ts` | `EvidenceServiceOptions.community?`；设置 `community.apply` 为 `tags_and_records` 时把社区记录并入标签级 / 主题级图谱（同一验形、账本、阶梯；与外部示例按键去重，社区记录优先；图注 `community_annotated`）；计数层不收 |
 | M9 | `src/openalex.ts`、`src/openalex-works.ts` | 已有 `fetchWorkCard`（三态）与 `autocompleteWorks`；`workCardOf` 顶层导出；`isFreeOpenAlexPath` 暂不改（单实体计费先实测） |
 | M10 | `src/index.ts` | 导出 `workref` 与 `community` |
 | M11 | `src/present.ts` + `src/messages.ts`（现为转出口，文案在 `src/messages/`） | `presentWorkCard`、`presentCommunityWork`、`presentFrames` / `presentFrameChange`、`presentLadderGap`；`presentWorkTags` 识别 `quorum`；词典新增各键中英各一句 |

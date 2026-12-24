@@ -63,7 +63,7 @@
 | 引擎 | `src/types.ts` | 契约，一个字节不动。 |
 | 引擎 | `src/messages.ts 与 src/messages/{catalog,builtin,format,sections/*,text/*}.ts` | messages.ts 只逐名转出；catalog 是词典类型；builtin 按原键序把各片拼成中英两本；format 是合并与占位符三个小工具；sections（13 个）与 text（11 个）每个文件一个主题，同一组键中文在上、英文紧跟在下，每个不超过 250 行代码。子目录不建 index.ts。 |
 | 引擎 | `src/present.ts 与 src/present/{context,series,view,appraisal,binding,map,works,citation,tag-graph,settings,ledger,community,quality,frames}.ts` | present.ts 只逐名转出 74 个名字；每个文件一类界面，视图类型与视图函数放一起；context 是共用底座。 |
-| 引擎 | `src/service-{api,config,cache,records,read,bindings}.ts` | 服务门面的平铺拆分：对外类型与常量、配置合成、缓存与并发合并、站内记录装配、读者用的方法、编辑与作者用的方法。按前缀自动算服务端模块。 |
+| 引擎 | `src/service-{api,config,cache,context,records,external,read,bindings}.ts` | 服务门面的平铺拆分：对外类型与常量、配置合成、缓存与并发合并、上下文（类型、建法、各方法共用的兜底）、站内记录装配、向外部源取数、读者用的方法、编辑与作者用的方法。按前缀自动算服务端模块。 |
 | 引擎 | `src/routes.ts` | 中性路由表（不引服务端模块），http 与 client 各以原来的公开名字转出。 |
 | 引擎 | `src/community.ts 与 src/community-{decide,export,ports,refresh,shards}.ts、src/community-records.ts` | community.ts 只逐名转出；五个文件分别是裁决规则、导出读取与按字段的读取表、宿主端口、整包拉取与合并、分片存储。 |
 | 引擎 | `src/onsite.ts 与 src/onsite-{article,intake,counts}.ts` | onsite.ts 只逐名转出；输入形状、验形与审阅门（有序检查表）、计数与共现图与记录边。 |
@@ -72,7 +72,7 @@
 | 引擎 | `src/latest-per-actor.ts、src/effect-traits.ts、src/small-corpus.ts` | 内部小文件，不进 index.ts：「每人只算最新一条」唯一一份；效应量的小数位规则与适用结局，以度量联合为键；「记录太少」这条限定的门槛与判断。 |
 | 引擎 | `src/{ladder,charts,stats,tags,tagging,quality,synthesis,settings,ports,appraisal,filters,guards,features,manifest,dimensions,effects,workref,doi,orthography,url}.ts` | 原地不动或只做小改。ladder.ts 必须留实现（有测试读它的源码文本）。 |
 | 引擎 | `scripts/check-structure.mjs、scripts/structure/budget.json、scripts/compare-surface.mjs、scripts/compare-test-names.mjs` | 结构闸与只许变短的预算清单；搬家时手工用的两份比对脚本（入口的类型面与词典、用例全名只增不减）。 |
-| 引擎 | `test/type-surface.test.ts、test/ledger.test.ts、test/effects.test.ts、test/service-cache.test.ts、test/service-config.test.ts` | 新增的常驻测试。其余测试文件位置不变。 |
+| 引擎 | `test/type-surface.test.ts、test/ledger.test.ts、test/effects.test.ts、test/service-cache.test.ts、test/service-config.test.ts、test/service-context.test.ts` | 新增的常驻测试。其余测试文件位置不变。 |
 | 平台 | `scripts/{intake,export,sample,replay,check,redact,import,tag,abstracts,evaluate}.ts` | 十个命令入口，路径、命令名、退出码不变；互相不引入；业务规则搬去 lib。 |
 | 平台 | `scripts/lib/tagger.ts` | 冻结文件：会进打标签器版本哈希的全部定义，原样搬，文件头写明不许改字节。 |
 | 平台 | `scripts/lib/export-core.ts、scripts/lib/export-run.ts` | export-core 是拆成具名纯函数的导出内容；export-run 是运行、写出与导出文件清单表。 |
@@ -97,7 +97,7 @@
 | P0-5 | 引擎 | 同一规则只留一处（不拆大文件） | P0-1、P0-3、P0-4 | 低到中 | 测试过了 |
 | P0-6 | 引擎 | 词典按节拆开，中英上下相邻 | P0-1、P0-2、P0-4 | 中 | 测试过了 |
 | P0-7 | 引擎 | 视图按界面拆开，present.ts 只剩逐名转出 | P0-5、P0-6 | 中 | 没开始 |
-| P0-8 | 引擎 | 服务门面：闭包拆成显式上下文加平铺文件 | P0-2、P0-3、P0-4 | 高 | 没开始 |
+| P0-8 | 引擎 | 服务门面：闭包拆成显式上下文加平铺文件 | P0-2、P0-3、P0-4 | 高 | 测试过了 |
 | P0-9 | 引擎 | 路由表合一，http 改成分发表 | P0-1、P0-2、P0-4、P0-8 | 中 | 没开始 |
 | P0-10 | 引擎 | 社区模块：五件事分五个文件，再拆裁决与分片刷新 | P0-3、P0-4、P0-5 | 高 | 没开始 |
 | P0-11 | 引擎 | 站内入库：四件事分开，intakeArticle 改成有序检查表 | P0-3、P0-4、P0-5 | 中 | 没开始 |
@@ -275,6 +275,12 @@
 **实现**：1) 抽 service-api.ts（类型、DEFAULT_TTL、节点编号校验，叶子文件，避免回头引 service.ts 成环）；2) 抽 service-config.ts 与 service-cache.ts，各配直接测试；3) 定 ServiceContext，抽 service-records.ts；4) 九个方法搬进 service-read.ts 与 service-bindings.ts，方法体逐字搬，只把闭包变量换成 ctx.xxx；共享的可变状态挂在同一个 ctx 上；5) service.ts 只剩装配与逐名转出。
 
 **怎么算做完**：service.test.ts 不改一个断言全过；行为快照的服务端到端一节零差异；pnpm check:package 的客户端到读口到服务一趟通过；createEvidenceService 不超过 80 行；预算少一条。
+
+**实测（做完这一项时量的）**：场景是 `SMV-READABILITY-013`（缓存与配置不构造服务就能测）与 `SMV-READABILITY-014`（每个方法只收上下文）。先红的检查有两样：三份新测试直接引还不存在的文件（`test/service-cache.test.ts` 14 例、`test/service-config.test.ts` 10 例、`test/service-context.test.ts` 6 例，共 30 例）；预算里先删掉服务门面的三条，结构闸红在 `createEvidenceService` 559 行、`src/service.ts` 593 行代码、3 行超宽。拆完：`createEvidenceService` 15 行，`src/service.ts` 22 行代码（只有这一个函数声明，其余是逐名转出）；八个新文件按代码行是 api 76、config 69、cache 59、context 42、records 101、external 52、read 223、bindings 125，合计 769 行（原来一个文件 593 行），新文件里没有超宽的行；最长的函数是 `getTagMap` 59 行、`getNodeMap` 58 行、`suggestBindings` 58 行。预算里超长函数 7 → 6、超长文件 5 → 4、超宽行 132 → 129（计划写「少一条」，实际少三条）。四份快照零差异，`src/types.ts` 没动，`test/service.test.ts` 一个字没改全过；jest 从 1092 个用例到 1122 个，用例全名只增不减，每个场景编号的处数不减（标记从 264 处到 294 处）。搬法：辅助函数与方法体按行号从原文件切出来，机器核过——原文件的每一行代码要么逐字在新文件里，要么是下面列的几类改动。新测试再用 11 处临时改动确认会红后还原（写回时不看 `storable`、null 也写回、不合并并发、退避期不回 null、不看 `failed`、别的缓存也退避、两层配置换先后、后台的天数不生效、现读的设置不等、兜底改成往外抛、服务少接一个方法）。
+
+与计划不同的几处。一是文件比计划多两个：上下文的类型、建法与各方法共用的兜底放在 `service-context.ts`（放进 `service-api.ts` 会让「对外类型 → 配置 → 对外类型」绕成环，放进 `service-records.ts` 又名不副实）；向外部源取数的四条路（缩放包、示例、往里一层、机器匹配）放在 `service-external.ts`，不与站内记录混在一个文件里。测试也多一个 `test/service-context.test.ts`。二是方法是十个不是九个（`settings` 也算一个，放在读者那一组）。三是方法体不是把闭包变量逐个换成 `ctx.xxx`，而是在每个函数开头把要用的几样从上下文里取出来（`const { now, ext, cfg } = ctx`），下面的方法体一字不动：这样宿主给的 `log`、`now` 仍然不带 `this` 地被调用，与拆之前一样；被空值检查收窄过的 `ext`、`store` 在回调里也仍然是收窄过的。逐字之外的改动只有四类：辅助函数与方法的签名多一个上下文参数（调用处跟着多传一个）；三处超宽的行折开（`cached` 与 `certaintyFor` 的签名各折成几行，共现图的缓存键先算进一个常量再传）；`ok`、`fail`、`NODE_ID` 等从模块内改成文件之间导出（都不从入口转出）；配置的类型从「推出来的」改写成有名字的接口 `ServiceConfig`。四是并发合并用的表与退避用的小缓存没有挂在上下文上：它们是缓存读写自己的状态，收在 `createCachedRead` 造出来的那个实例里（这个工厂 53 行，里面的 `cached` 41 行）；共现图的小缓存与「没有这个节点」的小缓存挂在上下文上。五是 `docs/integration.md` 没动：里面没有指到服务内部的地方。六是没有分「搬」与「改写」两次提交：这一项没有改写的部分。
+
+搬的时候看到、没有修的（交维护者）：共现图的缓存键带了审阅门槛，没带同样会改变口径的账本设置（`ledger.apply`）与站内来源名、许可——后台改了这几项，五分钟内读到的还是旧口径下算的图；节点图谱在缩放包没问成时照样去取示例与往里一层，取回来又丢掉；代码选项里按秒给的缓存时长，在 `settings()` 回的生效设置里四舍五入成天数，不到半天的显示成 0 天（实际时长没错）。
 
 **风险**：高。「没问成不缓存」分散在各调用点，搬时逐个对 storable 参数；缓存键错一个字，接入方已有缓存全部失效。
 
@@ -630,6 +636,9 @@
 | 引擎 | 外部源的作品数查询（`src/openalex-group-by.ts` 的 `countWorks`） | 只查总数是不是数：负数、小数、无穷大都原样交回，会被拿去当分母 | 同一个文件里的分组计数对总数查的是「非负的安全整数」，两处口径不一 |
 | 引擎 | 外部源的一层节点列表（`src/openalex-taxonomy.ts` 的 `listNodes`） | 一页恰好放满、而响应里没有总数时，当成已经取全，不标残缺 | 分组计数遇到「满页又没有结束标记」是拒绝的；这里可能悄悄少了后面几页的兄弟 |
 | 引擎 | 按一批 DOI 取主主题（`src/openalex-candidates.ts` 的 `fetchPrimaryTopicsForDois`） | 发出去的 DOI 用仓里共用的归一函数，交回来的 DOI 另写了一遍（只转小写、去掉网址前缀） | 两套归一不是同一份；对方交回的写法带空白或别的前缀时，调用方按归一后的 DOI 对不上 |
+| 引擎 | 标签共现图的缓存键（`src/service-read.ts` 的 `getTagGraph`） | 键里带审阅门槛，不带账本怎么套（`ledger.apply`）、站内来源名与许可；这几项在后台改了之后，五分钟内读到的仍是改之前算的图 | 键上的注写的是「后台切换门槛后不会读到另一种口径下算的图」，账本怎么套同样改变口径，却没进键 |
+| 引擎 | 节点图谱（`src/service-read.ts` 的 `getNodeMap`） | 节点的缩放包这次没问成时，仍然去取示例与往里一层，取回来不用，整个回「这次没取到」 | 注写的是先问节点本身、免得为它花额度；只有外部源明说「没有」时才省下，没问成时照花 |
+| 引擎 | 生效设置里的缓存天数（`src/service-config.ts` 的 `toCfg`） | 代码选项按秒给的缓存时长，在 `settings()` 回的设置里四舍五入成天：不到半天的显示成 0 天，实际用的时长没错 | 后台页照这份设置显示会写成「0 天」，与真正生效的时长不符 |
 | 平台 | 贡献包的文件名（`packageName` 与 `isOwnPackage`） | 第 1000 片的包名是四位数字，但认「自己的包」时只认三位数字 | 超过 999 片的包不会被认成自己的 |
 | 平台 | 贡献包入库（`runImport`） | 按传入的时钟挑月份文件，而每行的时刻会被推到账本最后时刻之后：时钟落后于账本时，三月的行会写进二月的文件 | 行的时刻与它所在的文件对不上 |
 | 平台 | 入库流程，评议命令 | 认可或反对第 N 条，而那一条表单条目没有对象字段时，得到一条对象为空的评议，再被当成「对象不认识」拒掉 | 该在读命令时就说清楚指的那一条不能评议 |
