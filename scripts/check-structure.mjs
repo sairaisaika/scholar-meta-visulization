@@ -22,6 +22,8 @@
 // 任何一项比基线大、或基线里没有的条目，都失败——手改预算、删了预算重新量，都过不去。
 // 搬家或改名的超长项在预算的 moved 里登记「新键 → 基线里的旧键」（函数的键是「文件#函数名」，文件与超宽行的键是文件路径），
 // 新的一条不许比旧的大；几个文件从同一个旧文件分出来的，超宽行合起来不许比旧的多。
+// 因为性能不拆的超长函数，在预算的 exceptions 里登记「文件#函数名 → { reason: 为什么不拆, benchmark: 量出来的数 }」：
+// 两样都要写，benchmark 里要有数字；登记了的函数照样在 functions 里记行数、照样只许变短，函数达标了登记也要删。
 // 没有可比的基线时（不是 git 仓、基线提交取不到、基线里还没有预算）这一步跳过，通过的那一行会说明。
 // 推送到主干之后 CI 里的 origin/main 就是刚推上去的提交，自己比自己；所以这一步要在推送之前的本机 `pnpm check` 里拦。
 //
@@ -238,12 +240,14 @@ for (const rule of RULES) {
 // ── 预算 ─────────────────────────────────────────────────────────────
 const budgetPath = join(root, BUDGET)
 const NOTE = '结构闸的预算：今天超标的函数、文件、超宽行、还没拆的门面（还有几条别的语句）、不止一处的规则。只许变短变小；'
-  + 'moved 登记搬家或改名的条目「新键 → 基线里的旧键」。见 scripts/check-structure.mjs 顶上的说明。'
+  + 'moved 登记搬家或改名的条目「新键 → 基线里的旧键」。'
+  + 'exceptions 登记因为性能不拆的函数「文件#函数名 → { reason, benchmark }」。见 scripts/check-structure.mjs 顶上的说明。'
 const serialize = b => `${JSON.stringify({
   说明: NOTE, functions: b.functions, files: b.files, wideLines: b.wideLines, facades: b.facades, rules: b.rules,
   ...(Object.keys(b.moved ?? {}).length ? { moved: b.moved } : {}),
+  ...(Object.keys(b.exceptions ?? {}).length ? { exceptions: b.exceptions } : {}),
 }, null, 2)}\n`
-const empty = { functions: {}, files: {}, wideLines: {}, facades: {}, rules: {}, moved: {} }
+const empty = { functions: {}, files: {}, wideLines: {}, facades: {}, rules: {}, moved: {}, exceptions: {} }
 const stop = message => { console.log(`❌ ${message}`); process.exit(1) }
 const parseBudget = (text, where) => {
   let parsed
@@ -368,6 +372,14 @@ const liveKeys = b => new Set([
 for (const key of Object.keys(budget.moved)) {
   if (!liveKeys(budget).has(key)) slack.push(`预算的 moved 里登记了 ${key}，可预算里已经没有这一条；把这一条登记删掉（${RATCHET}）`)
 }
+/** 预算里记着的超长函数，写成「文件#函数名」 */
+const functionKeys = b => new Set(Object.entries(b.functions).flatMap(([file, fns]) => Object.keys(fns).map(name => `${file}#${name}`)))
+for (const [key, entry] of Object.entries(budget.exceptions)) {
+  if (!functionKeys(budget).has(key)) { slack.push(`预算的 exceptions 里登记了 ${key}，可 functions 里没有这个函数；把这一条登记删掉（${RATCHET}）`); continue }
+  const written = field => typeof entry?.[field] === 'string' && entry[field].trim() !== ''
+  if (!written('reason')) over.push(`${key} 登记为因为性能不拆，却没写原因（reason）`)
+  if (!written('benchmark') || !/\d/.test(entry.benchmark)) over.push(`${key} 登记为因为性能不拆，却没写基准数据（benchmark，要有量出来的数）`)
+}
 if (base.budget) {
   const old = base.budget
   const than = `基线（${BASE_REF}）`
@@ -422,7 +434,8 @@ if (write) {
     process.exit(1)
   }
   const live = liveKeys(actual)
-  if (slack.length) writeFileSync(budgetPath, serialize({ ...actual, moved: Object.fromEntries(Object.entries(budget.moved).filter(([key]) => live.has(key))) }))
+  const keep = (table, keys) => Object.fromEntries(Object.entries(table).filter(([key]) => keys.has(key)))
+  if (slack.length) writeFileSync(budgetPath, serialize({ ...actual, moved: keep(budget.moved, live), exceptions: keep(budget.exceptions, functionKeys(actual)) }))
   console.log(slack.length ? `✅ ${BUDGET} 收紧了 ${slack.length} 处` : `✅ ${BUDGET} 已经与实测一致`)
   process.exit(0)
 }
@@ -435,6 +448,6 @@ if (over.length + slack.length) {
 const count = o => Object.values(o).length
 const functionCount = Object.values(actual.functions).reduce((n, f) => n + count(f), 0)
 const wideCount = Object.values(actual.wideLines).reduce((n, w) => n + w, 0)
-console.log(`✅ 结构闸通过（${files.length} 个文件）。预算里还欠着：超长函数 ${functionCount} 个、超长文件 ${count(actual.files)} 个、` +
+console.log(`✅ 结构闸通过（${files.length} 个文件）。预算里还欠着：超长函数 ${functionCount} 个${count(budget.exceptions) ? `（其中 ${count(budget.exceptions)} 个写明了因为性能不拆）` : ''}、超长文件 ${count(actual.files)} 个、` +
   `超宽行 ${wideCount} 行（${count(actual.wideLines)} 个文件）、没拆的门面 ${count(actual.facades)} 个、不止一处的规则 ${count(actual.rules)} 条`)
 console.log(base.budget ? `   预算与基线（${BASE_REF}）逐项比过，没有放宽` : `   预算没有与基线比（${base.skipped}）`)

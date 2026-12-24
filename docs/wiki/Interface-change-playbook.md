@@ -14,7 +14,7 @@
 | 存储和缓存 | host-ports / [宿主依赖](Interface-map.md#host-ports) | ports 声明 → service.cached/onsiteRecords | cache miss/异常降级、账本失败、持久化/并发/失效责任 |
 | 标签键与主题绑定 | tag-normalization / [归一](Interface-map.md#tag-normalization) | tags.normalizeTag/resolveTagBinding | 历史索引、绑定、断言、缓存迁移；不是语义同义词合并 |
 | 模型与交换包 | tagger-contribution / [模型贡献](Interface-map.md#tagger-contribution) | tagging.runTagger + validateTagContribution 共用 sanitizeSuggestions | 缺置信度、词表 null/[]、去重/门槛/上限；模型版本与贡献包兼容 |
-| 信任与审核 | ledger-policy / [裁决](Interface-map.md#ledger-policy) | ledger.resolveWorkTags/checkAssertion；createTagLedger 内 write/decide | 最新立场、层级/争议/审核；written/unchanged/refused；append/putRequest 非原子 |
+| 信任与审核 | ledger-policy / [裁决](Interface-map.md#ledger-policy) | ledger.resolveWorkTags/checkAssertion；ledger-store 的 writeAssertions/decideRequest | 最新立场、层级/争议/审核；written/unchanged/refused；append/putRequest 非原子 |
 | 有效标签与统计 | ledger-integration / [应用](Interface-map.md#ledger-integration) | service.onsiteRecords → ledger.applyWorkTags → onsite.applyReviewGate | 召回含账本新增标签，先应用再筛选；争议排除、资格变更与缓存失效 |
 | 配置与规则暴露 | settings-contract / [配置](Interface-map.md#settings-contract) | settings 注册/校验/live/reader → manifest/消费入口 | 同步旧值、异步刷新、设置优先级；配置不等于实现新能力 |
 | 对外兼容与交付 | compatibility / [兼容](Interface-map.md#compatibility) | types 契约 → index/五入口 → features/guards/present/messages | 契约/行为/API 快照、CHANGELOG、必要迁移、安装包消费者测试 |

@@ -3,7 +3,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * 写法约定（0.6.12）：标签写成「vs X」表示 X 是对照（如「vs placebo」「vs Methylphenidate」）；X 是干预概念时也进对照组。
  * 分工（docs/wiki/Study-frames.md）：
- *   · 本体（有哪些概念、谁是谁的上位）归维护者的概念词表，本文件只读它；
+ *   · 本体（有哪些概念、谁是谁的上位）归维护者的概念词表，本文件只读它（建索引与校验词表在 `frames-vocabulary.ts`）；
  *   · 归类（这篇的槽是哪个概念）＝ 标签经词表解析：标签自己知道属于哪个槽，人不必选槽；
  *   · 可比（两篇算不算同一件事）＝ 本文件确定性地算，不让任何人逐对判断，也不给相似度分数——只说哪个槽对到哪一级。
  * 研究框架不带数字，永不参与数值合并；森林图仍只来自核对过的结果行（`buildSynthesisTable` 的闸不变）。
@@ -32,69 +32,20 @@ import type {
   EvidenceFrameNeighborhood, EvidenceFrameRing, EvidenceFrameSlotAlignment, EvidenceFrameTerm, EvidenceFrameValue, EvidenceStudyDesign, EvidenceStudyFrame,
 } from './types'
 import { EVIDENCE_FACET_SLOT, EVIDENCE_FRAME_SLOTS } from './types'
+import {
+  COHORT_SUPPORT, FRAME_DESIGN_TAGS, FRAME_PRIMARY_HINTS, PRIMARY, PRIMARY_REVIEW_TITLE, SECONDARY, SECONDARY_TITLE, TITLE_DESIGNS, TITLE_PRIMARY,
+} from './frames-design'
+import { indexConcepts, lineage, termOf } from './frames-vocabulary'
+import type { ConceptIndex } from './frames-vocabulary'
 import { normalizeTag } from './tags'
 
+export { FRAME_DESIGN_TAGS, FRAME_PRIMARY_HINTS } from './frames-design'
+export { CONCEPT_HIERARCHY_ISSUES, checkConceptHierarchy } from './frames-vocabulary'
+export type { ConceptHierarchyIssue, ConceptHierarchyIssueCode } from './frames-vocabulary'
+
 const CONCEPT_SLOTS: readonly EvidenceFrameConceptSlot[] = ['subject', 'intervention', 'comparison', 'outcome']
-const PRIMARY: ReadonlySet<EvidenceStudyDesign> = new Set(['rct', 'non_randomised_controlled', 'cohort', 'case_control', 'cross_sectional', 'case_series', 'qualitative', 'mixed_methods'])
-const SECONDARY: ReadonlySet<EvidenceStudyDesign> = new Set(['systematic_review', 'meta_analysis', 'narrative_review'])
-/** 上位最多看几级（概念词表规定 ≤ 3 级） */
-const MAX_DEPTH = 3
-
-/**
- * 常见研究设计的标签写法 → 设计取值（英文通用名，与站点无关）。键是 `normalizeTag` 之后的样子。
- * 「纵向研究」不在里面：它可以是队列，也可以是重复横断面，不替人猜。
- */
-export const FRAME_DESIGN_TAGS: Readonly<Record<string, EvidenceStudyDesign>> = {
-  'randomized controlled trial': 'rct', 'randomised controlled trial': 'rct', 'rct': 'rct', 'randomized clinical trial': 'rct',
-  'systematic review': 'systematic_review', 'meta analysis': 'meta_analysis', 'network meta analysis': 'meta_analysis',
-  'narrative review': 'narrative_review', 'cohort study': 'cohort', 'prospective cohort study': 'cohort',
-  'case control study': 'case_control', 'cross sectional study': 'cross_sectional', 'case series': 'case_series',
-  'qualitative study': 'qualitative', 'mixed methods': 'mixed_methods',
-  // 0.6.10：读摘要的模型用这些写法报设计
-  'non randomized controlled study': 'non_randomised_controlled', 'non randomised controlled study': 'non_randomised_controlled',
-  // 0.6.9：MeSH 里只在这种设计上用的主题词（「Randomized Controlled Trials as Topic」是讲试验的论文，不在这里）
-  // 「Cohort Studies」索引得宽、「Single-Blind Method」不代表随机：这两个只算原始研究（见 FRAME_PRIMARY_HINTS）
-  'case control studies': 'case_control', 'cross sectional studies': 'cross_sectional',
-  'qualitative research': 'qualitative', 'double blind method': 'rct', 'random allocation': 'rct',
-}
-
-/**
- * 只说明「这是一项原始研究」、说不出具体设计的写法（0.6.9；键是 `normalizeTag` 之后的样子）：纵向、前瞻、随访、登记、调查。
- * 它们让「设计同档」规则能区分原始研究与综述，但不推具体设计（前瞻研究可以是队列也可以是试验）。
- */
-export const FRAME_PRIMARY_HINTS: ReadonlySet<string> = new Set([
-  'longitudinal studies', 'longitudinal study', 'prospective studies', 'retrospective studies', 'follow up studies', 'registries',
-  'surveys and questionnaires', 'health surveys', 'feasibility studies', 'cohort studies', 'single blind method',
-  // 0.6.10：读摘要的模型认出是原始研究、但不属于任何一种标准设计（遗传关联、方法验证、动物或实验室研究）时报这个
-  'original research',
-])
-/** 「Cohort Studies」与这些同时出现才推成队列研究（独立评审抽查里它单独出现时把病例对照的影像研究推成了队列） */
-const COHORT_SUPPORT = new Set(['longitudinal studies', 'longitudinal study', 'prospective studies', 'follow up studies'])
-
-/**
- * 标题里明确写出的设计（0.6.9），按顺序取第一个命中的。只认明确的写法；「trial」单独出现、「open-label」这类说不准随机与否的不推设计，只算原始研究。
- * 非随机要排在随机前面（「non-randomized」里也有「randomized」）。
- */
-const TITLE_DESIGNS: ReadonlyArray<[RegExp, EvidenceStudyDesign]> = [
-  [/\b(non[- ]?randomi[sz]ed|quasi[- ]?experimental)\b/i, 'non_randomised_controlled'],
-  [/\b(randomi[sz]ed|double[- ]blind(ed)?|placebo[- ]controlled|sham[- ]controlled)\b/i, 'rct'],
-  [/\bcase[- ]control\b/i, 'case_control'],
-  [/\bcross[- ]sectional\b/i, 'cross_sectional'],
-  [/\bmixed[- ]methods?\b/i, 'mixed_methods'],
-  [/\b(qualitative|interview study|focus groups?|thematic analysis)\b/i, 'qualitative'],
-  [/\b(case reports?|case series|a case of)\b/i, 'case_series'],
-  // 标题有「cohort」但同时写着 baseline / prevalence 的，多半是对某一轮基线数据的横断面分析，不推队列
-  [/^(?!.*\b(baseline|prevalence)\b).*\bcohort\b/i, 'cohort'],
-]
-/** 标题里只说明是原始研究的写法 */
-const TITLE_PRIMARY = /\b(trial|register[- ]based|registry|nationwide|population[- ]based|longitudinal|prospective|follow[- ]up study|survey)\b/i
 
 export const FRAME_DEFAULTS = { limit: 50, minSharedTags: 2, maxShare: 0.2, minPoolForShare: 20 } as const
-
-/** 标题里明说是二次研究的写法（0.6.7）：只用来判断「是不是原始研究」，不推具体设计 */
-const SECONDARY_TITLE = /\b(systematic(?:\s+literature)?\s+review|meta-?\s?analys[ie]s|meta-?\s?regression|umbrella\s+review|scoping\s+review|narrative\s+review|literature\s+review|review\s+of\s+(?:reviews|the\s+literature)|^(?:an?\s+)?(?:(?:updated|comprehensive|critical|systematic|brief|narrative)\s+)?review\b)/i
-/** 带「review」但其实是原始研究的写法：病历 / 记录回顾 */
-const PRIMARY_REVIEW_TITLE = /\b(chart|records?|medical\s+records?|case\s+notes?|file)\s+review\b/i
 
 /** 研究框架的输入：与平台无关的最小形状（社区导出的作品用 `studyFrameFromCommunity` 换成它） */
 export interface StudyFrameInput {
@@ -113,49 +64,6 @@ export interface StudyFrameInput {
 export interface StudyFrameOptions {
   /** 额外的设计写法（键会过 `normalizeTag`），并到 `FRAME_DESIGN_TAGS` 上 */
   designTags?: Readonly<Record<string, EvidenceStudyDesign>>
-}
-
-interface ConceptIndex { sig: string; byKey: Map<string, EvidenceConcept>; byId: Map<string, EvidenceConcept>; lineage: Map<string, Set<string>>; generic: Set<string> }
-const indexCache = new WeakMap<readonly EvidenceConcept[], ConceptIndex>()
-/** 词表的签名：调用方改了数组（加、删、换概念）就重建索引 */
-const signature = (concepts: readonly EvidenceConcept[]) => `${concepts.length}\u0000${concepts.map((c) => `${c?.id}|${c?.status}|${(c?.broader ?? []).join(',')}|${(c?.aliases ?? []).length}|${c?.grouping === true ? 1 : 0}`).join('\u0001')}`
-
-function indexConcepts(concepts: readonly EvidenceConcept[]): ConceptIndex {
-  const sig = signature(concepts)
-  const hit = indexCache.get(concepts)
-  if (hit && hit.sig === sig) return hit
-  const byKey = new Map<string, EvidenceConcept>()
-  const byId = new Map<string, EvidenceConcept>()
-  for (const c of concepts) {
-    if (!c || c.status !== 'active') continue
-    byId.set(c.id, c)
-    if (EVIDENCE_FACET_SLOT[c.facet] === null) continue
-    for (const raw of [...Object.values(c.label ?? {}), ...(c.aliases ?? [])]) {
-      const k = normalizeTag(raw)
-      if (k && !byKey.has(k)) byKey.set(k, c)
-    }
-  }
-  // 泛概念：词表里有别的 active 概念把它当上位，或者词表把它标成只用来归类（0.6.6）
-  const generic = new Set<string>()
-  for (const c of byId.values()) { for (const b of c.broader ?? []) generic.add(b); if (c.grouping === true) generic.add(c.id) }
-  const out = { sig, byKey, byId, lineage: new Map<string, Set<string>>(), generic }
-  indexCache.set(concepts, out)
-  return out
-}
-
-/** 概念自己加上它往上最多 3 级的上位（多上位都算） */
-function lineage(id: string, idx: ConceptIndex): Set<string> {
-  const hit = idx.lineage.get(id)
-  if (hit) return hit
-  const out = new Set<string>([id])
-  let frontier = [id]
-  for (let d = 0; d < MAX_DEPTH && frontier.length > 0; d++) {
-    const next: string[] = []
-    for (const f of frontier) for (const b of idx.byId.get(f)?.broader ?? []) if (!out.has(b)) { out.add(b); next.push(b) }
-    frontier = next
-  }
-  idx.lineage.set(id, out)
-  return out
 }
 
 const designOf = (key: string, extra: ReadonlyMap<string, EvidenceStudyDesign>): EvidenceStudyDesign | null =>
@@ -279,13 +187,6 @@ function alignSlot(a: readonly EvidenceFrameValue[], b: readonly EvidenceFrameVa
   return { match: 'none', via: [] }
 }
 
-function termOf(key: string, idx: ConceptIndex, fallback: string): EvidenceFrameTerm {
-  const c = idx.byId.get(key)
-  if (!c) return { key, label: fallback }
-  const labels = { ...(c.label ?? {}) }
-  return { key, label: labels.en ?? Object.values(labels)[0] ?? fallback, labels }
-}
-
 function alignDesign(a: EvidenceStudyFrame, b: EvidenceStudyFrame): EvidenceFrameMatch {
   if (!a.design || !b.design) return a.primary === null || b.primary === null ? 'unknown' : a.primary === b.primary ? 'broader' : 'none'
   if (a.design.value === b.design.value) return 'exact'
@@ -341,15 +242,65 @@ export function alignStudyFrames(
   return alignSeed(seed, others, others.length + 1, documentFrequency([seed, ...others]), indexConcepts(concepts), concepts, alignParams(opts))
 }
 
+interface ShareTests { informative: (key: string) => boolean; ubiquitous: (v: EvidenceFrameValue) => boolean }
+
 /**
  * 「算不算常见」的两个判断，整池对齐与逐个种子对齐共用同一份：`n` 与 `df` 按整个池（含种子）数。
  * `informative(键)`：池不到 `minPool` 篇，或这个键出现的比例不超过 `maxShare`。
  */
-function shareTests(n: number, df: ReadonlyMap<string, number>, p: AlignParams) {
+function shareTests(n: number, df: ReadonlyMap<string, number>, p: AlignParams): ShareTests {
   const informative = (k: string) => n < p.minPool || (df.get(k) ?? 0) / n <= p.maxShare
   // 0.6.11：出现在太多作品上的概念（这个语料里的 ADHD）对齐时从两边拿掉——人人都有的东西不说明两篇在做同一件事
   const ubiquitous = (v: EvidenceFrameValue) => !informative(`k\u0000${v.key}`)
   return { informative, ubiquitous }
+}
+
+/** 一篇作品的内容组能与谁对上：倒排用的键，去重后按组的先后排（键怎么取见 `buildPostings` 的 (a)） */
+function slotKeysOf(f: EvidenceStudyFrame, idx: ConceptIndex, ubiquitous: ShareTests['ubiquitous']): Set<string> {
+  const st = new Set<string>()
+  for (const slot of CONCEPT_SLOTS) {
+    const vs = f.slots[slot]
+    if (slot === 'subject') {
+      const common = new Set(vs.filter(ubiquitous).flatMap((v) => (v.concept_id ? [v.concept_id, ...lineage(v.concept_id, idx)] : [v.key])))
+      for (const v of vs) {
+        if (v.concept_id) { for (const c of lineage(v.concept_id, idx)) if (!common.has(c)) st.add(`${slot}\u0000c\u0000${c}`) }
+        else if (!common.has(v.key)) st.add(`${slot}\u0000k\u0000${v.key}`)
+      }
+    } else {
+      for (const v of vs) {
+        if (ubiquitous(v)) continue
+        if (v.concept_id) for (const c of lineage(v.concept_id, idx)) st.add(`${slot}\u0000c\u0000${c}`)
+        else st.add(`${slot}\u0000k\u0000${v.key}`)
+      }
+    }
+  }
+  return st
+}
+
+/**
+ * 整池对齐的倒排索引（只为了快，不定规则）：键 → 哪几篇有它，外加每一篇各有哪些键。
+ *
+ * 进任何一圈的必要条件（圈的定义见 `ringOf`）只有两种，候选＝满足其中之一的作品，比真正的邻居只多不少：
+ *   (a) 某个内容组对到「一样」或「同一个上位」——核心、相近必有，相关的第二个条件也是它；
+ *   (b) 共享至少 1 个不算常见的主题，并共享至少 minShared 个不算常见的标签键——相关的第一个条件，这里按原样数。
+ * (a) 的索引键：干预、对照、结局＝去掉人人都有的值以后，每个值的概念及其上位（没解析到概念的用标签键）——两边有一个键相同 ⇔ 这一组对到一样或上位；
+ *   研究对象＝完整的值的概念及其上位（没解析到概念的用标签键），去掉这一篇里人人都有的值带出来的那些——只靠它们对上的会降为 common，不算对上。
+ */
+function buildPostings(frames: readonly EvidenceStudyFrame[], idx: ConceptIndex, { informative, ubiquitous }: ShareTests) {
+  const post = (m: Map<string, number[]>, k: string, i: number) => { const a = m.get(k); if (a) a.push(i); else m.set(k, [i]) }
+  const slotPost = new Map<string, number[]>(), topicPost = new Map<string, number[]>(), keyPost = new Map<string, number[]>()
+  const slotTok: string[][] = [], topicTok: string[][] = [], keyTok: string[][] = []
+  for (let i = 0; i < frames.length; i++) {
+    const f = frames[i]!
+    const st = slotKeysOf(f, idx, ubiquitous)
+    const tt = [...new Set(f.topic_ids)].filter((t) => informative(`t\u0000${t}`))
+    const kt = [...new Set(allValues(f).map((v) => v.key))].filter((k) => informative(`k\u0000${k}`))
+    slotTok.push([...st]); topicTok.push(tt); keyTok.push(kt)
+    for (const k of st) post(slotPost, k, i)
+    for (const k of tt) post(topicPost, k, i)
+    for (const k of kt) post(keyPost, k, i)
+  }
+  return { slotPost, topicPost, keyPost, slotTok, topicTok, keyTok }
 }
 
 /**
@@ -369,41 +320,7 @@ export function alignStudyFramePool(
   const frames = uniqueFrames(pool, null)
   const n = frames.length
   const df = documentFrequency(frames)
-  const { informative, ubiquitous } = shareTests(n, df, p)
-  // 进任何一圈的必要条件（圈的定义见 alignSeed）只有两种，候选＝满足其中之一的作品，比真正的邻居只多不少：
-  //   (a) 某个内容组对到「一样」或「同一个上位」——核心、相近必有，相关的第二个条件也是它；
-  //   (b) 共享至少 1 个不算常见的主题，并共享至少 minShared 个不算常见的标签键——相关的第一个条件，这里按原样数。
-  // (a) 的索引键：干预、对照、结局＝去掉人人都有的值以后，每个值的概念及其上位（没解析到概念的用标签键）——两边有一个键相同 ⇔ 这一组对到一样或上位；
-  //   研究对象＝完整的值的概念及其上位（没解析到概念的用标签键），去掉这一篇里人人都有的值带出来的那些——只靠它们对上的会降为 common，不算对上。
-  const post = (m: Map<string, number[]>, k: string, i: number) => { const a = m.get(k); if (a) a.push(i); else m.set(k, [i]) }
-  const slotPost = new Map<string, number[]>(), topicPost = new Map<string, number[]>(), keyPost = new Map<string, number[]>()
-  const slotTok: string[][] = [], topicTok: string[][] = [], keyTok: string[][] = []
-  for (let i = 0; i < n; i++) {
-    const f = frames[i]!
-    const st = new Set<string>()
-    for (const slot of CONCEPT_SLOTS) {
-      const vs = f.slots[slot]
-      if (slot === 'subject') {
-        const common = new Set(vs.filter(ubiquitous).flatMap((v) => (v.concept_id ? [v.concept_id, ...lineage(v.concept_id, idx)] : [v.key])))
-        for (const v of vs) {
-          if (v.concept_id) { for (const c of lineage(v.concept_id, idx)) if (!common.has(c)) st.add(`${slot}\u0000c\u0000${c}`) }
-          else if (!common.has(v.key)) st.add(`${slot}\u0000k\u0000${v.key}`)
-        }
-      } else {
-        for (const v of vs) {
-          if (ubiquitous(v)) continue
-          if (v.concept_id) for (const c of lineage(v.concept_id, idx)) st.add(`${slot}\u0000c\u0000${c}`)
-          else st.add(`${slot}\u0000k\u0000${v.key}`)
-        }
-      }
-    }
-    const tt = [...new Set(f.topic_ids)].filter((t) => informative(`t\u0000${t}`))
-    const kt = [...new Set(allValues(f).map((v) => v.key))].filter((k) => informative(`k\u0000${k}`))
-    slotTok.push([...st]); topicTok.push(tt); keyTok.push(kt)
-    for (const k of st) post(slotPost, k, i)
-    for (const k of tt) post(topicPost, k, i)
-    for (const k of kt) post(keyPost, k, i)
-  }
+  const { slotPost, topicPost, keyPost, slotTok, topicTok, keyTok } = buildPostings(frames, idx, shareTests(n, df, p))
   // 记号数组：mark[j] === i 表示 j 已是种子 i 的候选；每换一个种子不用清零
   const mark = new Int32Array(n).fill(-1), topicMark = new Int32Array(n).fill(-1), countMark = new Int32Array(n).fill(-1), count = new Int32Array(n)
   const out: EvidenceFrameNeighborhood[] = []
@@ -426,83 +343,116 @@ export function alignStudyFramePool(
   return out
 }
 
-/**
- * 一个种子对一批作品。`others` 是要与种子逐组比的作品（不含种子、作品键不重复）：逐篇对齐时是整个池，整池对齐时只是候选；
- * `n` 与 `df` 总是按整个池（含种子）数的，所以「人人都有」的判断不随 `others` 变。
- */
-function alignSeed(
-  seed: EvidenceStudyFrame, others: readonly EvidenceStudyFrame[], n: number, df: ReadonlyMap<string, number>,
-  idx: ConceptIndex, concepts: readonly EvidenceConcept[], p: AlignParams,
-): EvidenceFrameNeighborhood {
-  const { limit, minShared } = p
-  const { informative, ubiquitous } = shareTests(n, df, p)
-  const alignInformative = (slot: EvidenceFrameConceptSlot, f: EvidenceStudyFrame): { match: EvidenceFrameMatch; via: string[] } => {
-    const a = seed.slots[slot], b = f.slots[slot]
-    if (slot === 'subject') {
-      // 研究对象是限定条件：用完整的值比较（儿童对成人照旧是 none，再常见的年龄段也要比）；
-      // 只有「一样 / 同一个上位」完全靠人人都有的概念撑起来时，才降为 common（独立评审：把年龄段也拿掉会让儿童与成人研究混进核心）
-      const r = alignSlot(a, b, idx, true)
-      if (r.match !== 'exact' && r.match !== 'broader') return r
-      const common = new Set([...a, ...b].filter(ubiquitous).flatMap((v) => (v.concept_id ? [v.concept_id, ...lineage(v.concept_id, idx)] : [v.key])))
-      return r.via.every((id) => common.has(id)) ? { match: 'common', via: r.via } : r
-    }
-    const a2 = a.filter((v) => !ubiquitous(v)), b2 = b.filter((v) => !ubiquitous(v))
-    if ((a2.length === 0 || b2.length === 0) && a.length > 0 && b.length > 0) {
-      // 两边都找：同一概念两种写法、只有一种写法人人都有时，从哪一边当种子都得算出同一个结果（邻居关系对称靠这一处）
-      const id = (v: EvidenceFrameValue) => v.concept_id ?? v.key
-      const sharedFrom = (x: readonly EvidenceFrameValue[], y: readonly EvidenceFrameValue[]) => x.filter((v) => ubiquitous(v) && y.some((w) => id(w) === id(v)))
-      const shared = [...sharedFrom(a, b), ...sharedFrom(b, a)]
-      if (shared.length > 0) return { match: 'common', via: [...new Set(shared.map((v) => v.concept_id ?? v.key))].sort() }
-    }
-    return alignSlot(a2, b2, idx, false)
-  }
-  const seedKeys = new Set(allValues(seed).map((v) => v.key))
-  const seedTopics = new Set(seed.topic_ids)
+/** 对齐一个种子时，比每一篇都要用的东西；一个种子一份，不按篇新建 */
+interface SeedContext extends ShareTests {
+  seed: EvidenceStudyFrame
+  idx: ConceptIndex
+  minShared: number
+  seedKeys: ReadonlySet<string>
+  seedTopics: ReadonlySet<string>
+}
 
-  const neighbors: EvidenceFrameNeighbor[] = []
-  // 内容上做同一件事（干预与结局都一样、其余已知的组也一样）的作品：不论设计，都是「缺数字队列」的来源
-  const sameThing = new Set<string>()
-  for (const f of others) {
-    const slots: EvidenceFrameSlotAlignment[] = EVIDENCE_FRAME_SLOTS.map((slot) => {
-      if (slot === 'design') return { slot, match: alignDesign(seed, f), via: [], seed: seed.design ? [seed.design.value] : [], other: f.design ? [f.design.value] : [] }
-      const r = alignInformative(slot, f)
-      return { slot, match: r.match, via: r.via.map((id) => termOf(id, idx, id)), seed: names(seed.slots[slot]), other: names(f.slots[slot]) }
-    })
-    const content = slots.filter((s) => s.slot !== 'design')
-    // 「只共享人人都有的」不算知道：它不说明两篇在做同一件事
-    const known = content.filter((s) => s.match !== 'unknown' && s.match !== 'common')
-    const at = (slot: EvidenceFrameConceptSlot) => content.find((s) => s.slot === slot)!.match
-    const sharedTopics = f.topic_ids.filter((t) => seedTopics.has(t) && informative(`t\u0000${t}`)).sort()
-    const sharedTags = [...new Set(allValues(f).map((v) => v.key))].filter((k) => seedKeys.has(k) && informative(`k\u0000${k}`)).sort()
-    let ring: EvidenceFrameRing | null = null
-    const same = at('intervention') === 'exact' && at('outcome') === 'exact' && known.every((s) => s.match === 'exact')
-    if (same) sameThing.add(f.work_id)
-    // 0.6.13：核心还要求对上的干预是两边的主角——一样的干预至少占每一边干预概念的一半。列了一串干预的泛泛综述（药、运动、神经反馈）
-    // 只因其中一样对上了，不进核心、进相近（独立评审：一篇这样的综述占了 6 个错配里的 3 个）。
-    // 按概念数（同一概念的别名算一个）；同一边里是另一个值的上位的（「兴奋剂」之于「哌甲酯」）不计入；人人都有的不计入（与对齐一致）；
-    // 原始研究不受这条限制（多臂试验里那一臂的数字照样能抽），缺数字队列也不受（照旧按「做同一件事」）
-    const ivVia = new Set(content.find((s) => s.slot === 'intervention')!.via.map((t) => t.key))
-    const focused = (frame: EvidenceStudyFrame) => {
-      if (frame.primary === true) return true
-      const ids = [...new Set(frame.slots.intervention.filter((v) => !ubiquitous(v)).map((v) => v.concept_id ?? v.key))]
-      const leaves = ids.filter((id) => !ids.some((other) => other !== id && idx.byId.has(other) && lineage(other, idx).has(id)))
-      return leaves.length === 0 || 2 * leaves.filter((id) => ivVia.has(id)).length >= leaves.length
-    }
-    // 0.6.7：核心还要求设计同档——一边原始研究、一边综述 / meta 分析的进相近（设计「不知道」不算不同档）
-    if (same && slots.find((s) => s.slot === 'design')!.match !== 'none' && focused(seed) && focused(f)) ring = 'core'
-    else if (same) ring = 'near'
-    else if (known.length >= 2 && known.every((s) => s.match !== 'none') && (at('intervention') !== 'unknown' || at('outcome') !== 'unknown')) ring = 'near'
-    else if ((sharedTopics.length >= 1 && sharedTags.length >= minShared) || known.some((s) => s.match === 'exact')) ring = 'related'
-    if (!ring) continue
-    neighbors.push({ work_id: f.work_id, title: f.title, year: f.year, ring, primary: f.primary, rows: f.rows, slots, shared_topics: sharedTopics, shared_tags: sharedTags })
+/** 种子与一篇作品的一个内容组对到哪一级；只靠人人都有的概念对上的降为 common */
+function alignInformative(slot: EvidenceFrameConceptSlot, f: EvidenceStudyFrame, ctx: SeedContext): { match: EvidenceFrameMatch; via: string[] } {
+  const { seed, idx, ubiquitous } = ctx
+  const a = seed.slots[slot], b = f.slots[slot]
+  if (slot === 'subject') {
+    // 研究对象是限定条件：用完整的值比较（儿童对成人照旧是 none，再常见的年龄段也要比）；
+    // 只有「一样 / 同一个上位」完全靠人人都有的概念撑起来时，才降为 common（独立评审：把年龄段也拿掉会让儿童与成人研究混进核心）
+    const r = alignSlot(a, b, idx, true)
+    if (r.match !== 'exact' && r.match !== 'broader') return r
+    const common = new Set([...a, ...b].filter(ubiquitous).flatMap((v) => (v.concept_id ? [v.concept_id, ...lineage(v.concept_id, idx)] : [v.key])))
+    return r.via.every((id) => common.has(id)) ? { match: 'common', via: r.via } : r
   }
+  const a2 = a.filter((v) => !ubiquitous(v)), b2 = b.filter((v) => !ubiquitous(v))
+  if ((a2.length === 0 || b2.length === 0) && a.length > 0 && b.length > 0) {
+    // 两边都找：同一概念两种写法、只有一种写法人人都有时，从哪一边当种子都得算出同一个结果（邻居关系对称靠这一处）
+    const id = (v: EvidenceFrameValue) => v.concept_id ?? v.key
+    const sharedFrom = (x: readonly EvidenceFrameValue[], y: readonly EvidenceFrameValue[]) =>
+      x.filter((v) => ubiquitous(v) && y.some((w) => id(w) === id(v)))
+    const shared = [...sharedFrom(a, b), ...sharedFrom(b, a)]
+    if (shared.length > 0) return { match: 'common', via: [...new Set(shared.map((v) => v.concept_id ?? v.key))].sort() }
+  }
+  return alignSlot(a2, b2, idx, false)
+}
+
+/** 种子与一篇作品逐组对齐（含设计），按契约里各组的先后 */
+function alignSlots(f: EvidenceStudyFrame, ctx: SeedContext): EvidenceFrameSlotAlignment[] {
+  const { seed, idx } = ctx
+  return EVIDENCE_FRAME_SLOTS.map((slot) => {
+    if (slot === 'design') {
+      return { slot, match: alignDesign(seed, f), via: [], seed: seed.design ? [seed.design.value] : [], other: f.design ? [f.design.value] : [] }
+    }
+    const r = alignInformative(slot, f, ctx)
+    return { slot, match: r.match, via: r.via.map((id) => termOf(id, idx, id)), seed: names(seed.slots[slot]), other: names(f.slots[slot]) }
+  })
+}
+
+/**
+ * 0.6.13：核心还要求对上的干预（`ivVia`）是这一边的主角——一样的干预至少占这一边干预概念的一半。列了一串干预的泛泛综述（药、运动、神经反馈）
+ * 只因其中一样对上了，不进核心、进相近（独立评审：一篇这样的综述占了 6 个错配里的 3 个）。
+ * 按概念数（同一概念的别名算一个）；同一边里是另一个值的上位的（「兴奋剂」之于「哌甲酯」）不计入；人人都有的不计入（与对齐一致）；
+ * 原始研究不受这条限制（多臂试验里那一臂的数字照样能抽），缺数字队列也不受（照旧按「做同一件事」）
+ */
+function isFocused(frame: EvidenceStudyFrame, ivVia: ReadonlySet<string>, { idx, ubiquitous }: SeedContext): boolean {
+  if (frame.primary === true) return true
+  const ids = [...new Set(frame.slots.intervention.filter((v) => !ubiquitous(v)).map((v) => v.concept_id ?? v.key))]
+  const leaves = ids.filter((id) => !ids.some((other) => other !== id && idx.byId.has(other) && lineage(other, idx).has(id)))
+  return leaves.length === 0 || 2 * leaves.filter((id) => ivVia.has(id)).length >= leaves.length
+}
+
+/**
+ * 一篇作品进哪一圈；哪一圈都不进回 null。圈的规则（见文件顶上「圈」一条）只写在这里。
+ * `known` 是说得清的内容组，`same` 是「内容上做同一件事」，`shares` 是「共享的主题与标签够多」。
+ */
+function ringOf(
+  f: EvidenceStudyFrame, slots: readonly EvidenceFrameSlotAlignment[], known: readonly EvidenceFrameSlotAlignment[],
+  same: boolean, shares: boolean, ctx: SeedContext,
+): EvidenceFrameRing | null {
+  const at = (slot: EvidenceFrameSlotAlignment['slot']) => slots.find((s) => s.slot === slot)!
+  if (same) {
+    // 0.6.7：核心还要求设计同档——一边原始研究、一边综述 / meta 分析的进相近（设计「不知道」不算不同档）
+    if (at('design').match === 'none') return 'near'
+    const ivVia = new Set(at('intervention').via.map((t) => t.key))
+    return isFocused(ctx.seed, ivVia, ctx) && isFocused(f, ivVia, ctx) ? 'core' : 'near'
+  }
+  const knowsMain = at('intervention').match !== 'unknown' || at('outcome').match !== 'unknown'
+  if (known.length >= 2 && known.every((s) => s.match !== 'none') && knowsMain) return 'near'
+  if (shares || known.some((s) => s.match === 'exact')) return 'related'
+  return null
+}
+
+/** 一篇作品算成种子的邻居；哪一圈都不进回 null。做同一件事的（不论进哪一圈）记进 `sameThing` */
+function neighborOf(f: EvidenceStudyFrame, ctx: SeedContext, sameThing: Set<string>): EvidenceFrameNeighbor | null {
+  const { informative, minShared, seedKeys, seedTopics } = ctx
+  const slots = alignSlots(f, ctx)
+  const content = slots.filter((s) => s.slot !== 'design')
+  // 「只共享人人都有的」不算知道：它不说明两篇在做同一件事
+  const known = content.filter((s) => s.match !== 'unknown' && s.match !== 'common')
+  const at = (slot: EvidenceFrameConceptSlot) => content.find((s) => s.slot === slot)!.match
+  const sharedTopics = f.topic_ids.filter((t) => seedTopics.has(t) && informative(`t\u0000${t}`)).sort()
+  const sharedTags = [...new Set(allValues(f).map((v) => v.key))].filter((k) => seedKeys.has(k) && informative(`k\u0000${k}`)).sort()
+  const same = at('intervention') === 'exact' && at('outcome') === 'exact' && known.every((s) => s.match === 'exact')
+  if (same) sameThing.add(f.work_id)
+  const ring = ringOf(f, slots, known, same, sharedTopics.length >= 1 && sharedTags.length >= minShared, ctx)
+  if (!ring) return null
+  return {
+    work_id: f.work_id, title: f.title, year: f.year, ring, primary: f.primary, rows: f.rows, slots, shared_topics: sharedTopics, shared_tags: sharedTags,
+  }
+}
+
+/** 邻居的先后（就地排）：圈、同圈里对到「一样」的组多的在前、年份新的在前、作品键 */
+function sortNeighbors(neighbors: EvidenceFrameNeighbor[]): void {
   const order: Record<EvidenceFrameRing, number> = { core: 0, near: 1, related: 2 }
   const exactCount = (x: EvidenceFrameNeighbor) => x.slots.filter((s) => s.slot !== 'design' && s.match === 'exact').length
-  neighbors.sort((a, b) => order[a.ring] - order[b.ring] || exactCount(b) - exactCount(a) || (b.year ?? -1) - (a.year ?? -1) || (a.work_id < b.work_id ? -1 : a.work_id > b.work_id ? 1 : 0))
-  const counts: Record<EvidenceFrameRing, number> = { core: 0, near: 0, related: 0 }
-  for (const x of neighbors) counts[x.ring]++
+  neighbors.sort((a, b) => order[a.ring] - order[b.ring] || exactCount(b) - exactCount(a) || (b.year ?? -1) - (a.year ?? -1)
+    || (a.work_id < b.work_id ? -1 : a.work_id > b.work_id ? 1 : 0))
+}
 
-  // 证据地图：种子与核心、相近圈里的原始研究，干预 × 结局各有几篇
+/** 证据地图：种子与核心、相近圈里的原始研究，干预 × 结局各有几篇 */
+function evidenceMap(
+  seed: EvidenceStudyFrame, neighbors: readonly EvidenceFrameNeighbor[], others: readonly EvidenceStudyFrame[], idx: ConceptIndex,
+): EvidenceFrameNeighborhood['map'] {
   const byId = new Map(others.map((f) => [f.work_id, f]))
   const mapWorks = [seed, ...neighbors.filter((x) => x.ring !== 'related').map((x) => byId.get(x.work_id)!)].filter((f) => f.primary === true)
   // 同一个概念的不同写法（MPH / Methylphenidate）并成一行；没解析到概念的按标签键
@@ -514,78 +464,57 @@ function alignSeed(
   const keysOf = (f: EvidenceStudyFrame, slot: 'intervention' | 'outcome') => new Set(f.slots[slot].map((v) => v.concept_id ?? v.key))
   const interventions = axis('intervention')
   const outcomes = axis('outcome')
-  const cells = interventions.map((i) => outcomes.map((o) => mapWorks.filter((f) => keysOf(f, 'intervention').has(i.key) && keysOf(f, 'outcome').has(o.key)).length))
+  const cells = interventions.map((i) => outcomes.map((o) =>
+    mapWorks.filter((f) => keysOf(f, 'intervention').has(i.key) && keysOf(f, 'outcome').has(o.key)).length))
+  return { interventions, outcomes, cells, studies: mapWorks.length }
+}
 
-  const queue = [
-    ...(seed.primary === true && seed.rows === 0 ? [seed.work_id] : []),
-    // 内容上做同一件事的原始研究（种子是综述时它们在相近圈，照样是该去抽数字的）
-    ...neighbors.filter((x) => sameThing.has(x.work_id) && x.primary === true && x.rows === 0).map((x) => x.work_id),
-  ]
+/** 图注：这一份邻居有哪些要提醒读者的（只看种子与词表） */
+function caveatsOf(seed: EvidenceStudyFrame, concepts: readonly EvidenceConcept[]): EvidenceFrameCaveat[] {
   const caveats: EvidenceFrameCaveat[] = []
   if (concepts.length === 0) caveats.push('no_concepts')
   const seedVals = CONCEPT_SLOTS.flatMap((s) => seed.slots[s])
   if (seedVals.length > 0 && seedVals.every((v) => v.source === 'model')) caveats.push('model_only')
   if (seed.primary === false) caveats.push('seed_is_secondary')
   if (CONCEPT_SLOTS.filter((s) => seed.slots[s].length > 0).length < 2) caveats.push('few_slots')
+  return caveats
+}
+
+/**
+ * 一个种子对一批作品。`others` 是要与种子逐组比的作品（不含种子、作品键不重复）：逐篇对齐时是整个池，整池对齐时只是候选；
+ * `n` 与 `df` 总是按整个池（含种子）数的，所以「人人都有」的判断不随 `others` 变。
+ */
+function alignSeed(
+  seed: EvidenceStudyFrame, others: readonly EvidenceStudyFrame[], n: number, df: ReadonlyMap<string, number>,
+  idx: ConceptIndex, concepts: readonly EvidenceConcept[], p: AlignParams,
+): EvidenceFrameNeighborhood {
+  const { limit, minShared } = p
+  const { informative, ubiquitous } = shareTests(n, df, p)
+  const seedKeys = new Set(allValues(seed).map((v) => v.key))
+  const seedTopics = new Set(seed.topic_ids)
+  const ctx: SeedContext = { seed, idx, minShared, informative, ubiquitous, seedKeys, seedTopics }
+
+  const neighbors: EvidenceFrameNeighbor[] = []
+  // 内容上做同一件事（干预与结局都一样、其余已知的组也一样）的作品：不论设计，都是「缺数字队列」的来源
+  const sameThing = new Set<string>()
+  for (const f of others) {
+    const neighbor = neighborOf(f, ctx, sameThing)
+    if (neighbor) neighbors.push(neighbor)
+  }
+  sortNeighbors(neighbors)
+  const counts: Record<EvidenceFrameRing, number> = { core: 0, near: 0, related: 0 }
+  for (const x of neighbors) counts[x.ring]++
+  const queue = [
+    ...(seed.primary === true && seed.rows === 0 ? [seed.work_id] : []),
+    // 内容上做同一件事的原始研究（种子是综述时它们在相近圈，照样是该去抽数字的）
+    ...neighbors.filter((x) => sameThing.has(x.work_id) && x.primary === true && x.rows === 0).map((x) => x.work_id),
+  ]
   return {
     seed, counts, neighbors: neighbors.slice(0, limit), truncated: Math.max(0, neighbors.length - limit),
-    map: { interventions, outcomes, cells, studies: mapWorks.length }, queue, caveats,
+    map: evidenceMap(seed, neighbors, others, idx), queue, caveats: caveatsOf(seed, concepts),
   }
 }
 
 function allValues(f: EvidenceStudyFrame): EvidenceFrameValue[] {
   return [...CONCEPT_SLOTS.flatMap((s) => f.slots[s]), ...f.other]
-}
-
-// ── 概念词表的校验（给任何标注平台用：导出前跑一遍）──────────────────────────────
-export const CONCEPT_HIERARCHY_ISSUES = ['duplicate_id', 'unknown_broader', 'cross_facet_broader', 'cycle', 'too_deep', 'ambiguous_alias'] as const
-export type ConceptHierarchyIssueCode = (typeof CONCEPT_HIERARCHY_ISSUES)[number]
-export interface ConceptHierarchyIssue { code: ConceptHierarchyIssueCode; concept_id: string; detail: string }
-
-/**
- * 概念词表能不能拿来对齐研究框架：id 不重复；`broader` 指向存在的、同一分面的概念；没有环；往上不超过 3 级；
- * 一个写法（归一后）只指向一个概念，不分分面——标签不带分面，同一个词在两个分面里就分不清该进哪一组。只看 active 的概念。
- */
-export function checkConceptHierarchy(concepts: readonly EvidenceConcept[]): ConceptHierarchyIssue[] {
-  const issues: ConceptHierarchyIssue[] = []
-  const byId = new Map<string, EvidenceConcept>()
-  for (const c of concepts) {
-    if (!c || c.status !== 'active') continue
-    if (byId.has(c.id)) issues.push({ code: 'duplicate_id', concept_id: c.id, detail: c.id })
-    else byId.set(c.id, c)
-  }
-  const aliasOwner = new Map<string, string>()
-  for (const c of byId.values()) {
-    for (const b of c.broader ?? []) {
-      const p = byId.get(b)
-      if (!p) issues.push({ code: 'unknown_broader', concept_id: c.id, detail: b })
-      else if (p.facet !== c.facet) issues.push({ code: 'cross_facet_broader', concept_id: c.id, detail: `${b} (${p.facet})` })
-    }
-    for (const raw of new Set([...Object.values(c.label ?? {}), ...(c.aliases ?? [])].map((x) => normalizeTag(x)).filter((k): k is string => !!k))) {
-      const k = raw
-      const owner = aliasOwner.get(k)
-      if (owner && owner !== c.id) issues.push({ code: 'ambiguous_alias', concept_id: c.id, detail: `${raw} → ${owner}` })
-      else aliasOwner.set(k, c.id)
-    }
-  }
-  // 最长上位链：深度优先，遇到正在走的节点就是环
-  const depth = new Map<string, number>()
-  const walking = new Set<string>()
-  const cyclic = new Set<string>()
-  const longest = (id: string): number => {
-    if (depth.has(id)) return depth.get(id)!
-    if (walking.has(id)) { cyclic.add(id); return 0 }
-    walking.add(id)
-    let d = 0
-    for (const b of byId.get(id)?.broader ?? []) if (byId.has(b)) d = Math.max(d, 1 + longest(b))
-    walking.delete(id)
-    depth.set(id, d)
-    return d
-  }
-  for (const id of byId.keys()) {
-    const d = longest(id)
-    if (d > MAX_DEPTH) issues.push({ code: 'too_deep', concept_id: id, detail: String(d) })
-  }
-  for (const id of [...cyclic].sort()) issues.push({ code: 'cycle', concept_id: id, detail: id })
-  return issues.sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : a.concept_id < b.concept_id ? -1 : a.concept_id > b.concept_id ? 1 : 0))
 }

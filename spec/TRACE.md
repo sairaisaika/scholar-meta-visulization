@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 170 个：已实现 169，计划 1。
+场景 172 个：已实现 171，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -151,6 +151,8 @@
 | SMV-READABILITY-005 | 多了一行超宽的行，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
 | SMV-READABILITY-006 | 已经达标的项还留在欠账清单里，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
 | SMV-READABILITY-009 | 欠账清单比上一版放宽，检查失败 | 已实现 | `test/structure-gate.test.ts` ×7 |
+| SMV-READABILITY-020 | 因为性能不拆的函数没写明原因与基准数据，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
+| SMV-READABILITY-021 | 要改账本的裁决或研究框架的分圈，打开规则那一处就能改 | 已实现 | `test/frames.test.ts`、`test/ledger-frames-structure.test.ts` ×2 |
 | SMV-READABILITY-007 | 登记过的规则出现第二处定义，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
 | SMV-READABILITY-010 | 契约加了一种效应量却没填它的内部性质，类型检查失败 | 已实现 | `test/effects.test.ts` |
 | SMV-READABILITY-015 | 路由表加了一条读口，却没写它怎么分发、回来的东西怎么验形，类型检查失败 | 已实现 | `test/routes.test.ts` ×5 |
@@ -261,7 +263,7 @@
 
 ## 还没挂到任何场景的测试文件
 
-这些文件里的测试照常在跑，只是还没有对应的场景（24 个）——补场景时从这里挑：
+这些文件里的测试照常在跑，只是还没有对应的场景（25 个）——补场景时从这里挑：
 
 - `test/appraisal.test.ts`
 - `test/charts.test.ts`
@@ -275,6 +277,7 @@
 - `test/doi.test.ts`
 - `test/filters.test.ts`
 - `test/http-dispatch.test.ts`
+- `test/ledger-frames-pins.test.ts`
 - `test/onsite-intake-order.test.ts`
 - `test/openalex-counts.test.ts`
 - `test/openalex-paging.test.ts`

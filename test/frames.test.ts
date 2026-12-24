@@ -304,6 +304,7 @@ describe('研究框架：评审挑出的边界', () => {
       alignStudyFramePool(frames, concepts, opts).map((nb) => alignStudyFrames(nb.seed, frames, concepts, opts))
 
     // @spec SMV-FRAME-012
+    // @spec SMV-READABILITY-021
     it('四百篇的池：每一篇的邻居与逐篇对齐逐字相同（默认参数）', () => {
       const { frames, concepts } = poolOf(400, 20240907)
       expect(new Set(frames.map((f) => f.work_id)).size).toBe(400)

@@ -68,7 +68,7 @@
 | 引擎 | `src/community.ts 与 src/community-{decide,export,ports,refresh,shards}.ts、src/community-shared.ts、src/community-records.ts` | community.ts 只逐名转出；五个文件分别是裁决规则、导出读取与按字段的读取表、宿主端口、整包拉取与合并、分片存储；shared 是这几个文件共用的四个小件（不回头引它们）。 |
 | 引擎 | `src/onsite.ts 与 src/onsite-{article,intake,counts}.ts` | onsite.ts 只逐名转出；输入形状、验形与审阅门（有序检查表）、计数与共现图与记录边。 |
 | 引擎 | `src/openalex-{types,meta,taxonomy,candidates,works,group-by,counts,client,source}.ts` | 外部源的共用类型与小工具、各组业务查询（把传输当参数收）、客户端的方法表、客户端到外部源端口的对接；都不调 fetch。 |
-| 引擎 | `src/ledger.ts、ledger-store.ts、frames.ts、frames-vocabulary.ts` | 账本规则与存储分开；研究框架的对齐与词表校验分开。 |
+| 引擎 | `src/ledger.ts、ledger-store.ts、frames.ts、frames-vocabulary.ts、frames-design.ts` | 账本规则与存储分开；研究框架的对齐、概念词表、认研究设计的写法各一个文件。 |
 | 引擎 | `src/latest-per-actor.ts、src/effect-traits.ts、src/small-corpus.ts` | 内部小文件，不进 index.ts：「每人只算最新一条」唯一一份；效应量的小数位规则与适用结局，以度量联合为键；「记录太少」这条限定的门槛与判断。 |
 | 引擎 | `src/{ladder,charts,stats,tags,tagging,quality,synthesis,settings,ports,appraisal,filters,guards,features,manifest,dimensions,effects,workref,doi,orthography,url}.ts` | 原地不动或只做小改。ladder.ts 必须留实现（有测试读它的源码文本）。 |
 | 引擎 | `scripts/check-structure.mjs、scripts/structure/budget.json、scripts/compare-surface.mjs、scripts/compare-test-names.mjs` | 结构闸与只许变短的预算清单；搬家时手工用的两份比对脚本（入口的类型面与词典、用例全名只增不减）。 |
@@ -102,7 +102,7 @@
 | P0-10 | 引擎 | 社区模块：五件事分五个文件，再拆裁决与分片刷新 | P0-3、P0-4、P0-5 | 高 | 测试过了 |
 | P0-11 | 引擎 | 站内入库：四件事分开，intakeArticle 改成有序检查表 | P0-3、P0-4、P0-5 | 中 | 测试过了 |
 | P0-12 | 引擎 | 外部源：传输留在入口，业务查询平铺拆开 | P0-2、P0-4 | 中 | 测试过了 |
-| P0-13 | 引擎 | 账本与研究框架：规则与存储分开、规则与优化分开 | P0-3、P0-4、P0-5 | 中 | 没开始 |
+| P0-13 | 引擎 | 账本与研究框架：规则与存储分开、规则与优化分开 | P0-3、P0-4、P0-5 | 中 | 测试过了 |
 | P0-14 | 引擎 | 引擎收尾：预算清空成硬闸，文档对齐 | P0-6、P0-7、P0-8、P0-9、P0-10、P0-11、P0-12、P0-13 | 低 | 没开始 |
 | P0-15 | 平台 | 记基线，补字节级特征测试与页面结构快照 | 无 | 中 | 测试过了 |
 | P0-16 | 平台 | 平台的结构棘轮 | P0-15 | 低 | 测试过了 |
@@ -401,6 +401,14 @@
 **实现**：1) 账本存储端口、内存实现、门面搬到 ledger-store.ts，createTagLedger 的内部函数提到顶层分读、写、申请三组；2) frames 的概念索引与词表校验搬到 frames-vocabulary.ts；3) alignSeed 拆成建倒排与记号、按圈扩张、定图注三段。做之前确认没有别的会话在改 frames。
 
 **怎么算做完**：账本与 frames 测试全过；三份快照零差异；框架基准脚本前后各跑三次取中位数，不慢超过一成；除 types.ts 外没有超过 400 行的源文件。
+
+**实测（做完这一项时量的）**：场景是 `SMV-READABILITY-020`（因为性能不拆的函数要写明原因与基准数据）与 `021`（改规则不用先读懂存储与优化，计划外加的）。先红的检查：从预算里删掉 `alignSeed`、`createTagLedger` 与 `src/frames.ts` 的行数三条，结构闸对着没改的代码红在 102 行、107 行、431 行代码；两条场景的测试对着没改的闸与没拆的 `src/` 也红。拆完：`alignSeed` 102 → 30 行，`createTagLedger` 107 → 33 行，`alignStudyFramePool` 64 → 31 行；这几个文件里最长的函数是原样留着或搬走的三个 43 行的（`studyFrameOf`、`resolveWorkTagsWithPending`、`checkConceptHierarchy`）。按代码行：`src/ledger.ts` 340 → 205，新的 `ledger-store.ts` 163；`src/frames.ts` 431 → 373，新的 `frames-vocabulary.ts` 99、`frames-design.ts` 32。预算：超长函数 2 → 0，超长文件 2 → 1（剩 `src/present.ts`），超宽行 105 → 98。四份快照零差异，`src/types.ts` 没动；用例 1255 → 1274，全名只增不减，每个场景编号的处数不减。
+
+基准（`scripts/bench-frame-pool.mjs` 的合成池，拆前拆后交替跑，中位数，毫秒）：2000 篇各跑三次，整池 4912 → 4152、逐篇 35215 → 30929；800 篇各跑九次，整池 768 → 674、逐篇 4495 → 4913。800 篇逐篇那一格慢了 9%，在一成以内，但同一份代码九次之间就差到四成（4090 到 5724，拆前 4109 到 5920）；改按处理器时间再量七次，是 4834 → 4788，看不出差别。没有登记例外，例外清单今天是空的。
+
+怎么核的「没变」：拿拆之前与现在的打包结果跑同一批随机输入，研究框架 11377 组（建框架、词表校验、整池、逐篇，三圈合计六万四千多个邻居）、账本门面两万串随机操作（连同存储被调的先后与参数、取时刻与编号的先后、存储抛错），按 JSON 逐字节比，零差异。另做 20 处临时改动，19 处有测试变红；没红的一处是把候选放宽，只会慢、不改结果。其中几处原先没有测试拦，补了七例特征测试（`test/ledger-frames-pins.test.ts`），对着没拆的代码就绿。差分脚本没有进仓。
+
+与计划不同的几处。一是 `alignStudyFramePool` 本来就没超标，不在预算里，所以先红的是两个函数加一个文件；倒排索引在它里面、不在 `alignSeed` 里，拆出来的是 `slotKeysOf` 与 `buildPostings`。二是 `alignSeed` 按规则拆：逐组对齐、定圈、算成邻居、排序、证据地图、图注各一个函数，没有照「倒排、扩张、图注」三段。三是多一个文件 `frames-design.ts`：只搬词表时 `src/frames.ts` 正好 400 行，下一次加一行就超。四是账本门面的 `createTagLedger` 从入口文件 `src/index.ts` 单独转出，因为规则那个文件不许回头引存储。五是没改写到的函数里的长行没有折，`src/frames.ts` 与 `src/frames-design.ts` 合计还欠 10 行、`src/ledger.ts` 3 行。六是例外清单只对登记了的条目要求写原因；「超标的函数必须登记」等 P0-14 把预算改成硬数时一起收。
 
 **风险**：中。alignSeed 拆开后不能多出按元素分配的对象。
 

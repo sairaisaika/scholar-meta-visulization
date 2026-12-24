@@ -21,6 +21,7 @@ type Budget = Partial<{
   facades: Record<string, number>
   rules: Record<string, number>
   moved: Record<string, string>
+  exceptions: Record<string, unknown>
 }>
 /** 摆一个样本仓：files 是「路径 → 内容」；budget 不给就不放预算文件（等于空预算） */
 const sample = (files: Record<string, string>, budget?: Budget) => {
@@ -227,6 +228,47 @@ describe('结构闸：喂违规样本，闸失败', () => {
       const shifted = check({ 'src/a.ts': `export function outer() {\n  ;[0].map(() => 1)\n${callbacks}}\n` }, budget)
       expectFails(shifted, '函数 outer 有 167 行，比预算的 166 多了')
       expect(shifted.out).not.toContain('<匿名>')
+    })
+  })
+
+  describe('因为性能不拆的函数要写明原因与基准数据', () => {
+    const functions = { 'src/a.ts': { hot: 90 } }
+    const why = { reason: '拆开后每个元素多建一个对象', benchmark: '整池 800 篇：拆前中位数 786 毫秒，拆后 951 毫秒' }
+
+    // @spec SMV-READABILITY-020
+    it('两样都写了：通过，并报出有几个；没登记的照旧只算欠账', () => {
+      const r = check({ 'src/a.ts': fn('hot', 90) }, { functions, exceptions: { 'src/a.ts#hot': why } })
+      expectPasses(r)
+      expect(r.out).toContain('超长函数 1 个（其中 1 个写明了因为性能不拆）')
+      const owed = check({ 'src/a.ts': fn('hot', 90) }, { functions })
+      expectPasses(owed)
+      expect(owed.out).not.toContain('因为性能不拆')
+    })
+
+    // @spec SMV-READABILITY-020
+    it.each<[string, unknown, string]>([
+      ['没写原因', { benchmark: why.benchmark }, 'src/a.ts#hot 登记为因为性能不拆，却没写原因'],
+      ['原因是空白', { ...why, reason: '  ' }, '却没写原因'],
+      ['没写基准数据', { reason: why.reason }, '却没写基准数据'],
+      ['基准数据里没有数', { ...why, benchmark: '拆开会慢' }, '却没写基准数据'],
+      ['登记的是空值', null, '却没写原因'],
+    ])('%s：失败并点出是哪个函数；收紧命令也不写', (_name, entry, message) => {
+      const root = sample({ 'src/a.ts': fn('hot', 90) }, { functions, exceptions: { 'src/a.ts#hot': entry } })
+      expectFails(run(root), 'src/a.ts#hot', message)
+      expectFails(run(root, '--write'), message)
+    })
+
+    // @spec SMV-READABILITY-020
+    it('写明了原因也不许再变长；函数达标了登记要删，收紧命令只删用不着的那一条', () => {
+      expectFails(check({ 'src/a.ts': fn('hot', 91) }, { functions, exceptions: { 'src/a.ts#hot': why } }), '函数 hot 有 91 行，比预算的 90 多了')
+      const root = sample(
+        { 'src/a.ts': fn('hot', 90) + fn('cold', 40) },
+        { functions: { 'src/a.ts': { hot: 90, cold: 95 } }, exceptions: { 'src/a.ts#hot': why, 'src/a.ts#cold': why } },
+      )
+      expect(run(root, '--write').status).toBe(0)
+      expect(JSON.parse(readFileSync(join(root, BUDGET), 'utf8')).exceptions).toEqual({ 'src/a.ts#hot': why })
+      expectPasses(run(root))
+      expectFails(check({ 'src/a.ts': fn('cold', 40) }, { exceptions: { 'src/a.ts#cold': why } }), 'exceptions 里登记了 src/a.ts#cold', '清单只许变短')
     })
   })
 

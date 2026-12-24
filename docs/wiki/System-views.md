@@ -20,7 +20,7 @@ flowchart TD
   Ledger -->|"实现 WorkTagSource"| Ports
 ```
 
-**图表来源**：`src/client.ts::createEvidenceClient`、`src/http.ts::createEvidenceHandler`、`src/service.ts::createEvidenceService`、`src/ports.ts::ExternalEvidenceSource/WorkTagSource`、`src/openalex.ts::createOpenAlexSource`、`src/tagging.ts::runTagger`、`src/ledger.ts::createTagLedger`。路由 `system-views` 定位本图；相关细节分别走 public-api / external-source / host-ports / tagger-contribution。
+**图表来源**：`src/client.ts::createEvidenceClient`、`src/http.ts::createEvidenceHandler`、`src/service.ts::createEvidenceService`、`src/ports.ts::ExternalEvidenceSource/WorkTagSource`、`src/openalex.ts::createOpenAlexSource`、`src/tagging.ts::runTagger`、`src/ledger-store.ts::createTagLedger`。路由 `system-views` 定位本图；相关细节分别走 public-api / external-source / host-ports / tagger-contribution。
 
 模块箭头不等于独立服务。根入口是否允许依赖某代码，以实际导出和 boundary 检查为准。宿主模型到贡献、贡献到账本是可组合的调用路径，不表示引擎已托管模型或自动公开收包服务。
 
@@ -117,7 +117,7 @@ classDiagram
   EvidenceTagAssertion ..> EvidenceWorkTag : resolveWorkTags
 ```
 
-**图表来源**：`src/types.ts::EvidenceTagActor/EvidenceTagAssertion/EvidenceTagChangeRequest/EvidenceWorkTag`，`src/ledger.ts::resolveWorkTags/TagLedgerStore`。这是类型和语义关联，不是数据库 ER、外键约束或存储表设计。
+**图表来源**：`src/types.ts::EvidenceTagActor/EvidenceTagAssertion/EvidenceTagChangeRequest/EvidenceWorkTag`，`src/ledger.ts::resolveWorkTags`、`src/ledger-store.ts::TagLedgerStore`。这是类型和语义关联，不是数据库 ER、外键约束或存储表设计。
 
 | 字段 / 权威 | 类型、单位与语义 | 改动影响 |
 |---|---|---|
@@ -166,7 +166,7 @@ stateDiagram-v2
   withdrawn --> withdrawn: 再 decide 或 withdraw / not_open
 ```
 
-**图表来源**：`src/ledger.ts::openChangeRequest/decideChangeRequest/withdrawChangeRequest/createTagLedger`，`src/types.ts::EVIDENCE_CHANGE_REQUEST_STATUSES`。状态指纯规则返回的申请值；持久化成功另有边界。路由 ledger-policy。
+**图表来源**：`src/ledger.ts::openChangeRequest/decideChangeRequest/withdrawChangeRequest`、`src/ledger-store.ts::createTagLedger`，`src/types.ts::EVIDENCE_CHANGE_REQUEST_STATUSES`。状态指纯规则返回的申请值；持久化成功另有边界。路由 ledger-policy。
 
 | 当前 / 操作 | 守卫与结果 | 副作用 / 拒绝 |
 |---|---|---|

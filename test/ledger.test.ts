@@ -1,5 +1,5 @@
 /**
- * 标签账本（`src/ledger.ts`）的用例，原先散在打标签与社区标注两个测试文件里，整块搬到这里（块内一字未改，编号照旧）：
+ * 标签账本（规则在 `src/ledger.ts`，存储与门面在 `src/ledger-store.ts`）的用例，原先散在打标签与社区标注两个测试文件里，整块搬到这里（块内一字未改，编号照旧）：
  *   ③ 账本裁决：每人只算最新立场；人压过模型；最高一级内部分歧 ⇒ disputed；低置信模型断言不算；
  *   ④ 写入闸：低一级不能推翻高一级的结论、不能碰高一级的争议（要提修改申请）；同级或更高可以；
  *   ⑤ 修改申请：只有人；不能审自己的；层级要够（审核门槛与所涉标签的现行结论）；通过后以审核人名义写断言、即生效，同级要改得再申请；撤回只限申请人；
@@ -12,9 +12,10 @@
 import { createVocabularyTagger, runTagger } from '../src/tagging'
 import { createEvidenceService, createMemoryOnsiteSource } from '../src/service'
 import {
-  applyWorkTags, resolveWorkTags, checkAssertion, openChangeRequest, decideChangeRequest, withdrawChangeRequest, createTagLedger, createMemoryTagLedgerStore,
+  applyWorkTags, resolveWorkTags, checkAssertion, openChangeRequest, decideChangeRequest, withdrawChangeRequest,
   assessQuorum, DEFAULT_QUORUM_RULE, resolveWorkTagsWithPending, DEFAULT_LEDGER_POLICY,
 } from '../src/ledger'
+import { createMemoryTagLedgerStore, createTagLedger } from '../src/ledger-store'
 import { ledgerPolicyFromSettings, defaultSettings } from '../src/settings'
 import { presentWorkTags, presentChangeRequests, presentTagSuggestions } from '../src/present'
 import type { EvidenceTagActor, EvidenceTagAssertion } from '../src/types'

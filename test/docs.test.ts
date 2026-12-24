@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { EVIDENCE_FEATURES } from '../src/features'
 import * as main from '../src/index'
 import * as service from '../src/service'
-import { createMemoryTagLedgerStore, createTagLedger } from '../src/ledger'
+import { createMemoryTagLedgerStore, createTagLedger } from '../src/ledger-store'
 import { createOpenAlexClient } from '../src/openalex'
 
 const doc = (name: string) => readFileSync(join(__dirname, '..', 'docs', name), 'utf8')

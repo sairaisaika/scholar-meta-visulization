@@ -7,7 +7,7 @@
  */
 import { buildTagContribution, createVocabularyTagger, normalizeWorkId, runTagger, validateTagContribution } from '../src/tagging'
 import type { EvidenceTagger } from '../src/tagging'
-import { createTagLedger, createMemoryTagLedgerStore } from '../src/ledger'
+import { createTagLedger, createMemoryTagLedgerStore } from '../src/ledger-store'
 import { presentContributionIssues } from '../src/present'
 import { EVIDENCE_CONTRACT_VERSION } from '../src/types'
 

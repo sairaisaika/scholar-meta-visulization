@@ -41,7 +41,7 @@
 | WorkTagSource | forWorks | 服务应用裁决；不可用不能退回原始标签凑数 |
 | CertaintySource | forScope | [] 无评级；null/抛错取不到评级；不自动评 GRADE |
 
-装配点是 `src/service-api.ts::EvidenceServiceOptions`、`src/service.ts::createEvidenceService`。对应内存实现也在 ports.ts，标签账本存储另在 `src/ledger.ts::TagLedgerStore`。内存缓存不是数据库或分布式一致性保证。
+装配点是 `src/service-api.ts::EvidenceServiceOptions`、`src/service.ts::createEvidenceService`。对应内存实现也在 ports.ts，标签账本存储另在 `src/ledger-store.ts::TagLedgerStore`。内存缓存不是数据库或分布式一致性保证。
 
 更换存储通常只需宿主实现端口，不需要改公共契约；新增引擎能力才考虑端口扩展。缓存失效、事务和身份授权需要写清宿主责任。检查：`pnpm exec jest --runInBand test/ports.test.ts test/service.test.ts test/sync.test.ts`。真实数据库事务不能用内存测试证明。
 
@@ -108,7 +108,7 @@ sequenceDiagram
 <a id="ledger-policy"></a>
 ## 裁决规则与审核状态
 
-定位：`src/ledger.ts::LedgerPolicy`、`DEFAULT_LEDGER_POLICY`、`resolveWorkTags`、`checkAssertion`、`openChangeRequest`、`decideChangeRequest`、`withdrawChangeRequest`、`TagLedgerStore`、`createTagLedger`。
+定位：`src/ledger.ts::LedgerPolicy`、`DEFAULT_LEDGER_POLICY`、`resolveWorkTags`、`checkAssertion`、`openChangeRequest`、`decideChangeRequest`、`withdrawChangeRequest`；`src/ledger-store.ts::TagLedgerStore`、`createTagLedger`。
 
 规则说明见[打标签与账本专题](../tagging.md)。最高有效层级、断言者最新立场、同级争议、经审核立场优先和禁止自审必须一起评估。不要把“改最低置信度”误当成只改一个默认数字：它可能改变历史断言当前生效结果。
 

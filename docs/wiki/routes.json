@@ -873,7 +873,7 @@
      "reason": "export function normalizeWorkId"
     },
     {
-     "path": "src/ledger.ts",
+     "path": "src/ledger-store.ts",
      "needle": "export function createTagLedger",
      "id": "consumer",
      "role": "consumer",
@@ -1022,21 +1022,21 @@
      "reason": "export function decideChangeRequest"
     },
     {
-     "path": "src/ledger.ts",
+     "path": "src/ledger-store.ts",
      "needle": "export interface TagLedgerStore",
      "id": "s5",
      "role": "declaration",
      "reason": "export interface TagLedgerStore"
     },
     {
-     "path": "src/ledger.ts",
+     "path": "src/ledger-store.ts",
      "needle": "export function createTagLedger",
      "id": "s6",
      "role": "implementation",
      "reason": "export function createTagLedger"
     },
     {
-     "path": "src/ledger.ts",
+     "path": "src/ledger-store.ts",
      "needle": "export function createTagLedger",
      "id": "consumer",
      "role": "consumer",
@@ -1044,8 +1044,8 @@
     },
     {
      "id": "write",
-     "path": "src/ledger.ts",
-     "needle": "const write = async (",
+     "path": "src/ledger-store.ts",
+     "needle": "async function writeAssertions(",
      "role": "implementation",
      "reason": "断言写入拒绝、unchanged、同次最后立场和 append",
      "edit_for": [
@@ -1055,8 +1055,8 @@
     },
     {
      "id": "decide-write",
-     "path": "src/ledger.ts",
-     "needle": "async decide(requestId: string",
+     "path": "src/ledger-store.ts",
+     "needle": "async function decideRequest(",
      "role": "implementation",
      "reason": "审核门面 append 后 putRequest 的非原子边界",
      "edit_for": [
@@ -1618,7 +1618,7 @@
     },
     {
      "id": "ledger",
-     "path": "src/ledger.ts",
+     "path": "src/ledger-store.ts",
      "needle": "export function createTagLedger",
      "role": "implementation",
      "reason": "六视图的当前边界和行为定位"
@@ -1737,7 +1737,7 @@
     },
     {
      "id": "store",
-     "path": "src/ledger.ts",
+     "path": "src/ledger-store.ts",
      "needle": "export interface TagLedgerStore",
      "role": "contract",
      "reason": "图中具体交互或类型的权威位置"
@@ -3245,7 +3245,7 @@
     },
     {
      "id": "concept-check",
-     "path": "src/frames.ts",
+     "path": "src/frames-vocabulary.ts",
      "needle": "export function checkConceptHierarchy",
      "role": "contract",
      "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法"
@@ -3427,7 +3427,7 @@
     },
     {
      "id": "concept-check",
-     "path": "src/frames.ts",
+     "path": "src/frames-vocabulary.ts",
      "needle": "export function checkConceptHierarchy",
      "role": "implementation",
      "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法",
@@ -3585,7 +3585,7 @@
     },
     {
      "id": "concept-check",
-     "path": "src/frames.ts",
+     "path": "src/frames-vocabulary.ts",
      "needle": "export function checkConceptHierarchy",
      "role": "contract",
      "reason": "词表能不能拿来对齐：环、深度、上位、歧义写法"

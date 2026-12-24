@@ -20,7 +20,7 @@
 
 | 入口 | 模块 | 在哪跑 | 会不会出网 |
 |---|---|---|---|
-| `scholar-meta` | types · ladder · charts · dimensions · effects · appraisal · stats · tags · onsite（只逐名转出；实现在 onsite-article · onsite-intake · onsite-counts）· filters · tagging · ledger · community（只逐名转出；实现在 community-decide · community-export · community-ports · community-refresh · community-shards）· settings · manifest · messages · present · guards · features | 任何地方 | 不会 |
+| `scholar-meta` | types · ladder · charts · dimensions · effects · appraisal · stats · tags · onsite（只逐名转出；实现在 onsite-article · onsite-intake · onsite-counts）· filters · tagging · ledger（裁决与审核的规则）· ledger-store（存储端口与门面）· community（只逐名转出；实现在 community-decide · community-export · community-ports · community-refresh · community-shards）· frames（分组与分圈；概念词表的索引与校验在 frames-vocabulary，认研究设计的写法在 frames-design）· settings · manifest · messages · present · guards · features | 任何地方 | 不会 |
 | `scholar-meta/client` | client（+ guards · routes） | 浏览器 | 只打宿主自己的读口 |
 | `scholar-meta/service` | service（装配）· service-api · service-config · service-cache · service-context · service-records · service-external · service-read · service-bindings · ports | 服务端 | 通过外部源端口 |
 | `scholar-meta/http` | http（方法、地址、设置、缓存头）· http-routes（以路由名为键的分发表）· routes（路由表，客户端也引） | 服务端 | 不直接出网 |
@@ -107,7 +107,7 @@
 
 1. `tsc`：契约联合类型 ↔ 词典的完整性在这里查；
 2. `scripts/check-boundary.sh`：`src/` 里不许有宿主框架与环境变量；浏览器入口的**运行时**依赖图里不许有服务端模块（`check-entry-graph.mjs`；服务端模块按文件名认：`service`、`openalex`、`http` 三个入口与名字以 `service-`、`openalex-`、`http-` 开头的文件），`src/` 里不许有运行时循环引用，子目录里不放 `index.ts`（引用从语法树里取，动态 `import()` 也算，只引类型的不算）；只有 `src/openalex.ts` 与 `src/client.ts` 可以用 `fetch`（查整个 `src/`，含子目录）；
-3. `scripts/check-structure.mjs`：`src/` 的函数不超过 80 行、文件代码不超过 400 行、行宽不超过 160 列，登记过的规则只定义一处（读口路径的字面量只许写在 `src/routes.ts`，没有预算），文件之间的引用不成环（只引类型的也算，没有预算）；今天超标的记在 `scripts/structure/budget.json`，预算必须与实测一致，只许变小，也不许比 `origin/main` 上的那一份宽（搬家或改名的项在预算的 `moved` 里登记）；
+3. `scripts/check-structure.mjs`：`src/` 的函数不超过 80 行、文件代码不超过 400 行、行宽不超过 160 列，登记过的规则只定义一处（读口路径的字面量只许写在 `src/routes.ts`，没有预算），文件之间的引用不成环（只引类型的也算，没有预算）；今天超标的记在 `scripts/structure/budget.json`，预算必须与实测一致，只许变小，也不许比 `origin/main` 上的那一份宽（搬家或改名的项在预算的 `moved` 里登记；因为性能不拆的函数在 `exceptions` 里写明原因与基准数据）；
 4. `scripts/check-private-terms.sh`：宿主私有词（词表放在不进仓的 `.private-terms`）不许出现在会被提交的文件、未推送的提交信息、未推送提交里加进去的行里；分支名只警告；`--history` 审计全部历史与引用名；
 5. `jest`：注册表与契约同源、功能两端都在、数值与 scipy 对过、每条诚实规则一个测试；
 6. `pnpm build`：tsup 打出五个入口的 ESM + CJS + 类型声明，`scripts/check-dist.mjs` 核对产物齐全、浏览器入口的产物里没有服务端代码、只引一个与词典无关的函数时打出来的包里没有词典的文案（摇得掉）。
