@@ -64,6 +64,22 @@ describe('账本门面：每个操作都用上策略与该看的那篇作品', (
     await ledger.withdraw(withdrawn, person('c', 'contributor'))
     expect((await ledger.openRequests(W)).map((r) => r.id)).toEqual([open])
   })
+
+  it('模型的建议按调用方给的层级写入；没给才算模型那一级', async () => {
+    const tierOf = async (tier?: EvidenceTagActor['tier']) => {
+      const { written } = await ledgerWith().submitSuggestions(
+        W, [{ tag_key: 'adhd', label: 'ADHD', confidence: 0.9, rationale: null }], { id: 'm', version: '1', ...(tier ? { tier } : {}) })
+      return written.map((a) => a.by.tier)
+    }
+    expect(await tierOf('editor')).toEqual(['editor'])
+    expect(await tierOf()).toEqual(['model'])
+  })
+
+  it('同一次写入里重复的标签只留最后一条，先后也按最后一次出现的位置排', async () => {
+    const { written } = await ledgerWith().assert(
+      W, [{ op: 'add', tag: 'a' }, { op: 'add', tag: 'b' }, { op: 'remove', tag: 'a' }], person('ed', 'editor'))
+    expect(written.map((a) => [a.tag_key, a.op])).toEqual([['b', 'add'], ['a', 'remove']])
+  })
 })
 
 describe('研究框架：分圈的三个条件各自少一半就不算', () => {
@@ -94,5 +110,17 @@ describe('研究框架：分圈的三个条件各自少一半就不算', () => {
   it('共享的标签够多、却没有共享的主题：不算相关', () => {
     expect(ring(frame('doi:a', ['x', 'y'], ['T1']), frame('doi:b', ['x', 'y'], ['T2']))).toBeNull()
     expect(ring(frame('doi:a', ['x', 'y'], ['T1']), frame('doi:b', ['x', 'y'], ['T1']))).toBe('related')
+  })
+})
+
+describe('研究框架：对上的概念怎么取名', () => {
+  it('概念的名字英文优先，不看词表里哪种语言写在前面', () => {
+    const concept = (id: string, facet: EvidenceConcept['facet'], label: Record<string, string>): EvidenceConcept => (
+      { id, facet, label, aliases: [], broader: [], status: 'active' })
+    const zhFirst = [concept('mph', 'intervention', { zh: '哌甲酯', en: 'Methylphenidate' }), concept('children', 'population', { en: 'children' })]
+    const of = (work_id: string) => studyFrameOf({ work_id, tags: ['Methylphenidate', 'children'].map((label) => ({ label, source: 'model' as const })), topic_ids: [] }, zhFirst)
+    const [a, b] = [of('doi:a'), of('doi:b')]
+    const via = alignStudyFrames(a, [a, b], zhFirst).neighbors[0]!.slots.flatMap((s) => s.via)
+    expect(via.find((t) => t.key === 'mph')).toEqual({ key: 'mph', label: 'Methylphenidate', labels: { zh: '哌甲酯', en: 'Methylphenidate' } })
   })
 })
