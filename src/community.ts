@@ -31,6 +31,7 @@ import type { OnsiteArticleSource, TagBindingStore, WorkTagSource } from './port
 import type { EvidenceRecord } from './types'
 import { validateSettings } from './settings'
 import { communityRecordsFromRows, dropExternalDuplicates } from './community-records'
+import { actorKey, keepLatest, later } from './latest-per-actor'
 
 /** 缺省参数（平台配置随导出下发时以导出里的为准）。 */
 export const DEFAULT_COMMUNITY_POLICY: EvidenceCommunityPolicy = {
@@ -42,8 +43,6 @@ export const DEFAULT_COMMUNITY_POLICY: EvidenceCommunityPolicy = {
 
 const VERIFICATION_RANK: Record<EvidenceVerification, number> = { single: 0, double: 1, editor: 2 }
 const COUNTED: readonly EvidenceCommunityState[] = ['accepted', 'confirmed']
-const later = (a: EvidenceAnnotation, b: EvidenceAnnotation) => a.at > b.at || (a.at === b.at && a.id > b.id)
-const actorKey = (a: EvidenceAnnotation) => `${a.by.kind}:${a.by.id}`
 const tierRank = (t: EvidenceTrustTier) => { const i = EVIDENCE_TRUST_TIERS.indexOf(t); return i < 0 ? EVIDENCE_TRUST_TIERS.length : i }
 const isPerson = (a: EvidenceAnnotation) => a.by.kind === 'person'
 const text = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -151,9 +150,7 @@ function decideSubject(group: readonly EvidenceAnnotation[], policy: EvidenceCom
     if (a.kind === 'independence') continue
     if (!['add', 'remove', 'endorse', 'dispute', 'unsure'].includes(a.op)) continue
     if (a.kind !== 'review' && !eligible(a)) continue
-    const k = actorKey(a)
-    const prev = latest.get(k)
-    if (!prev || later(a, prev)) latest.set(k, a)
+    keepLatest(latest, actorKey(a.by), a)
   }
   const reExtractors = new Set<string>()
   let conflicts = 0
@@ -168,7 +165,7 @@ function decideSubject(group: readonly EvidenceAnnotation[], policy: EvidenceCom
       if (p?.re_extraction) {
         const m = matchReExtraction({ effect: rowPayload?.effect ?? null, direction: rowPayload?.direction ?? null }, p.re_extraction, policy.row.tolerance)
         if (!m.match) { op = 'remove'; conflict = true; conflicts++ }
-        else if (!p.peeked && proposer && actorKey(a) !== actorKey(proposer)) reExtractors.add(actorKey(a))
+        else if (!p.peeked && proposer && actorKey(a.by) !== actorKey(proposer.by)) reExtractors.add(actorKey(a.by))
       } else if (!editorPlus && policy.row.require_re_extraction) {
         counted = false // 贡献者层对数字的「认可」必须带复录，否则不算票
       }

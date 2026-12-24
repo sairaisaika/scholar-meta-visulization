@@ -4,8 +4,15 @@
  * 以前只经过入库验形与汇总间接走到；把「同一条规则只留一处」之前先有这一份。
  */
 import { EFFECT_METRICS, directionFromEffect, effectMetricsMatchContract, intervalExcludesNull, isEffectMetric, pointEstimate } from '../src/effects'
-import { EVIDENCE_EFFECT_METRICS } from '../src/types'
-import type { EvidenceEffectMetric } from '../src/types'
+import { effectDecimals } from '../src/present'
+import { buildSynthesisTable, type SynthesisContext } from '../src/synthesis'
+import { EVIDENCE_EFFECT_METRICS, EVIDENCE_STUDY_DESIGNS } from '../src/types'
+import type { EvidenceEffectMetric, EvidenceRecord, EvidenceStudyDesign } from '../src/types'
+import { intakeArticle } from '../src/onsite'
+import { EFFECT_TRAITS, effectFitsOutcomeKind, effectMinDecimals } from '../src/effect-traits'
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import ts from 'typescript'
 
 describe('特征：效应量度量注册表', () => {
   it('注册表与契约值域同源；每一项的 metric 就是它的键', () => {
@@ -86,5 +93,136 @@ describe('特征：效应量度量注册表', () => {
     expect([ex('or', 1.1, 2), ex('or', 0.5, 0.9), ex('or', 0.9, 1.1), ex('or', 1, 2)]).toEqual([true, true, false, false])
     expect([ex('smd', null, 0.5), ex('smd', 0.1, null), ex('prevalence', 0.1, 0.2), ex('other', 1, 2)]).toEqual([null, null, null, null])
     expect(intervalExcludesNull({ metric: 'zzz' as EvidenceEffectMetric, ci_low: 1, ci_high: 2 })).toBeNull()
+  })
+})
+
+/**
+ * 特征测试：每种度量「一句汇总里至少印几位小数」与「可以配哪几类结局」。
+ * 这两样原先分别写在视图与合成表里；下面的两张表是对着搬之前的代码写的，从公开函数量出来——搬到一处之后必须逐项相同。
+ */
+describe('特征：每种度量的小数位下限与适用的结局类型', () => {
+  /** 搬之前视图里的写法：比值、标准化效应量、相关系数、患病率至少两位；原单位的均数差与 other 没有下限 */
+  const DECIMAL_FLOOR: Record<EvidenceEffectMetric, number> = {
+    smd: 2, md: 0, hedges_g: 2, cohens_d: 2, or: 2, rr: 2, hr: 2, r: 2, prevalence: 2, other: 0,
+  }
+  /** 搬之前合成表里的行内表，按度量倒过来写：这种度量可以配哪几类结局（rate 与三种不可汇总的类型哪种度量都不配） */
+  const OUTCOME_KINDS: Record<EvidenceEffectMetric, readonly SynthesisContext['kind'][]> = {
+    smd: ['continuous', 'ordinal'], md: ['continuous', 'ordinal'], hedges_g: ['continuous', 'ordinal'], cohens_d: ['continuous', 'ordinal'],
+    or: ['binary', 'ordinal'], rr: ['binary'], hr: ['survival'], r: ['correlation'], prevalence: [], other: [],
+  }
+  const ALL_KINDS: readonly SynthesisContext['kind'][] = ['continuous', 'binary', 'ordinal', 'rate', 'survival', 'correlation', 'qualitative', 'composite', 'metadata']
+  const base: EvidenceRecord = intakeArticle(
+    { id: 'x', title: 'Report x', study_design: 'rct', effect: { metric: 'md', value: 2, ci_low: 1, ci_high: 3, n: 80, higher_is_better: true } },
+    { retrieved_at: '2026-10-21T00:00:00Z' },
+  ).record!
+  const context = (kind: SynthesisContext['kind']): SynthesisContext => ({
+    record_id: base.id, report_id: 'report:x', study_id: 'study:x', dependence_id: 'participants:x', outcome: 'function', population: 'adults',
+    comparison: 'A-v-B', timepoint: '12-weeks', unit: 'scale-points', analysis: 'unadjusted', kind, locator: 'Table 2, row 1', reviewed: true, independence_verified: true,
+  })
+  const withMetric = (metric: string): EvidenceRecord => ({ ...base, effect: { ...base.effect!, metric: metric as EvidenceEffectMetric } })
+  const issuesFor = (record: EvidenceRecord, kind: SynthesisContext['kind']) => buildSynthesisTable([record], [context(kind)]).rows[0].issues
+
+  it('内部性质表：每种度量的小数位下限与适用结局，与搬之前视图、合成表里的值逐项相同；键的次序与契约相同', () => {
+    expect(Object.keys(EFFECT_TRAITS)).toEqual([...EVIDENCE_EFFECT_METRICS])
+    expect(Object.fromEntries(EVIDENCE_EFFECT_METRICS.map((m) => [m, EFFECT_TRAITS[m].minDecimals]))).toEqual(DECIMAL_FLOOR)
+    expect(Object.fromEntries(EVIDENCE_EFFECT_METRICS.map((m) => [m, [...EFFECT_TRAITS[m].outcomeKinds].sort()]))).toEqual(
+      Object.fromEntries(EVIDENCE_EFFECT_METRICS.map((m) => [m, [...OUTCOME_KINDS[m]].sort()])))
+    for (const m of EVIDENCE_EFFECT_METRICS) {
+      expect([m, effectMinDecimals(m)]).toEqual([m, DECIMAL_FLOOR[m]])
+      for (const kind of ALL_KINDS) expect([m, kind, effectFitsOutcomeKind(m, kind)]).toEqual([m, kind, OUTCOME_KINDS[m].includes(kind)])
+    }
+  })
+
+  it('内部性质表：不认识的度量、对象原型上的名字——没有小数位下限，哪类结局都不配，不抛', () => {
+    for (const metric of ['zzz', 'SMD', '', 'constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      expect([metric, effectMinDecimals(metric)]).toEqual([metric, 0])
+      for (const kind of [...ALL_KINDS, 'zzz', 'constructor']) expect([metric, kind, effectFitsOutcomeKind(metric, kind)]).toEqual([metric, kind, false])
+    }
+  })
+
+  it.each(EVIDENCE_EFFECT_METRICS.map((m) => [m] as const))('小数位下限 %s：区间很宽时就印到下限，区间很窄时最多 4 位', (metric) => {
+    expect(effectDecimals(metric, 0, 1000)).toBe(DECIMAL_FLOOR[metric])
+    expect(effectDecimals(metric, -50, 50)).toBe(DECIMAL_FLOOR[metric])
+    expect(effectDecimals(metric, 0.1, 0.1000001)).toBe(4)
+    // 区间不是有限正宽度：一律 2 位
+    expect(effectDecimals(metric, 1, 1)).toBe(2)
+    expect(effectDecimals(metric, NaN, 1)).toBe(2)
+  })
+
+  it('小数位下限：不认识的度量（接入方自己拼的记录）按没有下限算，不抛', () => {
+    for (const metric of ['zzz', 'constructor', 'toString', '__proto__']) expect([metric, effectDecimals(metric as EvidenceEffectMetric, 0, 1000)]).toEqual([metric, 0])
+  })
+
+  it.each(EVIDENCE_EFFECT_METRICS.map((m) => [m] as const))('适用结局 %s：只有表里的结局类型不报 unsupported_kind_metric', (metric) => {
+    const accepted = ALL_KINDS.filter((kind) => !issuesFor(withMetric(metric), kind).includes('unsupported_kind_metric'))
+    expect(accepted).toEqual(ALL_KINDS.filter((kind) => OUTCOME_KINDS[metric].includes(kind)))
+  })
+
+  it('适用结局：不认识的度量（接入方自己拼的记录）现状是在后面的汇总判断里抛错，走不到出表', () => {
+    // 只钉现状：这一行先被判了 unsupported_kind_metric，随后「能不能汇总」去查度量注册表时抛 TypeError。是不是该改成不抛，由维护者定。
+    expect(() => issuesFor(withMetric('zzz'), 'continuous')).toThrow(TypeError)
+  })
+
+  it('适用结局：没有效应量的行不判这一条', () => {
+    expect(issuesFor({ ...base, effect: null }, 'continuous')).toEqual(['missing_effect'])
+  })
+
+  it('可合成的研究设计：五种对照或观察性设计；其余设计与没有设计都报 unsupported_design', () => {
+    const accepted = EVIDENCE_STUDY_DESIGNS.filter((design) => !issuesFor({ ...base, study_type: design }, 'continuous').includes('unsupported_design'))
+    expect(accepted).toEqual<EvidenceStudyDesign[]>(['rct', 'non_randomised_controlled', 'cohort', 'case_control', 'cross_sectional'])
+    expect(issuesFor({ ...base, study_type: null }, 'continuous')).toContain('unsupported_design')
+  })
+})
+
+/**
+ * 场景要的是「类型检查失败」，所以真的编一遍：拿仓里的 `src/effect-traits.ts`，把它引的契约文件在内存里换成多了一种度量的版本
+ * （磁盘上的文件不动），用 `src/` 自己的编译选项查类型。
+ */
+// @spec SMV-READABILITY-010
+describe('契约加了一种效应量却没填内部性质：类型检查失败', () => {
+  const repo = resolve(__dirname, '..')
+  const traitsFile = join(repo, 'src', 'effect-traits.ts')
+  const contractFile = join(repo, 'src', 'types.ts')
+  const contract = readFileSync(contractFile, 'utf8')
+  const config = ts.parseJsonConfigFileContent(ts.readConfigFile(join(repo, 'tsconfig.src.json'), ts.sys.readFile).config, ts.sys, repo)
+  /** 用给定的契约正文查 `effect-traits.ts` 的类型，回这个文件里的报错文字 */
+  const diagnose = (contractText: string): string[] => {
+    const host = ts.createCompilerHost(config.options)
+    const read = host.readFile.bind(host)
+    const same = (file: string) => resolve(file) === contractFile
+    host.readFile = (file) => (same(file) ? contractText : read(file))
+    const getSourceFile = host.getSourceFile.bind(host)
+    host.getSourceFile = (file, languageVersion, ...rest) =>
+      (same(file) ? ts.createSourceFile(file, contractText, languageVersion, true) : getSourceFile(file, languageVersion, ...rest))
+    const program = ts.createProgram({ rootNames: [traitsFile], options: config.options, host })
+    return ts.getPreEmitDiagnostics(program)
+      .filter((d) => d.file && resolve(d.file.fileName) === traitsFile)
+      .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
+  }
+  const UNION = "  | 'r' | 'prevalence' | 'other'\n"
+  const LIST = "  'smd', 'md', 'hedges_g', 'cohens_d', 'or', 'rr', 'hr', 'r', 'prevalence', 'other',\n"
+
+  it('对照：契约原样时，内部性质表没有类型错误', () => {
+    expect(diagnose(contract)).toEqual([])
+  })
+
+  it('契约多了一种度量、表里没填：报错并点出少了哪一种', () => {
+    // 两处都在契约里恰好出现一次，换错了地方这里先红
+    expect([contract.split(UNION).length - 1, contract.split(LIST).length - 1]).toEqual([1, 1])
+    const widened = contract
+      .replace(UNION, UNION.replace("'other'", "'other' | 'risk_difference'"))
+      .replace(LIST, LIST.replace("'other',", "'other', 'risk_difference',"))
+    const errors = diagnose(widened)
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toContain("Property 'risk_difference' is missing")
+  })
+
+  it('视图与合成表只查这张表：两处都引它，自己不再写度量的名单', () => {
+    for (const file of ['present.ts', 'synthesis.ts']) {
+      const text = readFileSync(join(repo, 'src', file), 'utf8')
+      expect([file, text.includes("from './effect-traits'")]).toEqual([file, true])
+      // 度量的名字只该出现在契约、公开注册表与内部性质表里
+      expect([file, EVIDENCE_EFFECT_METRICS.filter((m) => m.length > 2 && m !== 'other' && text.includes(`'${m}'`))]).toEqual([file, []])
+    }
   })
 })

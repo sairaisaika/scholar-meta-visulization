@@ -7,6 +7,10 @@ import type { EvidenceConcept, EvidenceFacetId, EvidenceFrame, EvidenceFrameChan
 import { EVIDENCE_FACET_IDS } from './types'
 import { assessPooling, pickEvidenceView, poolEvidence } from './ladder'
 import { intakeArticle, type OnsiteIntakeOptions } from './onsite'
+import { effectFitsOutcomeKind } from './effect-traits'
+
+/** 可以进数值合成的研究设计：随机与非随机对照、队列、病例对照、横断面。别的设计（病例系列、定性、综述等）与没申报设计的，报 `unsupported_design`。 */
+const POOLABLE_DESIGNS: readonly string[] = ['rct', 'non_randomised_controlled', 'cohort', 'case_control', 'cross_sectional']
 
 export interface SynthesisContext {
   record_id: string
@@ -126,14 +130,11 @@ export function buildSynthesisTable(records: readonly EvidenceRecord[], contexts
     if (context && !context.reviewed) issues.push('unreviewed')
     if (context && !context.independence_verified) issues.push('dependence_unverified')
     if (context && ['qualitative', 'composite', 'metadata'].includes(context.kind)) issues.push('not_poolable_kind')
-    if (!record.study_type || !['rct', 'non_randomised_controlled', 'cohort', 'case_control', 'cross_sectional'].includes(record.study_type)) issues.push('unsupported_design')
+    if (!record.study_type || !POOLABLE_DESIGNS.includes(record.study_type)) issues.push('unsupported_design')
     if (record.is_retracted) issues.push('retracted')
     if (!record.effect) issues.push('missing_effect')
     if (record.effect?.metric === 'other') issues.push('unknown_metric')
-    if (context && record.effect) {
-      const metrics: Record<string, readonly string[]> = { continuous: ['md', 'smd', 'hedges_g', 'cohens_d'], binary: ['or', 'rr'], ordinal: ['md', 'smd', 'hedges_g', 'cohens_d', 'or'], rate: [], survival: ['hr'], correlation: ['r'] }
-      if (!metrics[context.kind]?.includes(record.effect.metric)) issues.push('unsupported_kind_metric')
-    }
+    if (context && record.effect && !effectFitsOutcomeKind(record.effect.metric, context.kind)) issues.push('unsupported_kind_metric')
     return { record, context, issues }
   })
   const groups = new Map<string, typeof rows>()

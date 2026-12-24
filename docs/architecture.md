@@ -83,7 +83,7 @@
 | 一种图 | `EVIDENCE_CHART_KINDS`（契约）+ `EVIDENCE_CHARTS` 一行判据（charts.ts） | 词典 `chart` / `blocker` 两节的类型；`chartsMatchContract` 测试 |
 | 一个外部维度 | `EVIDENCE_DIMENSION_IDS` + `EVIDENCE_DIMENSIONS` 一行（互斥？分母？图注？） | 词典 `dimension` 节；`dimensionsMatchContract` 测试 |
 | 一个站内维度 | `ONSITE_DIMENSION_IDS` + `ONSITE_DIMENSIONS` 一行 | 同上；`onsiteDimensionsMatchContract` 测试 |
-| 一种效应量度量 | `EVIDENCE_EFFECT_METRICS` + `EFFECT_METRICS` 一行（无效应值？合法范围？分析尺度？） | 词典 `metric` 节；`effectMetricsMatchContract` |
+| 一种效应量度量 | `EVIDENCE_EFFECT_METRICS` + `EFFECT_METRICS` 一行（无效应值？合法范围？分析尺度？）+ 内部性质表 `src/effect-traits.ts` 的 `EFFECT_TRAITS` 一行（至少印几位小数？可以配哪几类结局？） | 词典 `metric` 节；`effectMetricsMatchContract`；内部性质表漏填由 `tsc` 查 |
 | 一级视图 | `EVIDENCE_VIEW_LADDER` + `EVIDENCE_VIEWS` 一行（要求什么、至少几条） | 词典 `view` / `downgrade` 节；`viewLadderMatchesContract` |
 | 一条图注限定 | `EVIDENCE_CAVEATS` 一项 | 词典 `caveat` 节 |
 | 一个外部文献源 | 实现 `ExternalEvidenceSource`（ports.ts），`EvidenceSourceId` 加一个成员 | 服务层对所有源一视同仁；约定 null＝没问成、[]＝没有 |

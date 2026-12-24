@@ -4055,13 +4055,35 @@
      "needle": "describe('结构闸：喂违规样本，闸失败'",
      "role": "consumer",
      "reason": "喂样本目录确认闸会失败；改闸的规则时这里跟着改"
+    },
+    {
+     "id": "rule-small-corpus",
+     "path": "src/small-corpus.ts",
+     "needle": "export const smallCorpusCaveat",
+     "role": "implementation",
+     "reason": "「记录太少」这条限定唯一的判断处；门槛引用比例的最小分母，不另写一个数"
+    },
+    {
+     "id": "rule-latest-per-actor",
+     "path": "src/latest-per-actor.ts",
+     "needle": "export function keepLatest",
+     "role": "implementation",
+     "reason": "「每人只算最新一条」唯一一份：人怎么拼成键、两条谁更晚；账本与社区裁决都调它"
+    },
+    {
+     "id": "rule-effect-traits",
+     "path": "src/effect-traits.ts",
+     "needle": "export const EFFECT_TRAITS",
+     "role": "implementation",
+     "reason": "每种效应量的小数位下限与适用结局唯一的表，以契约的度量联合为键；视图与合成表都查它"
     }
    ],
    "docs": [
     "docs/wiki/Repository-readability.md"
    ],
    "tests": [
-    "test/structure-gate.test.ts"
+    "test/structure-gate.test.ts",
+    "test/effects.test.ts"
    ],
    "checks": [
     {

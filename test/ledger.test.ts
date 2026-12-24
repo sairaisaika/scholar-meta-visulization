@@ -41,6 +41,23 @@ describe('③ 裁决', () => {
     ])
     expect(tags).toEqual([expect.objectContaining({ tag_key: 'adhd', state: 'present', decided_by: 'contributor', support: { model: { add: 2, remove: 0 }, contributor: { add: 1, remove: 0 } } })])
   })
+  it('特征：同一时刻的两条按编号的字符串比，大的算最新；与先后写进来的次序无关', () => {
+    const at = '2026-01-05'
+    const add: EvidenceTagAssertion = { ...as(contributor, 'add', 'ADHD', at), id: 'x-2' }
+    const remove: EvidenceTagAssertion = { ...as(contributor, 'remove', 'ADHD', at), id: 'x-10' }
+    // 'x-2' > 'x-10'（按字符串比，不按数）：留下的是 add
+    expect(resolveWorkTags([add, remove]).map((t) => [t.state, t.support])).toEqual([['present', { contributor: { add: 1, remove: 0 } }]])
+    expect(resolveWorkTags([remove, add]).map((t) => [t.state, t.support])).toEqual([['present', { contributor: { add: 1, remove: 0 } }]])
+  })
+  it('特征：「同一个人」按 种类:编号 认——同编号的人与模型是两个表态者，同种类同编号、层级不同的仍是一个', () => {
+    const person: EvidenceTagActor = { kind: 'person', id: 'same', tier: 'contributor' }
+    const model: EvidenceTagActor = { kind: 'model', id: 'same', tier: 'model', model_version: '1' }
+    const two = resolveWorkTags([as(person, 'add', 'ADHD', '2026-01-01'), as(model, 'add', 'ADHD', '2026-01-02', 0.9)])
+    expect(two.map((t) => t.support)).toEqual([{ contributor: { add: 1, remove: 0 }, model: { add: 1, remove: 0 } }])
+    const promoted: EvidenceTagActor = { ...person, tier: 'editor' }
+    const one = resolveWorkTags([as(person, 'add', 'ADHD', '2026-01-01'), as(promoted, 'remove', 'ADHD', '2026-01-02')])
+    expect(one.map((t) => [t.state, t.support])).toEqual([['absent', { editor: { add: 0, remove: 1 } }]])
+  })
   // @spec SMV-LEDGER-002
   it('最高一级内部意见不一 ⇒ disputed（不投票）；更高一级表态后按它', () => {
     const base = [as(editor, 'add', 'Sleep', '2026-01-01'), as(editor2, 'remove', 'Sleep', '2026-01-02'), as(modelA, 'add', 'Sleep', '2026-01-01', 0.9)]

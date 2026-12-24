@@ -2,7 +2,7 @@
   "说明": "结构闸的预算：今天超标的函数、文件、超宽行、还没拆的门面（还有几条别的语句）、不止一处的规则。只许变短变小；moved 登记搬家或改名的条目「新键 → 基线里的旧键」。见 scripts/check-structure.mjs 顶上的说明。",
   "functions": {
     "src/community.ts": {
-      "decideSubject": 146,
+      "decideSubject": 144,
       "createCommunityPorts": 92,
       "refreshShardsOnce": 136
     },
@@ -10,7 +10,7 @@
       "alignSeed": 102
     },
     "src/ledger.ts": {
-      "createTagLedger": 108
+      "createTagLedger": 107
     },
     "src/onsite.ts": {
       "intakeArticle": 164
@@ -26,12 +26,12 @@
     }
   },
   "files": {
-    "src/community.ts": 1126,
+    "src/community.ts": 1123,
     "src/frames.ts": 431,
     "src/messages.ts": 1230,
-    "src/onsite.ts": 598,
+    "src/onsite.ts": 597,
     "src/openalex.ts": 575,
-    "src/present.ts": 1280,
+    "src/present.ts": 1276,
     "src/service.ts": 593
   },
   "wideLines": {
@@ -48,19 +48,15 @@
     "src/present.ts": 24,
     "src/service.ts": 3,
     "src/settings.ts": 10,
-    "src/synthesis.ts": 5
+    "src/synthesis.ts": 3
   },
   "facades": {
-    "src/community.ts": 98,
+    "src/community.ts": 97,
     "src/messages.ts": 21,
-    "src/onsite.ts": 46,
+    "src/onsite.ts": 45,
     "src/present.ts": 124
   },
   "rules": {
-    "share-threshold": 2,
-    "small-corpus-caveat": 2,
-    "latest-order": 2,
-    "actor-key": 2,
     "route-paths": 2,
     "node-id-shape": 3
   }

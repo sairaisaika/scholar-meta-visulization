@@ -186,6 +186,18 @@ describe('绑定与研究图谱', () => {
     expect(presentBinding({ ...machine, kind: 'curated', confidence: null }, 'matched').caveat).toBeNull()
     expect(presentBinding(null, 'no_match', { locale: 'zh' }).status_text).toContain('没有与这个标签对应的主题')
   })
+  it('特征：研究图谱的 small_corpus——图上一条记录都没有时不印，1 到 29 条印，30 条起不印', () => {
+    const one = intakeArticle({ id: 'a', title: 'A', tags: ['ADHD'] }, { retrieved_at: at, source_label: 'Site', license: 'CC BY 4.0' }).record!
+    const mapOf = (n: number): EvidenceMapData => ({
+      level: 'tag', focus: { id: 'onsite:adhd', source: 'onsite', external_id: 'adhd', level: 'tag', display_name: 'ADHD', description: null, parent_id: null, works_count: n },
+      parent: null, siblings: [], records: Array.from({ length: n }, (_, i) => ({ ...one, id: `onsite:a${i}`, external_id: `a${i}` })),
+      view: { kind: 'gap_map', usable: n, total: n, downgrade_reason: 'no_direction' },
+      pooling: { allowed: false, reason: 'not_applicable', studies: 0 }, sources: [one.provenance], onsite_only: true, external_match: 'no_match', binding: null,
+    })
+    const small = (n: number) => presentEvidenceMap(mapOf(n), { locale: 'en' }).caveats.map((c) => c.key).includes('small_corpus')
+    expect([small(0), small(1), small(29), small(30), small(31)]).toEqual([false, true, true, false, false])
+    expect(presentEvidenceMap(mapOf(29), { locale: 'en' }).caveats.map((c) => c.key)).toEqual(['onsite_self_selected', 'self_reported', 'small_corpus'])
+  })
   it('研究图谱：状态、只有站内、示例、出处', () => {
     const onsite = intakeArticle({ id: 'a', title: 'A', tags: ['ADHD'] }, { retrieved_at: at, source_label: 'Site', license: 'CC BY 4.0' }).record!
     const ext: EvidenceRecord = { ...onsite, id: 'openalex:W1', source: 'openalex', external_id: 'W1', provenance: { source_label: 'OpenAlex', license: 'CC0 1.0', retrieved_at: at } }

@@ -69,7 +69,7 @@
 | 引擎 | `src/onsite.ts 与 src/onsite-{article,intake,counts}.ts` | onsite.ts 只逐名转出；输入形状、验形与审阅门（有序检查表）、计数与共现图与记录边。 |
 | 引擎 | `src/openalex-{types,taxonomy,candidates,works,source,counts,meta}.ts` | 外部源的共用类型与各组业务查询，都把客户端当参数收，自己不调 fetch。 |
 | 引擎 | `src/ledger.ts、ledger-store.ts、frames.ts、frames-vocabulary.ts` | 账本规则与存储分开；研究框架的对齐与词表校验分开。 |
-| 引擎 | `src/latest-per-actor.ts、src/effect-traits.ts` | 内部小文件，不进 index.ts：「每人只算最新一条」唯一一份；效应量的小数位规则与适用结局，以度量联合为键。 |
+| 引擎 | `src/latest-per-actor.ts、src/effect-traits.ts、src/small-corpus.ts` | 内部小文件，不进 index.ts：「每人只算最新一条」唯一一份；效应量的小数位规则与适用结局，以度量联合为键；「记录太少」这条限定的门槛与判断。 |
 | 引擎 | `src/{ladder,charts,stats,tags,tagging,quality,synthesis,settings,ports,appraisal,filters,guards,features,manifest,dimensions,effects,workref,doi,orthography,url}.ts` | 原地不动或只做小改。ladder.ts 必须留实现（有测试读它的源码文本）。 |
 | 引擎 | `scripts/check-structure.mjs、scripts/structure/budget.json、scripts/compare-surface.mjs、scripts/compare-test-names.mjs` | 结构闸与只许变短的预算清单；搬家时手工用的两份比对脚本（入口的类型面与词典、用例全名只增不减）。 |
 | 引擎 | `test/type-surface.test.ts、test/ledger.test.ts、test/effects.test.ts、test/service-cache.test.ts、test/service-config.test.ts` | 新增的常驻测试。其余测试文件位置不变。 |
@@ -94,7 +94,7 @@
 | P0-2 | 引擎 | 两道边界闸先改成认子目录与前缀 | 无 | 低 | 测试过了 |
 | P0-3 | 引擎 | 给要拆的长函数补特征测试，账本测试归位 | 无 | 中 | 测试过了 |
 | P0-4 | 引擎 | 可读性指标写成会红的检查，以现状为上限做棘轮 | P0-2 | 低 | 测试过了 |
-| P0-5 | 引擎 | 同一规则只留一处（不拆大文件） | P0-1、P0-3、P0-4 | 低到中 | 没开始 |
+| P0-5 | 引擎 | 同一规则只留一处（不拆大文件） | P0-1、P0-3、P0-4 | 低到中 | 测试过了 |
 | P0-6 | 引擎 | 词典按节拆开，中英上下相邻 | P0-1、P0-2、P0-4 | 中 | 没开始 |
 | P0-7 | 引擎 | 视图按界面拆开，present.ts 只剩逐名转出 | P0-5、P0-6 | 中 | 没开始 |
 | P0-8 | 引擎 | 服务门面：闭包拆成显式上下文加平铺文件 | P0-2、P0-3、P0-4 | 高 | 没开始 |
@@ -216,6 +216,11 @@
 **实现**：一处一提交：1) SMALL_CORPUS 改成引用 MIN_N_FOR_SHARE；2) small_corpus 的判断收成一个函数，onsite 与 present 都调；3) 新建不进 index.ts 的 src/latest-per-actor.ts，ledger 与 community 改用；4) 新建不进 index.ts 的 src/effect-traits.ts（以度量联合为键），present 的小数位与 synthesis 的行内表改查它；5) synthesis 的可合成设计提成文件顶部具名常量。
 
 **怎么算做完**：三份快照零差异；预算少四条；pnpm check 与 pnpm wiki 通过。
+
+**实测（做完这一项时量的）**：场景是 `SMV-READABILITY-010`。预算的 `rules` 从六条减到两条（剩读口路径的字面量 2 个文件、外部节点编号的格式 3 处，分别留给 P0-9 与 P0-12）；四份快照（接口、行为、类型面、词典次序）零差异，`src/types.ts` 没动。新建三个内部文件，都不进 `index.ts`：`src/latest-per-actor.ts`（16 行）、`src/effect-traits.ts`（56 行）、`src/small-corpus.ts`（12 行）。先补的特征测试对着没改的 `src/` 一次就绿：`small_corpus` 在 0、1、29、30、31 条上的有无（站内三处与研究图谱各一条用例）、账本里同一时刻两条按编号的字符串比、「同一个人」按种类加编号认、每种度量的小数位下限与可配的结局类型（十种度量 × 九类结局）、可合成的五种研究设计。用例全名从 1022 个到 1055 个，只增不减；测试标记从 251 处到 252 处，每个编号的处数不减。连带变短的：`decideSubject` 146 → 144 行、`createTagLedger` 108 → 107 行；`community.ts` 代码行 1126 → 1123、`onsite.ts` 598 → 597、`present.ts` 1280 → 1276；`synthesis.ts` 的超宽行 5 → 3（全仓 159 → 157）；门面里别的语句 `community.ts` 98 → 97、`onsite.ts` 46 → 45。
+
+与计划不同的四处。一是「记录太少」的判断没有放进 `onsite.ts`：那个文件整个从主入口转出，加一个函数就是加一个公开名字；所以另建 `src/small-corpus.ts`，门槛 `SMALL_CORPUS` 也定义在那里（引用 `MIN_N_FOR_SHARE`），由 `onsite.ts` 逐名转出，公开的名字与值（30）照旧。二是 `effectDecimals` 的函数体搬进了 `src/effect-traits.ts`，由 `present.ts` 逐名转出：留在 `present.ts` 的话多一条引入，那个文件的行数与门面欠账都会比预算多一，棘轮不放行。三是「每人只算最新一条」除了计划里的两个小函数，还把三处一样的「这个键没有、或这一条更晚才换上」收成了 `keepLatest`。四是计划写「一处一提交」，实际合成一次提交（这一轮按项提交）。「效应量的性质只在一处」没有登记进结构闸的规则表（闸按写法认规则，这一条没有稳定的写法可认），改由 `test/effects.test.ts` 守：把契约在内存里换成多一种度量的版本、真的查一遍类型，必须恰好报一条「少了哪一种」；并查视图与合成表的源码里不再出现度量的名单。
+
 
 **风险**：低到中。later/actorKey 两处参数类型不同、规则相同，用结构类型写一份；合并后裁决特征测试逐条不变才算过。
 
@@ -586,7 +591,7 @@
 
 ### 钉现状时发现的疑似缺陷（没有修）
 
-补特征测试、钉现状的过程里，有些现在的行为看着不像本意。下面只做记录，**一条都没有修**：特征测试照现状钉住了它们，所以谁要改，测试会先红。请维护者逐条定是不是缺陷；定为缺陷的，按「先加场景、再写会失败的测试、再改实现」另开改动，不混在重构里。引擎那几条是 P0-3 记下的，平台那几条是 P0-15 记下的；P0-1、P0-2、P0-4、P0-16 没有记下新的。P0-3 还记了一条测试卫生问题（一个用例的名字里带当次运行的时刻），已经改掉，不在表里。
+补特征测试、钉现状的过程里，有些现在的行为看着不像本意。下面只做记录，**一条都没有修**：特征测试照现状钉住了它们，所以谁要改，测试会先红。请维护者逐条定是不是缺陷；定为缺陷的，按「先加场景、再写会失败的测试、再改实现」另开改动，不混在重构里。引擎那几条是 P0-3 记下的（合成表那一条是 P0-5 记下的），平台那几条是 P0-15 记下的；P0-1、P0-2、P0-4、P0-16 没有记下新的。P0-3 还记了一条测试卫生问题（一个用例的名字里带当次运行的时刻），已经改掉，不在表里。
 
 | 仓 | 在哪 | 现在怎样 | 为什么可疑 |
 |---|---|---|---|
@@ -605,6 +610,7 @@
 | 引擎 | 社区分片刷新（`refreshShardsOnce`） | 上次清理后索引没写回时，下次再删一遍已经不存在的键，清理计数照样加一；清单里大写的 sha256 在存储键里转成小写，读回的清单里保留大写 | 计数多算；同一个值两处大小写不一 |
 | 引擎 | 认同一篇（`src/community-records.ts` 的 `dropExternalDuplicates`） | 社区记录的主键是 DOI 形式、但 DOI 字段为空时，认不出是同一篇；传进来的别名必须已经归一，否则对不上 | 没有核实调用的地方是否总是先归一 |
 | 引擎 | 链接检查（`src/url.ts` 的 `safeHttpUrl`） | 只查形状：端口 99999 收，IPv6 主机不收 | 不合法的端口放行，合法的地址被拒 |
+| 引擎 | 合成表（`src/synthesis.ts` 的 `buildSynthesisTable`，经 `src/ladder.ts` 的 `assessPooling`） | 记录的效应量度量不在注册表里时（接入方自己拼的记录，没走入库验形），这一行先被判了 `unsupported_kind_metric`，随后判断能不能汇总时抛 `TypeError`，出不了表 | 同一个文件里方向判断对不认识的度量回空、不抛；这里一条坏记录让整张表出不来 |
 | 平台 | 贡献包的文件名（`packageName` 与 `isOwnPackage`） | 第 1000 片的包名是四位数字，但认「自己的包」时只认三位数字 | 超过 999 片的包不会被认成自己的 |
 | 平台 | 贡献包入库（`runImport`） | 按传入的时钟挑月份文件，而每行的时刻会被推到账本最后时刻之后：时钟落后于账本时，三月的行会写进二月的文件 | 行的时刻与它所在的文件对不上 |
 | 平台 | 入库流程，评议命令 | 认可或反对第 N 条，而那一条表单条目没有对象字段时，得到一条对象为空的评议，再被当成「对象不认识」拒掉 | 该在读命令时就说清楚指的那一条不能评议 |

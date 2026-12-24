@@ -28,6 +28,7 @@ import { groupTags, normalizeTag, recordTagKeys, TAG_MAX_LENGTH } from './tags'
 import { chartAvailabilityFor, chartShapeOf, type ChartShape } from './charts'
 import { normalizeDoi } from './doi'
 import { safeHttpUrl } from './url'
+import { smallCorpusCaveat } from './small-corpus'
 import { checkRiskOfBias } from './appraisal'
 
 // ── 输入形状 ─────────────────────────────────────────────────────────────────
@@ -465,8 +466,7 @@ export function intakeArticles(articles: readonly unknown[], opts: OnsiteIntakeO
 
 // ── 站内维度注册表 ─────────────────────────────────────────────────────────────
 
-/** 站内记录少于这个数时，所有站内图都印 `small_corpus`（与比例门槛同一个数）。 */
-export const SMALL_CORPUS = 30
+export { SMALL_CORPUS } from './small-corpus'
 
 export interface OnsiteDimensionSpec {
   id: OnsiteDimensionId
@@ -522,9 +522,6 @@ const onsiteProvenance = (query: string, o: OnsiteCountOptions): EvidenceCountPr
   credits: 0,
 })
 
-const withSmallCorpus = (caveats: readonly EvidenceCaveat[], n: number): EvidenceCaveat[] =>
-  n < SMALL_CORPUS ? [...caveats, 'small_corpus'] : [...caveats]
-
 /** 按一个站内维度数格子。`count = 0` 的桶不出现（站内维度没有「查过是零」的固定桶）。 */
 export function countOnsite(records: readonly EvidenceRecord[], dimension: OnsiteDimensionId, opts: OnsiteCountOptions = {}): EvidenceCountSeries<OnsiteDimensionId> {
   const spec = ONSITE_DIMENSIONS[dimension]
@@ -548,7 +545,7 @@ export function countOnsite(records: readonly EvidenceRecord[], dimension: Onsit
     partition: spec.partition,
     unknown: spec.partition ? unknown : null,
     provenance: onsiteProvenance(`onsite:group_by=${dimension}`, opts),
-    caveats: withSmallCorpus(spec.caveats, records.length),
+    caveats: [...spec.caveats, ...smallCorpusCaveat(records.length)],
   }
 }
 
@@ -575,7 +572,7 @@ export function crossOnsite(records: readonly EvidenceRecord[], opts: OnsiteCoun
     cells: top,
     cross,
     provenance: onsiteProvenance('onsite:group_by=tag,study_type', opts),
-    caveats: withSmallCorpus(['onsite_self_selected', 'self_reported', 'multi_label'], records.length),
+    caveats: ['onsite_self_selected', 'self_reported', 'multi_label', ...smallCorpusCaveat(records.length)],
   }
 }
 
@@ -644,7 +641,7 @@ export function buildTagGraph(records: readonly EvidenceRecord[], opts: TagGraph
     min_support: minSupport,
     collapsed: { tags: count.size - nodes.length, edges: pair.size - edges.length },
     records: n,
-    caveats: withSmallCorpus(['onsite_self_selected', 'cooccurrence_not_citation'], n),
+    caveats: ['onsite_self_selected', 'cooccurrence_not_citation', ...smallCorpusCaveat(n)],
     provenance: onsiteProvenance(`onsite:tag_cooccurrence?min_support=${minSupport}${focus ? '&focus=' + encodeURIComponent(focus) : ''}`, opts),
   }
 }

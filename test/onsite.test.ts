@@ -228,6 +228,20 @@ describe('站内格子', () => {
     rec('3', { year: 2023, tags: ['ADHD'], study_type: 'rct', self_reported_claim: 'non_significant' }),
     rec('4', { year: null, tags: ['ADHD', 'diet'] }),
   ]
+  it('特征：small_corpus 的边界——0 条与 29 条印，30 条不印（站内计数、证据与缺口图、共现图同一条线）', () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => rec(`m${i}`, { year: 2024, tags: ['ADHD', 'sleep'], study_type: 'rct' }))
+    const small = (n: number) => [
+      (countOnsite(many(n), 'publication_year', { retrieved_at: at }).caveats ?? []).includes('small_corpus'),
+      (crossOnsite(many(n), { retrieved_at: at }).caveats ?? []).includes('small_corpus'),
+      buildTagGraph(many(n)).caveats.includes('small_corpus'),
+    ]
+    const yes = [true, true, true]
+    const no = [false, false, false]
+    expect([small(0), small(1), small(29), small(30), small(31)]).toEqual([yes, yes, yes, no, no])
+    // 限定排在这个维度自己的限定之后，原来的次序不动
+    expect(countOnsite(many(29), 'publication_year', { retrieved_at: at }).caveats).toEqual(['onsite_self_selected', 'small_corpus'])
+    expect(countOnsite(many(30), 'publication_year', { retrieved_at: at }).caveats).toEqual(['onsite_self_selected'])
+  })
   it('互斥维：分母＝有值的记录，unknown＝没值的，年份升序', () => {
     const s = countOnsite(records, 'publication_year', { retrieved_at: at })
     expect(s.cells.map((c) => [c.key, c.count])).toEqual([['2023', 1], ['2024', 2]])

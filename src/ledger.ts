@@ -27,6 +27,7 @@ import { normalizeTag } from './tags'
 import { normalQuantile, wilsonInterval } from './stats'
 import { normalizeWorkId } from './tagging'
 import type { TagSuggestionView } from './tagging'
+import { actorKey, keepLatest, later } from './latest-per-actor'
 
 export interface LedgerPolicy {
   /** 从高到低；缺省 maintainer > editor > contributor > model */
@@ -87,8 +88,6 @@ const rankOf = (policy: LedgerPolicy) => {
   const order = new Map(policy.tierOrder.map((t, i) => [t, i]))
   return (t: EvidenceTrustTier) => order.get(t) ?? policy.tierOrder.length
 }
-const actorKey = (a: EvidenceTagActor) => `${a.kind}:${a.id}`
-const later = (a: EvidenceTagAssertion, b: EvidenceTagAssertion) => a.at > b.at || (a.at === b.at && a.id > b.id)
 
 /** 待定的标签：比例裁决还没到门槛，带着当前的票给页面与任务板看 */
 export interface PendingWorkTag extends Omit<EvidenceWorkTag, 'state'> { quorum: EvidenceQuorum }
@@ -103,8 +102,7 @@ export function resolveWorkTagsWithPending(assertions: readonly EvidenceTagAsser
   const byTag = new Map<string, Map<string, EvidenceTagAssertion>>()
   for (const a of assertions) {
     const perActor = byTag.get(a.tag_key) ?? new Map<string, EvidenceTagAssertion>()
-    const prev = perActor.get(actorKey(a.by))
-    if (!prev || later(a, prev)) perActor.set(actorKey(a.by), a)
+    keepLatest(perActor, actorKey(a.by), a)
     byTag.set(a.tag_key, perActor)
   }
   const out: EvidenceWorkTag[] = []
@@ -358,8 +356,7 @@ export function createTagLedger(input: {
     const mine = new Map<string, EvidenceTagAssertion>() // 这个断言者在各标签上的最新立场
     for (const a of log) {
       if (actorKey(a.by) !== actorKey(actor)) continue
-      const prev = mine.get(a.tag_key)
-      if (!prev || later(a, prev)) mine.set(a.tag_key, a)
+      keepLatest(mine, a.tag_key, a)
     }
     const written: EvidenceTagAssertion[] = []
     const unchanged: string[] = []

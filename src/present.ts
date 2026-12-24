@@ -16,7 +16,7 @@ import type {
   EvidenceContributionIssue, EvidenceTagChangeRequest, EvidenceWorkTag, EvidenceWorkTagState,
   EvidenceBindingQueueItem, EvidenceBindingSuggestion, EvidenceCaveat, EvidenceChartAvailability, EvidenceChartBlocker, EvidenceChartKind,
   EvidenceCountSeries, EvidenceCountsData, EvidenceDimensionId, EvidenceExternalMatch, EvidenceIntakeIssue, EvidenceMapData,
-  EvidenceEffectMetric, EvidenceOnsiteCounts, EvidencePooling, EvidenceProvenance, EvidenceTagBinding, EvidenceTagGraph, EvidenceViewDecision,
+  EvidenceOnsiteCounts, EvidencePooling, EvidenceProvenance, EvidenceTagBinding, EvidenceTagGraph, EvidenceViewDecision,
   EvidenceViewKind, OnsiteDimensionId, EvidenceCertainty, EvidenceCertaintyLevel, EvidenceRecord, EvidenceRiskOfBias,
   EvidenceScaleLevel, EvidenceVenue,
   EvidenceCitationDeclarer, EvidenceCitationFunction, EvidenceCitationPurpose, EvidenceEdge, EvidenceStudyDesign,
@@ -30,7 +30,9 @@ import { groupTags, normalizeTag } from './tags'
 import { robBand, summarizeRiskOfBias } from './appraisal'
 import type { EvidenceRobBand } from './appraisal'
 import { EVIDENCE_DIMENSIONS } from './dimensions'
-import { ONSITE_DIMENSIONS, SMALL_CORPUS } from './onsite'
+import { ONSITE_DIMENSIONS } from './onsite'
+import { smallCorpusCaveat } from './small-corpus'
+import { effectDecimals } from './effect-traits'
 import { shareReliability, wilsonInterval } from './stats'
 import type { Interval, ShareReliability } from './stats'
 import { formatMessage, getMessages } from './messages'
@@ -39,6 +41,9 @@ import { EVIDENCE_FRAME_RINGS } from './types'
 import { EVIDENCE_SETTINGS } from './settings'
 import type { TagSuggestionView } from './tagging'
 import type { BindingBadge, EvidenceMessageCatalog } from './messages'
+
+// 小数位的规则与各度量的下限在一处（`effect-traits.ts`）；公开的名字仍从这里出去
+export { effectDecimals } from './effect-traits'
 
 export interface PresentOptions {
   /** BCP 47 语言标签：决定数字格式、国家 / 语言名（Intl.DisplayNames）与内置词典（zh* → 中文，其余英文） */
@@ -90,20 +95,6 @@ function context(o: PresentOptions = {}): Ctx {
     locale, m: o.messages ?? getMessages(locale), int: (n) => int.format(n), pct: (x) => minus(pct.format(x)), num: (x) => minus(num.format(x)),
     fixed: (x, d) => minus(numberFormat(locale, { minimumFractionDigits: d, maximumFractionDigits: d }).format(x)),
   }
-}
-
-/** 这几种量的常规写法至少两位小数（比值、标准化效应量、相关系数、患病率）；原单位的均数差与 other 按区间宽度定，可以少到 0 位。 */
-const AT_LEAST_TWO_DECIMALS: ReadonlySet<EvidenceEffectMetric> = new Set(['smd', 'hedges_g', 'cohens_d', 'or', 'rr', 'hr', 'r', 'prevalence'])
-
-/**
- * 一句汇总里点估计与各区间用的小数位：同一句话里位数不齐，读者会把位数差当成精度差（「0.949 至 2.08」）。
- * 按 95% 置信区间的宽度取，让宽度至少显出两位有效数字；比值等量至少 2 位（见上）；最多 4 位。区间不是有限正宽度 ⇒ 2 位。
- */
-export function effectDecimals(metric: EvidenceEffectMetric, ciLow: number, ciHigh: number): number {
-  const width = ciHigh - ciLow
-  const floor = AT_LEAST_TWO_DECIMALS.has(metric) ? 2 : 0
-  if (!Number.isFinite(width) || width <= 0) return Math.max(2, floor)
-  return Math.min(4, Math.max(floor, 1 - Math.floor(Math.log10(width))))
 }
 
 const isoDate = (s: string) => (/^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s)
@@ -533,7 +524,7 @@ export function presentEvidenceMap(map: EvidenceMapData, opts: PresentOptions = 
   if (external > 0) keys.push('sample_not_population')
   if (onsite > 0) keys.push('onsite_self_selected', 'self_reported')
   if (community > 0) keys.push('community_annotated')
-  if (map.records.length > 0 && map.records.length < SMALL_CORPUS) keys.push('small_corpus')
+  if (map.records.length > 0) keys.push(...smallCorpusCaveat(map.records.length))
   const edges = map.edges
     ? { cites: map.edges.filter((e) => e.kind === 'cites').length, shares_tag: map.edges.filter((e) => e.kind === 'shares_tag').length }
     : null
