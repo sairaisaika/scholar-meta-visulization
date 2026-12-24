@@ -38,8 +38,43 @@
      "path": "src/service.ts",
      "needle": "export function createEvidenceService",
      "id": "s4",
+     "role": "consumer",
+     "reason": "只做装配：建上下文、把十个方法逐个接上；取数、缓存与读写各在 service-*.ts"
+    },
+    {
+     "id": "ext-lookup",
+     "path": "src/service-external.ts",
+     "needle": "export async function lookup(",
      "role": "implementation",
-     "reason": "export function createEvidenceService"
+     "reason": "节点缩放包：经缓存调 nodeLookup/nodeBundle，「没有」短记、没取全不进长缓存、兄弟排序"
+    },
+    {
+     "id": "ext-sample",
+     "path": "src/service-external.ts",
+     "needle": "export function sample(",
+     "role": "implementation",
+     "reason": "示例作品：经缓存调 sampleWorks，键带篇数上限"
+    },
+    {
+     "id": "ext-children",
+     "path": "src/service-external.ts",
+     "needle": "export function childrenOf(",
+     "role": "implementation",
+     "reason": "往里一层：经缓存调 children，没取全不进长缓存"
+    },
+    {
+     "id": "ext-resolve",
+     "path": "src/service-external.ts",
+     "needle": "export async function machineResolve(",
+     "role": "implementation",
+     "reason": "标签的机器匹配：经缓存调 suggestTopics，没问成不写回"
+    },
+    {
+     "id": "read-node",
+     "path": "src/service-read.ts",
+     "needle": "export function getNodeMap(",
+     "role": "consumer",
+     "reason": "读者方法把外部源取回的包拼成图谱（getTagMap/getCounts 同文件）"
     },
     {
      "path": "src/service.ts",
@@ -323,8 +358,8 @@
      "id": "factory",
      "path": "src/service.ts",
      "needle": "export function createEvidenceService",
-     "role": "implementation",
-     "reason": "宿主端口的装配、缓存降级和读取实现"
+     "role": "consumer",
+     "reason": "只做装配：建上下文、把十个方法逐个接上；取数、缓存与读写各在 service-*.ts"
     },
     {
      "id": "cache-flow",
@@ -347,6 +382,27 @@
       "文章验形、账本应用、标签与审阅筛选顺序"
      ],
      "visibility": "internal"
+    },
+    {
+     "id": "read",
+     "path": "src/service-read.ts",
+     "needle": "export function getTagMap(",
+     "role": "implementation",
+     "reason": "读者方法：getTagMap/getNodeMap/getCounts/getTagCounts/getTagGraph/settings 怎么调各端口并拼成结果"
+    },
+    {
+     "id": "bindings",
+     "path": "src/service-bindings.ts",
+     "needle": "export function curate(",
+     "role": "implementation",
+     "reason": "编辑方法：suggestBindings/curate/bindingQueue/intake 怎么读写绑定表"
+    },
+    {
+     "id": "external",
+     "path": "src/service-external.ts",
+     "needle": "export async function lookup(",
+     "role": "implementation",
+     "reason": "服务调外部源的四条路，全都走缓存"
     },
     {
      "id": "context",
@@ -373,11 +429,12 @@
     "test/service-cache.test.ts",
     "test/service-config.test.ts",
     "test/service-context.test.ts",
+    "test/service-gaps.test.ts",
     "test/sync.test.ts"
    ],
    "checks": [
     {
-     "command": "pnpm exec jest --runInBand test/ports.test.ts test/service.test.ts test/service-cache.test.ts test/service-config.test.ts test/service-context.test.ts test/sync.test.ts",
+     "command": "pnpm exec jest --runInBand test/ports.test.ts test/service.test.ts test/service-cache.test.ts test/service-config.test.ts test/service-context.test.ts test/service-gaps.test.ts test/sync.test.ts",
      "scope": "离线受控输入/模拟依赖；不验证真实 provider、数据库或部署"
     }
    ],
@@ -1120,8 +1177,8 @@
      "path": "src/service.ts",
      "needle": "export function createEvidenceService",
      "id": "s3",
-     "role": "implementation",
-     "reason": "export function createEvidenceService"
+     "role": "consumer",
+     "reason": "只做装配：建上下文、把十个方法逐个接上；取数、缓存与读写各在 service-*.ts"
     },
     {
      "path": "src/onsite.ts",
@@ -1136,6 +1193,13 @@
      "id": "s5",
      "role": "implementation",
      "reason": "async function onsiteRecords("
+    },
+    {
+     "id": "read-counts",
+     "path": "src/service-read.ts",
+     "needle": "export function getTagCounts(",
+     "role": "consumer",
+     "reason": "读者方法：取套过账本的站内记录，把账本图注加到标签格子与共现图"
     },
     {
      "path": "src/service.ts",
@@ -1525,8 +1589,8 @@
      "id": "service",
      "path": "src/service.ts",
      "needle": "export function createEvidenceService",
-     "role": "implementation",
-     "reason": "六视图的当前边界和行为定位"
+     "role": "consumer",
+     "reason": "服务入口只做装配；读者方法在service-read.ts、编辑方法在service-bindings.ts、调外部源在service-external.ts"
     },
     {
      "id": "http",

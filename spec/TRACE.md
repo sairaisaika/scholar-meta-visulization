@@ -256,7 +256,7 @@
 
 ## 还没挂到任何场景的测试文件
 
-这些文件里的测试照常在跑，只是还没有对应的场景（21 个）——补场景时从这里挑：
+这些文件里的测试照常在跑，只是还没有对应的场景（22 个）——补场景时从这里挑：
 
 - `test/appraisal.test.ts`
 - `test/charts.test.ts`
@@ -276,6 +276,7 @@
 - `test/ports.test.ts`
 - `test/present.test.ts`
 - `test/provider-contract.test.ts`
+- `test/service-gaps.test.ts`
 - `test/settings.test.ts`
 - `test/sync.test.ts`
 - `test/url.test.ts`

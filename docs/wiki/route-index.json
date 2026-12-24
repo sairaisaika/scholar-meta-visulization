@@ -38,8 +38,43 @@
           "path": "src/service.ts",
           "needle": "export function createEvidenceService",
           "id": "s4",
+          "role": "consumer",
+          "reason": "只做装配：建上下文、把十个方法逐个接上；取数、缓存与读写各在 service-*.ts"
+        },
+        {
+          "id": "ext-lookup",
+          "path": "src/service-external.ts",
+          "needle": "export async function lookup(",
           "role": "implementation",
-          "reason": "export function createEvidenceService"
+          "reason": "节点缩放包：经缓存调 nodeLookup/nodeBundle，「没有」短记、没取全不进长缓存、兄弟排序"
+        },
+        {
+          "id": "ext-sample",
+          "path": "src/service-external.ts",
+          "needle": "export function sample(",
+          "role": "implementation",
+          "reason": "示例作品：经缓存调 sampleWorks，键带篇数上限"
+        },
+        {
+          "id": "ext-children",
+          "path": "src/service-external.ts",
+          "needle": "export function childrenOf(",
+          "role": "implementation",
+          "reason": "往里一层：经缓存调 children，没取全不进长缓存"
+        },
+        {
+          "id": "ext-resolve",
+          "path": "src/service-external.ts",
+          "needle": "export async function machineResolve(",
+          "role": "implementation",
+          "reason": "标签的机器匹配：经缓存调 suggestTopics，没问成不写回"
+        },
+        {
+          "id": "read-node",
+          "path": "src/service-read.ts",
+          "needle": "export function getNodeMap(",
+          "role": "consumer",
+          "reason": "读者方法把外部源取回的包拼成图谱（getTagMap/getCounts 同文件）"
         },
         {
           "path": "src/service.ts",
@@ -160,10 +195,55 @@
           "path": "src/service.ts",
           "needle": "export function createEvidenceService",
           "id": "s4",
-          "role": "implementation",
-          "reason": "export function createEvidenceService",
+          "role": "consumer",
+          "reason": "只做装配：建上下文、把十个方法逐个接上；取数、缓存与读写各在 service-*.ts",
           "line": 36,
           "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
+        },
+        {
+          "id": "ext-lookup",
+          "path": "src/service-external.ts",
+          "needle": "export async function lookup(",
+          "role": "implementation",
+          "reason": "节点缩放包：经缓存调 nodeLookup/nodeBundle，「没有」短记、没取全不进长缓存、兄弟排序",
+          "line": 25,
+          "sha256": "99331cca1526e6bc6ba18ccf46d514311551842b7cd555e9739b423c558e64f5"
+        },
+        {
+          "id": "ext-sample",
+          "path": "src/service-external.ts",
+          "needle": "export function sample(",
+          "role": "implementation",
+          "reason": "示例作品：经缓存调 sampleWorks，键带篇数上限",
+          "line": 47,
+          "sha256": "99331cca1526e6bc6ba18ccf46d514311551842b7cd555e9739b423c558e64f5"
+        },
+        {
+          "id": "ext-children",
+          "path": "src/service-external.ts",
+          "needle": "export function childrenOf(",
+          "role": "implementation",
+          "reason": "往里一层：经缓存调 children，没取全不进长缓存",
+          "line": 53,
+          "sha256": "99331cca1526e6bc6ba18ccf46d514311551842b7cd555e9739b423c558e64f5"
+        },
+        {
+          "id": "ext-resolve",
+          "path": "src/service-external.ts",
+          "needle": "export async function machineResolve(",
+          "role": "implementation",
+          "reason": "标签的机器匹配：经缓存调 suggestTopics，没问成不写回",
+          "line": 61,
+          "sha256": "99331cca1526e6bc6ba18ccf46d514311551842b7cd555e9739b423c558e64f5"
+        },
+        {
+          "id": "read-node",
+          "path": "src/service-read.ts",
+          "needle": "export function getNodeMap(",
+          "role": "consumer",
+          "reason": "读者方法把外部源取回的包拼成图谱（getTagMap/getCounts 同文件）",
+          "line": 89,
+          "sha256": "7c8c5eee0c1d1d76000b62b67a800cdbbe6180cb0d39f75d66d4f9656d049c52"
         },
         {
           "path": "src/service.ts",
@@ -421,8 +501,8 @@
           "id": "factory",
           "path": "src/service.ts",
           "needle": "export function createEvidenceService",
-          "role": "implementation",
-          "reason": "宿主端口的装配、缓存降级和读取实现"
+          "role": "consumer",
+          "reason": "只做装配：建上下文、把十个方法逐个接上；取数、缓存与读写各在 service-*.ts"
         },
         {
           "id": "cache-flow",
@@ -445,6 +525,27 @@
             "文章验形、账本应用、标签与审阅筛选顺序"
           ],
           "visibility": "internal"
+        },
+        {
+          "id": "read",
+          "path": "src/service-read.ts",
+          "needle": "export function getTagMap(",
+          "role": "implementation",
+          "reason": "读者方法：getTagMap/getNodeMap/getCounts/getTagCounts/getTagGraph/settings 怎么调各端口并拼成结果"
+        },
+        {
+          "id": "bindings",
+          "path": "src/service-bindings.ts",
+          "needle": "export function curate(",
+          "role": "implementation",
+          "reason": "编辑方法：suggestBindings/curate/bindingQueue/intake 怎么读写绑定表"
+        },
+        {
+          "id": "external",
+          "path": "src/service-external.ts",
+          "needle": "export async function lookup(",
+          "role": "implementation",
+          "reason": "服务调外部源的四条路，全都走缓存"
         },
         {
           "id": "context",
@@ -471,11 +572,12 @@
         "test/service-cache.test.ts",
         "test/service-config.test.ts",
         "test/service-context.test.ts",
+        "test/service-gaps.test.ts",
         "test/sync.test.ts"
       ],
       "checks": [
         {
-          "command": "pnpm exec jest --runInBand test/ports.test.ts test/service.test.ts test/service-cache.test.ts test/service-config.test.ts test/service-context.test.ts test/sync.test.ts",
+          "command": "pnpm exec jest --runInBand test/ports.test.ts test/service.test.ts test/service-cache.test.ts test/service-config.test.ts test/service-context.test.ts test/service-gaps.test.ts test/sync.test.ts",
           "scope": "离线受控输入/模拟依赖；不验证真实 provider、数据库或部署"
         }
       ],
@@ -595,7 +697,7 @@
           "role": "declaration",
           "reason": "export interface EvidenceServiceOptions",
           "line": 40,
-          "sha256": "50f08aae0cb50b3b7be90d0a19844b4290534291e4cdc15d079b9deccd8e72db"
+          "sha256": "baff886a29bcf8c1e35b4f3d405f5096bd88615fcc9ad7a52a32dbcb614a4c45"
         },
         {
           "path": "src/service.ts",
@@ -610,8 +712,8 @@
           "id": "factory",
           "path": "src/service.ts",
           "needle": "export function createEvidenceService",
-          "role": "implementation",
-          "reason": "宿主端口的装配、缓存降级和读取实现",
+          "role": "consumer",
+          "reason": "只做装配：建上下文、把十个方法逐个接上；取数、缓存与读写各在 service-*.ts",
           "line": 36,
           "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         },
@@ -640,6 +742,33 @@
           "visibility": "internal",
           "line": 29,
           "sha256": "b1e6e98a6d588111e5f91c2187423123aada6da4cdc9f60672338c275e35ae41"
+        },
+        {
+          "id": "read",
+          "path": "src/service-read.ts",
+          "needle": "export function getTagMap(",
+          "role": "implementation",
+          "reason": "读者方法：getTagMap/getNodeMap/getCounts/getTagCounts/getTagGraph/settings 怎么调各端口并拼成结果",
+          "line": 28,
+          "sha256": "7c8c5eee0c1d1d76000b62b67a800cdbbe6180cb0d39f75d66d4f9656d049c52"
+        },
+        {
+          "id": "bindings",
+          "path": "src/service-bindings.ts",
+          "needle": "export function curate(",
+          "role": "implementation",
+          "reason": "编辑方法：suggestBindings/curate/bindingQueue/intake 怎么读写绑定表",
+          "line": 80,
+          "sha256": "8bca15da0436f4d59ab08ac84b0b912194213b6a659750578f448683ae65b61f"
+        },
+        {
+          "id": "external",
+          "path": "src/service-external.ts",
+          "needle": "export async function lookup(",
+          "role": "implementation",
+          "reason": "服务调外部源的四条路，全都走缓存",
+          "line": 25,
+          "sha256": "99331cca1526e6bc6ba18ccf46d514311551842b7cd555e9739b423c558e64f5"
         },
         {
           "id": "context",
@@ -848,7 +977,7 @@
           "role": "declaration",
           "reason": "export interface EvidenceService {",
           "line": 101,
-          "sha256": "50f08aae0cb50b3b7be90d0a19844b4290534291e4cdc15d079b9deccd8e72db"
+          "sha256": "baff886a29bcf8c1e35b4f3d405f5096bd88615fcc9ad7a52a32dbcb614a4c45"
         },
         {
           "path": "src/service-api.ts",
@@ -857,7 +986,7 @@
           "role": "declaration",
           "reason": "export type ServiceResult<",
           "line": 38,
-          "sha256": "50f08aae0cb50b3b7be90d0a19844b4290534291e4cdc15d079b9deccd8e72db"
+          "sha256": "baff886a29bcf8c1e35b4f3d405f5096bd88615fcc9ad7a52a32dbcb614a4c45"
         },
         {
           "path": "src/service-api.ts",
@@ -866,7 +995,7 @@
           "role": "declaration",
           "reason": "export type ServiceError =",
           "line": 28,
-          "sha256": "50f08aae0cb50b3b7be90d0a19844b4290534291e4cdc15d079b9deccd8e72db"
+          "sha256": "baff886a29bcf8c1e35b4f3d405f5096bd88615fcc9ad7a52a32dbcb614a4c45"
         },
         {
           "path": "src/http.ts",
@@ -1674,8 +1803,8 @@
           "path": "src/service.ts",
           "needle": "export function createEvidenceService",
           "id": "s3",
-          "role": "implementation",
-          "reason": "export function createEvidenceService"
+          "role": "consumer",
+          "reason": "只做装配：建上下文、把十个方法逐个接上；取数、缓存与读写各在 service-*.ts"
         },
         {
           "path": "src/onsite.ts",
@@ -1690,6 +1819,13 @@
           "id": "s5",
           "role": "implementation",
           "reason": "async function onsiteRecords("
+        },
+        {
+          "id": "read-counts",
+          "path": "src/service-read.ts",
+          "needle": "export function getTagCounts(",
+          "role": "consumer",
+          "reason": "读者方法：取套过账本的站内记录，把账本图注加到标签格子与共现图"
         },
         {
           "path": "src/service.ts",
@@ -1801,8 +1937,8 @@
           "path": "src/service.ts",
           "needle": "export function createEvidenceService",
           "id": "s3",
-          "role": "implementation",
-          "reason": "export function createEvidenceService",
+          "role": "consumer",
+          "reason": "只做装配：建上下文、把十个方法逐个接上；取数、缓存与读写各在 service-*.ts",
           "line": 36,
           "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         },
@@ -1823,6 +1959,15 @@
           "reason": "async function onsiteRecords(",
           "line": 29,
           "sha256": "b1e6e98a6d588111e5f91c2187423123aada6da4cdc9f60672338c275e35ae41"
+        },
+        {
+          "id": "read-counts",
+          "path": "src/service-read.ts",
+          "needle": "export function getTagCounts(",
+          "role": "consumer",
+          "reason": "读者方法：取套过账本的站内记录，把账本图注加到标签格子与共现图",
+          "line": 183,
+          "sha256": "7c8c5eee0c1d1d76000b62b67a800cdbbe6180cb0d39f75d66d4f9656d049c52"
         },
         {
           "path": "src/service.ts",
@@ -2260,8 +2405,8 @@
           "id": "service",
           "path": "src/service.ts",
           "needle": "export function createEvidenceService",
-          "role": "implementation",
-          "reason": "六视图的当前边界和行为定位"
+          "role": "consumer",
+          "reason": "服务入口只做装配；读者方法在service-read.ts、编辑方法在service-bindings.ts、调外部源在service-external.ts"
         },
         {
           "id": "http",
@@ -2572,8 +2717,8 @@
           "id": "service",
           "path": "src/service.ts",
           "needle": "export function createEvidenceService",
-          "role": "implementation",
-          "reason": "六视图的当前边界和行为定位",
+          "role": "consumer",
+          "reason": "服务入口只做装配；读者方法在service-read.ts、编辑方法在service-bindings.ts、调外部源在service-external.ts",
           "line": 36,
           "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         },
@@ -3642,7 +3787,7 @@
           "role": "caller",
           "reason": "服务层按 community.apply 把社区记录并进图谱",
           "line": 60,
-          "sha256": "50f08aae0cb50b3b7be90d0a19844b4290534291e4cdc15d079b9deccd8e72db"
+          "sha256": "baff886a29bcf8c1e35b4f3d405f5096bd88615fcc9ad7a52a32dbcb614a4c45"
         },
         {
           "id": "present",
