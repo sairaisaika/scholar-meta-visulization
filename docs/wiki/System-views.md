@@ -183,6 +183,6 @@ stateDiagram-v2
 
 **章节来源**：各图表块列出的类型/函数，加上 `src/service.ts::cached/onsiteRecords`、`src/settings.ts::createLiveSettings/settingsReader` 和 `CONTRIBUTING.md` 的公开引擎边界。由 routes.json 的 system-views 及特性路由解析当前位置；不要手工维护固定行号。源码提交链接应使用本页记录的 revision，移动行号以 helper 为准。
 
-定点检查：`pnpm exec jest --runInBand test/http.test.ts test/service.test.ts test/sync.test.ts test/tagging.test.ts test/settings.test.ts`。实际运行结果看当前提交的 CI，不要把存在测试文件当作测试已执行。修改接口时的工作面、接缝与交付顺序见[四类接口改动入口](Interface-change-playbook.md)，还没做的工作包见[开发 TODO](TODO.md)；本次只改文档和导航工具，没有实现新 API。
+定点检查：`pnpm exec jest --runInBand test/http.test.ts test/service.test.ts test/sync.test.ts test/tagging.test.ts test/ledger.test.ts test/settings.test.ts`。实际运行结果看当前提交的 CI，不要把存在测试文件当作测试已执行。修改接口时的工作面、接缝与交付顺序见[四类接口改动入口](Interface-change-playbook.md)，还没做的工作包见[开发 TODO](TODO.md)；本次只改文档和导航工具，没有实现新 API。
 
 2026-10-17 增量：上述时序图仍展示旧工厂的 data/null。新 createEvidenceResultClient 请求同一 HTTP 读口但保留错误/状态/等待提示，见[客户端诊断](Client-diagnostics.md)。图的旧路径仍有效，不将新增 SDK 工厂误画为新网络服务。

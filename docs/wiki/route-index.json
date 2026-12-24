@@ -971,11 +971,12 @@
         "test/tags.test.ts",
         "test/service.test.ts",
         "test/onsite.test.ts",
-        "test/regression.test.ts"
+        "test/regression.test.ts",
+        "test/orthography.test.ts"
       ],
       "checks": [
         {
-          "command": "pnpm exec jest --runInBand test/tags.test.ts test/service.test.ts test/onsite.test.ts test/regression.test.ts",
+          "command": "pnpm exec jest --runInBand test/tags.test.ts test/orthography.test.ts test/service.test.ts test/onsite.test.ts test/regression.test.ts",
           "scope": "离线受控输入/模拟依赖；不验证真实 provider、数据库或部署"
         }
       ],
@@ -1413,12 +1414,12 @@
       ],
       "tests": [
         "test/sync.test.ts",
-        "test/tagging.test.ts",
+        "test/ledger.test.ts",
         "test/settings.test.ts"
       ],
       "checks": [
         {
-          "command": "pnpm exec jest --runInBand test/sync.test.ts test/tagging.test.ts test/settings.test.ts",
+          "command": "pnpm exec jest --runInBand test/sync.test.ts test/ledger.test.ts test/settings.test.ts",
           "scope": "离线受控输入/模拟依赖；不验证真实 provider、数据库或部署"
         }
       ],
@@ -1461,7 +1462,7 @@
           ],
           "tests": [
             "test/sync.test.ts",
-            "test/tagging.test.ts",
+            "test/ledger.test.ts",
             "test/settings.test.ts"
           ]
         }
@@ -1638,11 +1639,12 @@
         "test/sync.test.ts",
         "test/service.test.ts",
         "test/onsite.test.ts",
-        "test/integration.test.ts"
+        "test/integration.test.ts",
+        "test/ledger.test.ts"
       ],
       "checks": [
         {
-          "command": "pnpm exec jest --runInBand test/sync.test.ts test/service.test.ts test/onsite.test.ts test/integration.test.ts",
+          "command": "pnpm exec jest --runInBand test/sync.test.ts test/service.test.ts test/onsite.test.ts test/integration.test.ts test/ledger.test.ts",
           "scope": "离线受控输入/模拟依赖；不验证真实 provider、数据库或部署"
         }
       ],
@@ -3383,11 +3385,15 @@
         "test/community-service.test.ts",
         "test/regression.test.ts",
         "test/workref.test.ts",
-        "test/openalex.test.ts"
+        "test/openalex.test.ts",
+        "test/ledger.test.ts",
+        "test/community-decide.test.ts",
+        "test/community-read.test.ts",
+        "test/community-records.test.ts"
       ],
       "checks": [
         {
-          "command": "pnpm exec jest --runInBand test/community.test.ts test/community-service.test.ts test/regression.test.ts test/workref.test.ts",
+          "command": "pnpm exec jest --runInBand test/community.test.ts test/ledger.test.ts test/community-decide.test.ts test/community-read.test.ts test/community-records.test.ts test/community-service.test.ts test/regression.test.ts test/workref.test.ts",
           "scope": "离线：比例裁决与独立参考值对表、断言裁决、导出读回、端口、服务并入；不含真实平台 Action 与页面"
         }
       ],
@@ -3458,7 +3464,8 @@
             "quorum"
           ],
           "tests": [
-            "test/community.test.ts"
+            "test/community.test.ts",
+            "test/ledger.test.ts"
           ]
         },
         {
@@ -3468,7 +3475,8 @@
             "resolve"
           ],
           "tests": [
-            "test/community.test.ts"
+            "test/community.test.ts",
+            "test/community-decide.test.ts"
           ]
         },
         {

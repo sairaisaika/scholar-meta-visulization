@@ -125,7 +125,7 @@ flowchart LR
 
 **图表来源**：ledger-policy 路由中的 checkAssertion / resolveWorkTags / decideChangeRequest，以及 `src/ledger.ts::openChangeRequest/withdrawChangeRequest`；持久化顺序另见[申请状态](System-views.md#state-machine)。
 
-这是决策流程，不宣称数据库事务已实现。修改审核规则还需检查存储原子性、身份来源及重复请求策略；这些未知项不能从函数名推断。检查：`pnpm exec jest --runInBand test/sync.test.ts test/tagging.test.ts test/settings.test.ts`。
+这是决策流程，不宣称数据库事务已实现。修改审核规则还需检查存储原子性、身份来源及重复请求策略；这些未知项不能从函数名推断。检查：`pnpm exec jest --runInBand test/sync.test.ts test/ledger.test.ts test/settings.test.ts`。
 
 
 **章节来源**（`ledger-policy`）：`src/ledger.ts :: export interface LedgerPolicy`、`src/ledger.ts :: export function resolveWorkTags`、`src/ledger.ts :: export function checkAssertion`、`src/ledger.ts :: export function decideChangeRequest`、`src/ledger.ts :: export interface TagLedgerStore`、`src/ledger.ts :: export function createTagLedger`。当前行号见[生成索引](route-index.md)，失败分类和未知项见 `routes.json` 对应契约。

@@ -108,14 +108,14 @@
 
 | 编号 | 场景 | 状态 | 测试 |
 |---|---|---|---|
-| SMV-LEDGER-001 | 人压过模型，每个人只算最新一次表态 | 已实现 | `test/tagging.test.ts` |
-| SMV-LEDGER-002 | 最高一级内部意见不一就是争议，不靠人数取胜 | 已实现 | `test/community.test.ts`、`test/tagging.test.ts` ×2 |
-| SMV-LEDGER-003 | 模型对自己最新的判断没把握，就等于没有立场 | 已实现 | `test/tagging.test.ts` |
-| SMV-LEDGER-004 | 层级顺序由接入方排 | 已实现 | `test/tagging.test.ts` |
-| SMV-LEDGER-005 | 低一级不能直接推翻高一级的结论 | 已实现 | `test/tagging.test.ts` |
-| SMV-LEDGER-006 | 不能审自己的申请，审核人的层级要够 | 已实现 | `test/tagging.test.ts` |
-| SMV-LEDGER-007 | 低一级想改高一级的结论：被拒、提申请、审核，全程查得到 | 已实现 | `test/tagging.test.ts` |
-| SMV-LEDGER-008 | 计数按裁决后的标签算；账本取不到时如实报不可用 | 已实现 | `test/tagging.test.ts` |
+| SMV-LEDGER-001 | 人压过模型，每个人只算最新一次表态 | 已实现 | `test/ledger.test.ts` |
+| SMV-LEDGER-002 | 最高一级内部意见不一就是争议，不靠人数取胜 | 已实现 | `test/community.test.ts`、`test/ledger.test.ts` ×2 |
+| SMV-LEDGER-003 | 模型对自己最新的判断没把握，就等于没有立场 | 已实现 | `test/ledger.test.ts` |
+| SMV-LEDGER-004 | 层级顺序由接入方排 | 已实现 | `test/ledger.test.ts` |
+| SMV-LEDGER-005 | 低一级不能直接推翻高一级的结论 | 已实现 | `test/ledger.test.ts` |
+| SMV-LEDGER-006 | 不能审自己的申请，审核人的层级要够 | 已实现 | `test/ledger.test.ts` |
+| SMV-LEDGER-007 | 低一级想改高一级的结论：被拒、提申请、审核，全程查得到 | 已实现 | `test/ledger.test.ts` |
+| SMV-LEDGER-008 | 计数按裁决后的标签算；账本取不到时如实报不可用 | 已实现 | `test/ledger.test.ts` |
 
 ## 打标签质量度量（`spec/quality.feature`）
 
@@ -129,15 +129,15 @@
 
 | 编号 | 场景 | 状态 | 测试 |
 |---|---|---|---|
-| SMV-QUORUM-001 | 一个人说有，只是待定 | 已实现 | `test/community.test.ts` ×2 |
+| SMV-QUORUM-001 | 一个人说有，只是待定 | 已实现 | `test/ledger.test.ts` ×2 |
 | SMV-QUORUM-002 | 第二个人认可后成立，结论里写明是按比例定的 | 已实现 | `test/community.test.ts` |
-| SMV-QUORUM-003 | 要求的把握越大，需要的人越多 | 已实现 | `test/community.test.ts` ×2 |
+| SMV-QUORUM-003 | 要求的把握越大，需要的人越多 | 已实现 | `test/ledger.test.ts` ×2 |
 | SMV-QUORUM-004 | 模型的建议只记不算 | 已实现 | `test/community.test.ts` |
-| SMV-QUORUM-005 | 反对的人不到门槛，只标「有人质疑」 | 已实现 | `test/community.test.ts` |
-| SMV-QUORUM-006 | 编辑一票定，并压过贡献者的比例结论 | 已实现 | `test/community.test.ts` ×3 |
+| SMV-QUORUM-005 | 反对的人不到门槛，只标「有人质疑」 | 已实现 | `test/ledger.test.ts` |
+| SMV-QUORUM-006 | 编辑一票定，并压过贡献者的比例结论 | 已实现 | `test/community.test.ts` ×2、`test/ledger.test.ts` |
 | SMV-QUORUM-007 | 被拉黑的账号留档不计 | 已实现 | `test/community.test.ts` ×2 |
-| SMV-QUORUM-008 | 参数不合法按缺省算，不抛错 | 已实现 | `test/community.test.ts` |
-| SMV-QUORUM-009 | 不开比例规则时，结果与以前的版本逐字相同 | 已实现 | `test/community.test.ts` |
+| SMV-QUORUM-008 | 参数不合法按缺省算，不抛错 | 已实现 | `test/ledger.test.ts` |
+| SMV-QUORUM-009 | 不开比例规则时，结果与以前的版本逐字相同 | 已实现 | `test/ledger.test.ts` |
 | SMV-QUORUM-010 | 方法文档与 Wiki 的算例与实际裁决一致 | 已实现 | `test/doc-examples.test.ts` ×2 |
 
 ## 整理代码时公开的东西不跟着变（`spec/readability.feature`）
@@ -226,7 +226,7 @@
 | SMV-TAG-001 | 繁体与简体、不同语言的写法不会被合并 | 已实现 | `test/tags.test.ts` |
 | SMV-TAG-002 | 空的、不是字符串的、超长的标签不收 | 已实现 | `test/tags.test.ts` |
 | SMV-TAG-004 | 制表符与换行当空白，不把两个词粘在一起 | 已实现 | `test/tags.test.ts` |
-| SMV-TAG-003 | 同一篇的不同写法落到同一个键，认不出的拒收 | 已实现 | `test/tagging.test.ts` |
+| SMV-TAG-003 | 同一篇的不同写法落到同一个键，认不出的拒收 | 已实现 | `test/ledger.test.ts` |
 | SMV-TAG-005 | DOI、外部索引编号、PubMed 编号三种作品键都能反解 | 已实现 | `test/workref.test.ts` ×2 |
 | SMV-TAG-006 | 归一后超过 100 个字符的标签，读口回参数不合法 | 已实现 | `test/doc-examples.test.ts` ×2 |
 
@@ -244,20 +244,27 @@
 
 ## 还没挂到任何场景的测试文件
 
-这些文件里的测试照常在跑，只是还没有对应的场景（15 个）——补场景时从这里挑：
+这些文件里的测试照常在跑，只是还没有对应的场景（22 个）——补场景时从这里挑：
 
 - `test/appraisal.test.ts`
 - `test/charts.test.ts`
+- `test/community-decide.test.ts`
+- `test/community-read.test.ts`
+- `test/community-records.test.ts`
 - `test/contract-tables.test.ts`
 - `test/demo.test.ts`
 - `test/docs.test.ts`
 - `test/doi.test.ts`
+- `test/effects.test.ts`
 - `test/filters.test.ts`
+- `test/onsite-intake-order.test.ts`
 - `test/openalex-counts.test.ts`
 - `test/openalex-paging.test.ts`
 - `test/openalex.live.test.ts`
+- `test/orthography.test.ts`
 - `test/ports.test.ts`
 - `test/present.test.ts`
 - `test/provider-contract.test.ts`
 - `test/settings.test.ts`
 - `test/sync.test.ts`
+- `test/url.test.ts`

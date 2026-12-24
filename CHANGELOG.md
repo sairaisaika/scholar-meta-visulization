@@ -98,6 +98,10 @@
   `scripts/check-entry-graph.mjs` 的服务端模块改成按文件名认（`service`、`openalex`、`http` 三个入口，加名字以 `service-`、`openalex-`、`http-` 开头的文件，放在哪一层都算），原先是写死的五个文件，认出来的还是那五个；
   另加两样检查：`src/` 里不许有运行时循环引用（只引类型的不算），子目录里不放 `index.ts`。现在的 `src/` 两样都没有。
   把 `src/` 原样拷走、并自己跑这两道闸的接入方：新文件起名以这三个前缀开头就会被当成服务端模块，浏览器入口引到它闸会失败。
+- 只加测试，不改 `src/`、不加场景：给之后要拆的几段长函数补了特征测试（138 例，钉的是现在的行为，其中 9 处看着不像本意的也照样钉住，注以「现状：」开头）——
+  入库验形问题清单的先后（`test/onsite-intake-order.test.ts`）、社区裁决里一个 subject 怎么判（`test/community-decide.test.ts`）、读社区导出时对不成形输入的处理（`test/community-read.test.ts`）、
+  分片增量刷新各段的先后与服务缓存的键、时长、先后（加在 `test/community-shards.test.ts`、`test/service.test.ts` 里），以及 `src/effects.ts`、`src/url.ts`、`src/orthography.ts`、`src/community-records.ts`、`bindingBadge` 的直接测试。
+  标签账本（`src/ledger.ts`）的 36 个用例从 `test/tagging.test.ts`、`test/community.test.ts` 整块搬到新文件 `test/ledger.test.ts`，块内没有改；追溯表里这些场景的「文件」一栏跟着变了，路由清单里账本那几条的测试命令改指新文件。
 
 ## 0.6.15（2026-12-23）
 

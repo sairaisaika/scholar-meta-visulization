@@ -688,3 +688,195 @@ describe('黑盒核实后补的规则', () => {
     expect(again.ok && again.data.siblings.map((s) => s.external_id)).toEqual(['T900', 'T50a', 'T50b', 'T5', 'T0', 'Tnull'])
   })
 })
+
+// ── 特征测试（只钉现状，不带场景标记）────────────────────────────────────────────────
+// 服务门面里「读缓存 → 没有就取（并发合并）→ 写回」那一段：键怎么拼、各存多久、先读哪条、缓存抛错记什么、哪些结果不写。
+// 要把这一段从门面的闭包里搬出去，先有这一份。
+describe('特征：服务缓存的键、时长与先后', () => {
+  /** 记下每次读写的缓存（里面是一份内存缓存）；可以让读或写抛错 */
+  const recording = (fail: { get?: unknown; set?: unknown } = {}) => {
+    const inner = createMemoryCache()
+    const ops: Array<[string, string, (number | string)?]> = []
+    const cache: EvidenceCache = {
+      get: async (k) => {
+        if ('get' in fail) { ops.push(['get', k, 'throw']); throw fail.get }
+        const v = await inner.get(k)
+        ops.push(['get', k, v === undefined ? 'miss' : 'hit'])
+        return v
+      },
+      set: async (k, v, seconds) => {
+        ops.push(['set', k, seconds])
+        if ('set' in fail) throw fail.set
+        await inner.set(k, v, seconds)
+      },
+    }
+    return { cache, ops, inner }
+  }
+  const DAY = 86_400
+
+  it('标签图谱：先解析标签、再取缩放包、再取示例；每一步先读后写；键带版本前缀与外部源名；第二次全部命中、不出网', async () => {
+    const rec = recording()
+    const { service, ext } = make({ cache: rec.cache })
+    const r = await service.getTagMap('ＡＤＨＤ')
+    expect(r.ok && r.data.external_match).toBe('matched')
+    expect(rec.ops).toEqual([
+      ['get', 'sm1|resolve2|openalex|adhd', 'miss'], ['set', 'sm1|resolve2|openalex|adhd', 30 * DAY],
+      ['get', 'sm1|bundle|openalex|topic|T999', 'miss'], ['set', 'sm1|bundle|openalex|topic|T999', 30 * DAY],
+      ['get', 'sm1|sample2|openalex|topic|T999|25', 'miss'], ['set', 'sm1|sample2|openalex|topic|T999|25', 7 * DAY],
+    ])
+    expect(ext.calls).toEqual(['suggest:ADHD:10', 'bundle:topic:T999', 'sample:topic:T999:25'])
+    rec.ops.length = 0
+    await service.getTagMap('adhd')
+    await service.getNodeMap('topic', 'T999')
+    expect(rec.ops).toEqual([
+      ['get', 'sm1|resolve2|openalex|adhd', 'hit'], ['get', 'sm1|bundle|openalex|topic|T999', 'hit'], ['get', 'sm1|sample2|openalex|topic|T999|25', 'hit'],
+      ['get', 'sm1|bundle|openalex|topic|T999', 'hit'], ['get', 'sm1|sample2|openalex|topic|T999|25', 'hit'],
+    ])
+    expect(ext.calls).toHaveLength(3)
+  })
+
+  it('时长跟着设置走：代码里给的秒数、后台设置的天数（后者优先）；示例篇数进键', async () => {
+    const rec = recording()
+    const { service } = make({ cache: rec.cache, ttl: { resolve: 111, bundle: 222, sample: 333 }, sampleSize: 7 })
+    await service.getTagMap('adhd')
+    expect(rec.ops.filter((o) => o[0] === 'set')).toEqual([
+      ['set', 'sm1|resolve2|openalex|adhd', 111], ['set', 'sm1|bundle|openalex|topic|T999', 222], ['set', 'sm1|sample2|openalex|topic|T999|7', 333],
+    ])
+    const rec2 = recording()
+    const viaSettings = make({ cache: rec2.cache, ttl: { resolve: 111, bundle: 222, sample: 333 }, settings: { 'cache.resolveDays': 2, 'cache.sampleDays': 3 } })
+    await viaSettings.service.getTagMap('adhd')
+    expect(rec2.ops.filter((o) => o[0] === 'set').map((o) => o[2])).toEqual([2 * DAY, 222, 3 * DAY])
+  })
+
+  it('没问成不写：解析没问成只读不写；缩放包没取全（partial）照用但不写；示例没问成不写', async () => {
+    const rec = recording()
+    const down = fakeExternal({ async suggestTopics() { return null } })
+    const s1 = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: down.src, cache: rec.cache, now: () => NOW, log: jest.fn() })
+    const r1 = await s1.getTagMap('adhd')
+    expect(r1.ok && r1.data.external_match).toBe('unavailable')
+    expect(rec.ops).toEqual([['get', 'sm1|resolve2|openalex|adhd', 'miss']])
+
+    // 缩放包没取全：照用，但不写进长缓存；示例照常写
+    const rec2 = recording()
+    const partial = fakeExternal({ async nodeBundle(level, id) { return { node: topic(level, id, 'N'), ancestors: [], siblings: [], partial: true } } })
+    const s2 = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: partial.src, cache: rec2.cache, now: () => NOW, log: jest.fn() })
+    const r2 = await s2.getTagMap('adhd')
+    expect(r2.ok && r2.data.external_match).toBe('matched')
+    expect(rec2.ops.filter((o) => o[0] === 'set')).toEqual([['set', 'sm1|resolve2|openalex|adhd', 30 * DAY], ['set', 'sm1|sample2|openalex|topic|T999|25', 7 * DAY]])
+
+    // 示例没问成：整张图的外部层算没连上；解析与缩放包已经问成的照常写，示例不写
+    const rec3 = recording()
+    const noSample = fakeExternal({ async sampleWorks() { return null } })
+    const s3 = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: noSample.src, cache: rec3.cache, now: () => NOW, log: jest.fn() })
+    const r3 = await s3.getTagMap('adhd')
+    expect(r3.ok && [r3.data.external_match, r3.data.records.map((x) => x.source)]).toEqual(['unavailable', ['onsite', 'onsite']])
+    expect(rec3.ops.filter((o) => o[0] === 'set')).toEqual([['set', 'sm1|resolve2|openalex|adhd', 30 * DAY], ['set', 'sm1|bundle|openalex|topic|T999', 30 * DAY]])
+  })
+
+  it('并发只问一次：外部源还没回的时候进来的同一个请求都等同一次取数；回来以后各自拿到结果', async () => {
+    let release: (() => void) | null = null
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    const ext = fakeExternal({
+      async suggestTopics(tag) { ext.calls.push(`suggest:${tag}`); await gate; return [{ topic_id: 'openalex:T999', display_name: 'ADHD', works_count: 10 }] },
+    })
+    const rec = recording()
+    const service = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: ext.src, cache: rec.cache, now: () => NOW, log: jest.fn() })
+    const all = [service.getTagMap('adhd'), service.getTagMap('ADHD'), service.getTagMap('#adhd'), service.getTagMap('a d h d')]
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(ext.calls.filter((c) => c.startsWith('suggest:'))).toEqual(['suggest:ADHD']) // 三个同键的并成一次；第四个是别的标签，没出现在公开文章里，不出网
+    release!()
+    const done = await Promise.all(all)
+    expect(done.map((r) => r.ok && r.data.external_match)).toEqual(['matched', 'matched', 'matched', 'not_queried'])
+    expect(ext.calls.filter((c) => c.startsWith('suggest:'))).toHaveLength(1)
+    expect(ext.calls.filter((c) => c.startsWith('bundle:'))).toHaveLength(1)
+    expect(ext.calls.filter((c) => c.startsWith('sample:'))).toHaveLength(1)
+    // 每个键只写回一次
+    expect(rec.ops.filter((o) => o[0] === 'set').map((o) => o[1])).toEqual(['sm1|resolve2|openalex|adhd', 'sm1|bundle|openalex|topic|T999', 'sm1|sample2|openalex|topic|T999|25'])
+  })
+
+  it('并发的那一次没问成：一起等的请求拿到同一个「没问成」，其间只出网一次', async () => {
+    let release: (() => void) | null = null
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    const ext = fakeExternal({ async suggestTopics(tag) { ext.calls.push(`suggest:${tag}`); await gate; throw new Error('boom') } })
+    const service = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: ext.src, now: () => NOW, log: jest.fn() })
+    const all = [service.getTagMap('adhd'), service.getTagMap('adhd')]
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    release!()
+    expect(await Promise.all(all)).toEqual([{ ok: false, error: 'unavailable' }, { ok: false, error: 'unavailable' }])
+    expect(await service.getTagMap('adhd')).toEqual({ ok: false, error: 'unavailable' }) // 退避期内不再出网
+    expect(ext.calls).toEqual(['suggest:ADHD'])
+  })
+
+  it('读缓存抛错：记一条日志（只有键的种类与错误文字，没有标签），照常取数、照常写回', async () => {
+    const rec = recording({ get: new Error('kv down') })
+    const { service, ext, log } = make({ cache: rec.cache })
+    const r = await service.getTagMap('adhd')
+    expect(r.ok && r.data.external_match).toBe('matched')
+    expect(log.mock.calls).toEqual([
+      ['[evidence.service] cache get failed', { kind: 'resolve2', error: 'kv down' }],
+      ['[evidence.service] cache get failed', { kind: 'bundle', error: 'kv down' }],
+      ['[evidence.service] cache get failed', { kind: 'sample2', error: 'kv down' }],
+    ])
+    expect(rec.ops.filter((o) => o[0] === 'set')).toHaveLength(3)
+    expect(ext.calls).toHaveLength(3)
+    // 抛的不是 Error：转成字符串记
+    const odd = recording({ get: 'plain string' })
+    const o = make({ cache: odd.cache })
+    await o.service.getTagMap('adhd')
+    expect(o.log.mock.calls[0]).toEqual(['[evidence.service] cache get failed', { kind: 'resolve2', error: 'plain string' }])
+  })
+
+  it('写缓存抛错：记一条日志，结果照常返回；下一次还会去问（没存上）', async () => {
+    const rec = recording({ set: new Error('kv full') })
+    const { service, ext, log } = make({ cache: rec.cache })
+    const r = await service.getTagMap('adhd')
+    expect(r.ok && [r.data.external_match, r.data.records.length]).toEqual(['matched', 4])
+    expect(log.mock.calls).toEqual([
+      ['[evidence.service] cache set failed', { kind: 'resolve2', error: 'kv full' }],
+      ['[evidence.service] cache set failed', { kind: 'bundle', error: 'kv full' }],
+      ['[evidence.service] cache set failed', { kind: 'sample2', error: 'kv full' }],
+    ])
+    await service.getTagMap('adhd')
+    expect(ext.calls).toHaveLength(6)
+    const odd = recording({ set: { code: 7 } })
+    const o = make({ cache: odd.cache })
+    await o.service.getTagMap('adhd')
+    expect(o.log.mock.calls[0]).toEqual(['[evidence.service] cache set failed', { kind: 'resolve2', error: '[object Object]' }])
+  })
+
+  it('不要缓存（cache: null）：每次都出网；并发照样合并；没问成照样退避', async () => {
+    const { service, ext } = make({ cache: null })
+    await service.getTagMap('adhd')
+    await service.getTagMap('adhd')
+    expect(ext.calls).toEqual(['suggest:ADHD:10', 'bundle:topic:T999', 'sample:topic:T999:25', 'suggest:ADHD:10', 'bundle:topic:T999', 'sample:topic:T999:25'])
+    ext.calls.length = 0
+    await Promise.all([service.getTagMap('adhd'), service.getTagMap('adhd')])
+    expect(ext.calls).toEqual(['suggest:ADHD:10', 'bundle:topic:T999', 'sample:topic:T999:25'])
+    const down = fakeExternal({ async suggestTopics() { down.calls.push('suggest'); return null } })
+    const s = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: down.src, cache: null, now: () => NOW, log: jest.fn() })
+    await s.getTagMap('adhd')
+    await s.getTagMap('adhd')
+    expect(down.calls).toEqual(['suggest'])
+  })
+
+  it('共现图走引擎自己的小缓存：同一组参数第二次不再读文章；文章源抛错不退避，下一次照样去读', async () => {
+    let reads = 0
+    let broken = false
+    const onsite = { listArticles: async () => { reads++; if (broken) throw new Error('db down'); return articles } }
+    const rec = recording()
+    const service = createEvidenceService({ onsite, cache: rec.cache, now: () => NOW, log: jest.fn() })
+    expect((await service.getTagGraph({ minSupport: 1 })).ok).toBe(true)
+    expect((await service.getTagGraph({ minSupport: 1 })).ok).toBe(true)
+    expect(reads).toBe(1)
+    expect((await service.getTagGraph({ minSupport: 1, maxNodes: 5 })).ok).toBe(true) // 参数不同是另一个键
+    expect(reads).toBe(2)
+    expect(rec.ops).toEqual([]) // 宿主缓存一次都没碰
+    broken = true
+    expect(await service.getTagGraph({ minSupport: 2 })).toEqual({ ok: false, error: 'unavailable' })
+    expect(await service.getTagGraph({ minSupport: 2 })).toEqual({ ok: false, error: 'unavailable' })
+    expect(reads).toBe(4)
+    broken = false
+    expect((await service.getTagGraph({ minSupport: 2 })).ok).toBe(true)
+    expect(reads).toBe(5)
+  })
+})

@@ -796,3 +796,147 @@ describe('checkCommunityShards', () => {
     expect(await checkCommunityShards(null as unknown as CommunityShardStore)).toMatchObject({ ok: false, reason: 'store_error' })
   })
 })
+
+// ── 特征测试（只钉现状，不带场景标记）────────────────────────────────────────────────
+// 增量刷新那个长函数里，上面的用例没走到的分支，以及各段之间谁先谁后。要把它拆成「清理 → 读清单 → 逐片 → 写存储」几段，先有这一份。
+describe('特征：refreshCommunityShards 各段的先后与没走到的分支', () => {
+  const patchShard = (i: number, f: (sh: Record<string, unknown>) => void) => (m: Record<string, unknown>) => f((m.shards as Array<Record<string, unknown>>)[i]!)
+
+  it('取文件的先后：清单 → 三个附带文件 → 各分片（照清单的次序）；存储调用的先后：读索引 → 记 pending → 写分片 → 换索引', async () => {
+    const s = site(v1())
+    const w = watched()
+    await refresh(s, w.store)
+    expect(s.hits).toEqual(['manifest.json', 'bindings.json', 'concepts.json', 'frames.json', A, B, C])
+    expect(w.calls).toEqual(['readIndex', 'writeIndex', `writeShard ${s.key(A)}`, `writeShard ${s.key(B)}`, `writeShard ${s.key(C)}`, 'writeIndex'])
+  })
+
+  it('清单读得出 JSON 但没有分片清单 ⇒ bad_export，不取别的文件', async () => {
+    for (const body of ['{}', '[]', 'null', '7', JSON.stringify({ shards: 'x' }), JSON.stringify({ shards: { 0: {} } })]) {
+      const s = site(v1())
+      s.files.set('manifest.json', body)
+      const w = watched()
+      expect([body, await refresh(s, w.store)]).toEqual([body, { status: 'failed', reason: 'bad_export', path: 'manifest.json', issues: [], shards: { downloaded: 0, reused: 0, removed: 0 }, cleaned: 0, cleanup_failed: 0 }])
+      expect(s.hits).toEqual(['manifest.json'])
+      expect(w.calls).toEqual(['readIndex'])
+    }
+  })
+
+  it('分片条目不成形或没有路径 ⇒ bad_path（路径为 null）；路径中间往上跳也不收；都发生在取附带文件之前', async () => {
+    const cases: Array<[string, (m: Record<string, unknown>) => void, string | null]> = [
+      ['条目是字符串', (m) => { (m.shards as unknown[])[1] = 'works/01.jsonl' }, null],
+      ['条目是 null', (m) => { (m.shards as unknown[])[1] = null }, null],
+      ['没有 path', patchShard(1, (sh) => { delete sh.path }), null],
+      ['path 不是字符串', patchShard(1, (sh) => { sh.path = 7 }), null],
+      ['path 是空白', patchShard(1, (sh) => { sh.path = '  ' }), null],
+      ['中间往上跳', patchShard(1, (sh) => { sh.path = 'works/../x.jsonl' }), 'works/../x.jsonl'],
+      ['带空格', patchShard(1, (sh) => { sh.path = 'works/0 1.jsonl' }), 'works/0 1.jsonl'],
+      ['带查询串', patchShard(1, (sh) => { sh.path = 'works/01.jsonl?x=1' }), 'works/01.jsonl?x=1'],
+    ]
+    for (const [name, patch, path] of cases) {
+      const s = site(v1(), { manifestPatch: patch })
+      const w = watched()
+      expect({ name, r: await refresh(s, w.store) }).toMatchObject({ name, r: { status: 'failed', reason: 'bad_path', path } })
+      expect([name, s.hits]).toEqual([name, ['manifest.json']])
+      expect([name, w.writes()]).toEqual([name, []])
+    }
+  })
+
+  it('清单里的作品数不是数 ⇒ 当 0（于是与 counts 对不上）；没写哈希 ⇒ 当空串（于是下载后哈希不符）；哈希大写 ⇒ 按小写比、键也是小写', async () => {
+    const noCount = site(v1(), { manifestPatch: patchShard(1, (sh) => { sh.works = '1' }) })
+    expect(await refresh(noCount, watched().store)).toMatchObject({ status: 'failed', reason: 'incomplete', path: 'manifest.json' })
+    expect(noCount.hits).toEqual(['manifest.json'])
+    const noHash = site(v1(), { manifestPatch: patchShard(1, (sh) => { delete sh.sha256 }) })
+    const w = watched()
+    expect(await refresh(noHash, w.store)).toMatchObject({ status: 'failed', reason: 'hash_mismatch', path: B, shards: { downloaded: 1 } })
+    expect(noHash.shardHits()).toEqual([A, B]) // 第一片已经下载并验过，第二片不符就停，第三片不取
+    expect(w.writes()).toEqual([])
+    const upper = site(v1(), { manifestPatch: patchShard(1, (sh) => { sh.sha256 = String(sh.sha256).toUpperCase() }) })
+    const w2 = watched()
+    expect(await refresh(upper, w2.store)).toMatchObject({ status: 'updated', shards: { downloaded: 3 } })
+    const index = (await w2.inner.readIndex())!
+    expect(index.shards[B]).toMatchObject({ key: upper.key(B), sha256: sha(upper.files.get(B)!) })
+    expect(index.manifest.shards[1]!.sha256).toBe(sha(upper.files.get(B)!).toUpperCase()) // 读回的清单里还是原样的大写
+    // 再拉一次：键对得上，算没变
+    expect(await refresh(upper, w2.store, LATER)).toMatchObject({ status: 'unchanged', shards: { reused: 3 } })
+  })
+
+  it('几样同时不对时报哪一样：清单里的（路径、重复、契约、counts）先于附带文件，附带文件先于分片', async () => {
+    const badExtras = { 'bindings.json': '{', 'concepts.json': '[]', 'frames.json': '[]' }
+    const reason = async (o: Parameters<typeof site>[1], after?: (s: ReturnType<typeof site>) => void) => {
+      const s = site(v1(), o)
+      after?.(s)
+      const r = await refresh(s, watched().store)
+      return { reason: r.reason, path: r.path, hits: s.hits }
+    }
+    expect(await reason({ extras: badExtras, manifestPatch: patchShard(2, (sh) => { sh.path = '/abs' }) })).toEqual({ reason: 'bad_path', path: '/abs', hits: ['manifest.json'] })
+    // 路径按清单的次序查：前一条不安全就报它，后面重复的那条看不到
+    expect(await reason({ manifestPatch: (m) => { const l = m.shards as Array<Record<string, unknown>>; l.push({ ...l[0]! }); l[1]!.path = '/abs' } })).toMatchObject({ reason: 'bad_path', path: '/abs' })
+    expect(await reason({ contract: '9.9.0', extras: badExtras, manifestPatch: (m) => { (m.counts as { works: number }).works = 99 } })).toEqual({ reason: 'bad_export', path: 'manifest.json', hits: ['manifest.json'] })
+    expect(await reason({ extras: badExtras, manifestPatch: (m) => { (m.counts as { works: number }).works = 99 } })).toEqual({ reason: 'incomplete', path: 'manifest.json', hits: ['manifest.json'] })
+    expect(await reason({ extras: badExtras }, (s) => { s.files.delete(A) })).toEqual({ reason: 'bad_json', path: 'bindings.json', hits: ['manifest.json', 'bindings.json'] })
+    // 附带文件按 绑定 → 概念 → frame 的次序取，第一样不成就停
+    expect(await reason({ extras: { 'bindings.json': '[]', 'concepts.json': '{}', 'frames.json': '{' } })).toEqual({ reason: 'bad_export', path: 'concepts.json', hits: ['manifest.json', 'bindings.json', 'concepts.json'] })
+    // 附带文件没有（404）不算错
+    expect(await reason({ extras: {} })).toMatchObject({ reason: null, hits: ['manifest.json', 'bindings.json', 'concepts.json', 'frames.json', A, B, C] })
+  })
+
+  it('问题清单里的路径：分片下标是它在清单里的位置；清单 → 附带文件 → 分片的问题依次排', async () => {
+    const withAbstract = { ...mk(3, ['Insomnia']), card: { ...mk(3, ['Insomnia']).card!, abstract: 'text' } }
+    const s = site({ ...v1(), [B]: [withAbstract] }, { extras: { 'bindings.json': '[7]', 'concepts.json': '[7]', 'frames.json': '[]' } })
+    const w = watched()
+    const r = await refresh(s, w.store)
+    expect(r.status).toBe('updated')
+    expect(r.issues).toEqual([{ code: 'bad_binding', path: 'bindings[0]' }, { code: 'bad_concept', path: 'concepts[0]' }, { code: 'abstract_not_allowed', path: 'shards[1][0].card.abstract' }])
+    // 没变的分片不重读，所以它里面的问题下一次不再报；附带文件的每次都报
+    s.publish({ ...v1(), [B]: [withAbstract], [C]: [mk(4, ['Diet'])] }, { extras: { 'bindings.json': '[7]', 'concepts.json': '[]', 'frames.json': '[]' } })
+    expect((await refresh(s, w.store, LATER)).issues).toEqual([{ code: 'bad_binding', path: 'bindings[0]' }])
+    // 一片里有不成形的作品：报出来，而且这一片的作品数对不上 ⇒ incomplete
+    const broken = site(v1())
+    const body = `${JSON.stringify({ work_id: 'isbn:1' })}\n`
+    broken.files.set(B, body)
+    const m = JSON.parse(broken.files.get('manifest.json')!) as { shards: Array<{ sha256: string }> }
+    m.shards[1]!.sha256 = sha(body)
+    broken.files.set('manifest.json', JSON.stringify(m))
+    expect(await refresh(broken, watched().store)).toMatchObject({ status: 'failed', reason: 'incomplete', path: B, issues: [{ code: 'bad_work', path: 'shards[1][0].work_id' }], shards: { downloaded: 1 } })
+  })
+
+  it('记 pending 的那一下抛错 ⇒ store_error，一片都没写', async () => {
+    const s = site(v1())
+    const w = watched()
+    w.failWhen = (op) => op === 'writeIndex'
+    expect(await refresh(s, w.store)).toEqual({ status: 'failed', reason: 'store_error', path: null, issues: [], shards: { downloaded: 3, reused: 0, removed: 0 }, cleaned: 0, cleanup_failed: 0 })
+    expect(w.calls).toEqual(['readIndex', 'writeIndex'])
+    expect(w.inner.keys()).toEqual([])
+    expect(await w.inner.readIndex()).toBeNull()
+  })
+
+  it('开头清理完、把清理后的索引写回去时抛错：不致命，记一次 cleanup_failed；索引里还列着已经删掉的键，下次再删一遍', async () => {
+    const s = site(v1())
+    const w = watched()
+    await refresh(s, w.store)
+    const oldKey = s.key(B)
+    s.publish({ ...v1(), [B]: [mk(3, ['Insomnia', 'Diet'])] })
+    await refresh(s, w.store, LATER)
+    expect((await w.inner.readIndex())!.retired).toEqual([oldKey])
+    w.failWhen = (op) => op === 'writeIndex'
+    w.calls.length = 0
+    expect(await refresh(s, w.store, LATER)).toMatchObject({ status: 'unchanged', reason: null, cleaned: 1, cleanup_failed: 1 })
+    expect(w.calls).toEqual(['readIndex', `deleteShard ${oldKey}`, 'writeIndex'])
+    expect(await w.inner.readShard(oldKey)).toBeNull()
+    expect((await w.inner.readIndex())!.retired).toEqual([oldKey])
+    w.failWhen = null
+    expect(await refresh(s, w.store, LATER)).toMatchObject({ status: 'unchanged', cleaned: 1, cleanup_failed: 0 }) // 删不存在的键也数作清掉一个
+    expect((await w.inner.readIndex())!.retired).toEqual([])
+    expect(await ids(w.store)).toEqual([1, 2, 3, 4, 5].map(id))
+  })
+
+  it('不传时钟：用当前时间', async () => {
+    const s = site(v1())
+    const w = watched()
+    const before = Date.now()
+    expect((await refreshCommunityShards({ base: BASE, get: s.get, sha256: sha, store: w.store })).status).toBe('updated')
+    const at = Date.parse((await w.inner.readIndex())!.fetched_at)
+    expect(at).toBeGreaterThanOrEqual(before)
+    expect(at).toBeLessThanOrEqual(Date.now())
+  })
+})

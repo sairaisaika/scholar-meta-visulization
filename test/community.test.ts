@@ -1,13 +1,11 @@
 /**
  * 社区标注（0.6.0）：
- *   ① 比例裁决 `assessQuorum`：Wilson 区间与独立闭式实现（math.erf 二分反解 z）逐个对过；门槛 / 置信度 / 最少人数 / 挑战规则；
- *   ② 账本按层启用比例裁决：贡献者层 pending 不出现在结论里；编辑层照旧按一致 / 分歧；不设 quorum 行为与 0.5.0 相同；
+ *   （① 比例裁决 `assessQuorum`、② 账本按层启用比例裁决 两组是账本的用例，在 `test/ledger.test.ts`。）
  *   ③ `resolveAnnotations`：标签、分面（单选与分歧）、结果行（整行原子、盲复录、peeked、冲突）、缺出处封顶、模型只记不算、黑名单、层级门槛；
  *   ④ 复录比对容差；概念解析；竞争值；
  *   ⑤ 导出读取（契约对不上、摘要、重复、坏状态）与宿主端口（文章 / 账本 / 结果行 / 记录 / 合并先到先得）；
  *   ⑥ 阶梯差距与 frame 预览；展示函数的人话。
  */
-import { assessQuorum, DEFAULT_QUORUM_RULE, resolveWorkTags, resolveWorkTagsWithPending, DEFAULT_LEDGER_POLICY } from '../src/ledger'
 import {
   resolveAnnotations, matchReExtraction, resolveConcepts, publicWorkCard, readCommunityExport, createCommunityPorts, mergeCommunityRecords, mergeWorkTagSources, reconcileRows,
   communityStateToWorkTagState, DEFAULT_COMMUNITY_POLICY,
@@ -16,107 +14,14 @@ import { describeLadderGap } from '../src/ladder'
 import { buildSynthesisTable, intakeOutcomeRows, previewFrameChange, summarizeFrames, synthesisFrameKey } from '../src/synthesis'
 import { presentCommunityDecision, presentCommunityWork, presentFrameChange, presentFrames, presentLadderGap, presentWorkCard, presentWorkTags } from '../src/present'
 import type {
-  EvidenceAnnotation, EvidenceCommunityExport, EvidenceCommunityWork, EvidenceConcept, EvidenceRecord, EvidenceTagActor, EvidenceTagAssertion, EvidenceWorkCard,
+  EvidenceAnnotation, EvidenceCommunityExport, EvidenceCommunityWork, EvidenceConcept, EvidenceRecord, EvidenceTagActor, EvidenceWorkCard,
 } from '../src/types'
 import { EVIDENCE_CONTRACT_VERSION } from '../src/types'
 import { record } from './fixtures'
 
-const close = (a: number | null, b: number, tol = 1e-9) => { expect(a).not.toBeNull(); expect(Math.abs(a! - b)).toBeLessThanOrEqual(tol) }
-
-describe('① 比例裁决 assessQuorum', () => {
-  // 参考值：独立闭式实现（Brown, Cai & DasGupta 2001 式 4），z 由 math.erf 二分反解；两侧 80% ⇒ z = 1.2815515655446004
-  // @spec SMV-QUORUM-003
-  it.each<[number, number, number, number, string]>([
-    [1, 0, 0.3784475032253529, 1, 'pending'],
-    [2, 0, 0.5490923699884755, 1, 'accepted'],
-    [3, 1, 0.43254145036907754, 0.9219192523148821, 'pending'],   // 1 个反对未达 min_disputers ⇒ 不入 n：实际按 3:0 算（见下一组）
-    [4, 1, 0.5135414727563554, 0.9381042509712396, 'accepted'],
-    [1, 1, 0.1642517200298993, 0.8357482799701007, 'disputed'],
-    [1, 4, 0.06189574902876033, 0.4864585272436445, 'rejected'],
-    [7, 3, 0.4973717052397509, 0.8462008219240327, 'disputed'],
-    [8, 2, 0.6015960115342782, 0.9137627792113974, 'accepted'],
-    [0, 2, 0, 0.45090763001152445, 'rejected'],
-  ])('%i:%i（反对计票时）', (add, remove, low, high, state) => {
-    // min_disputers 设 1：所有反对都入 n，直接对表
-    const r = assessQuorum({ add, remove }, { ...DEFAULT_QUORUM_RULE, min_disputers: 1 })
-    close(r.quorum.ci_low, low)
-    close(r.quorum.ci_high, high)
-    expect(r.quorum.n).toBe(add + remove)
-    expect(r.state).toBe(state === 'pending' && add === 3 ? 'disputed' : state) // 3:1 全计票时跨门槛且两边有人 ⇒ disputed
-  })
-  // @spec SMV-QUORUM-005
-  it('挑战规则：反对人数不到 min_disputers 不入 n，只标 challenged；到了才计票', () => {
-    const one = assessQuorum({ add: 2, remove: 1 })
-    expect(one).toMatchObject({ state: 'accepted', quorum: { n: 2, add: 2, remove: 0, challengers: 1, challenged: true } })
-    const two = assessQuorum({ add: 2, remove: 2 })
-    expect(two.state).toBe('disputed')
-    expect(two.quorum).toMatchObject({ n: 4, challenged: false, challengers: 0 })
-    close(two.quorum.ci_low, 0.23024, 1e-5)
-  })
-  // @spec SMV-QUORUM-001
-  it('min_independent：一个人说有只是 pending；unsure 不入 n', () => {
-    const r = assessQuorum({ add: 1, remove: 0, unsure: 3 })
-    expect(r.state).toBe('pending')
-    expect(r.quorum).toMatchObject({ n: 1, unsure: 3 })
-    expect(assessQuorum({ add: 1, remove: 0 }, { ...DEFAULT_QUORUM_RULE, min_independent: 1 }).state).toBe('pending') // 1/1 下界 0.378 < 0.5
-    expect(assessQuorum({ add: 0, remove: 0 }).quorum.ci_low).toBeNull()
-  })
-  // @spec SMV-QUORUM-003
-  it('置信度旋钮：一致同意首次 accepted 所需人数 0.8 → 2、0.9 → 3、0.95 → 4；有 1 人反对（计票）时 0.8 → 5 人', () => {
-    const rule = (confidence: number) => ({ ...DEFAULT_QUORUM_RULE, confidence, min_disputers: 1 })
-    expect(assessQuorum({ add: 2, remove: 0 }, rule(0.9)).state).toBe('pending')
-    expect(assessQuorum({ add: 3, remove: 0 }, rule(0.9)).state).toBe('accepted')
-    expect(assessQuorum({ add: 3, remove: 0 }, rule(0.95)).state).toBe('pending')
-    expect(assessQuorum({ add: 4, remove: 0 }, rule(0.95)).state).toBe('accepted')
-    expect(assessQuorum({ add: 3, remove: 1 }, rule(0.8)).state).toBe('disputed')
-    expect(assessQuorum({ add: 4, remove: 1 }, rule(0.8)).state).toBe('accepted')
-    close(assessQuorum({ add: 3, remove: 0 }, rule(0.9)).quorum.z, 1.6448536269514715, 1e-8)
-  })
-  // @spec SMV-QUORUM-008
-  it('参数不合法按缺省算，不抛错', () => {
-    const r = assessQuorum({ add: 2, remove: 0 }, { tier: 'contributor', threshold: 2, confidence: 0, min_independent: -1, min_disputers: 1.5 })
-    expect(r.quorum).toMatchObject({ threshold: 0.5, confidence: 0.8, min_independent: 2 })
-    expect(r.state).toBe('accepted')
-  })
-})
-
 const person = (id: string, tier: EvidenceTagActor['tier']): EvidenceTagActor => ({ kind: 'person', id, tier })
-const asrt = (by: EvidenceTagActor, op: 'add' | 'remove', tag: string, at: string, request: string | null = null): EvidenceTagAssertion => ({
-  id: `${by.id}-${tag}-${at}`, work_id: 'doi:10.1/x', tag_key: tag.toLowerCase(), tag_label: tag, op, by, confidence: null, at, note: null, request_id: request,
-})
 const c1 = person('gh:1', 'contributor'); const c2 = person('gh:2', 'contributor'); const c3 = person('gh:3', 'contributor')
 const ed = person('gh:9', 'editor')
-
-describe('② 账本按层启用比例裁决', () => {
-  const policy = { ...DEFAULT_LEDGER_POLICY, quorum: DEFAULT_QUORUM_RULE }
-  // @spec SMV-QUORUM-001
-  it('贡献者层：一人 ⇒ pending（不在结论里，单列）；两人一致 ⇒ present 带 quorum；一人反对只算挑战', () => {
-    const one = resolveWorkTagsWithPending([asrt(c1, 'add', 'ADHD', '2026-01-01')], policy)
-    expect(one.tags).toEqual([])
-    expect(one.pending).toHaveLength(1)
-    expect(one.pending[0]).toMatchObject({ tag_key: 'adhd', quorum: { n: 1, add: 1 } })
-    const two = resolveWorkTags([asrt(c1, 'add', 'ADHD', '2026-01-01'), asrt(c2, 'add', 'ADHD', '2026-01-02'), asrt(c3, 'remove', 'ADHD', '2026-01-03')], policy)
-    expect(two).toHaveLength(1)
-    expect(two[0]).toMatchObject({ state: 'present', decided_by: 'contributor', support: { contributor: { add: 2, remove: 1 } }, quorum: { n: 2, challenged: true, challengers: 1 } })
-  })
-  // @spec SMV-QUORUM-006
-  it('编辑层照旧：一致即生效、分歧即争议，不带 quorum；编辑压过贡献者的比例结论', () => {
-    const r = resolveWorkTags([asrt(c1, 'add', 'ADHD', '2026-01-01'), asrt(c2, 'add', 'ADHD', '2026-01-02'), asrt(ed, 'remove', 'ADHD', '2026-01-03')], policy)
-    expect(r[0]).toMatchObject({ state: 'absent', decided_by: 'editor' })
-    expect(r[0]!.quorum).toBeUndefined()
-  })
-  // @spec SMV-QUORUM-009
-  it('不设 quorum ⇒ 与 0.5.0 逐字相同（同级一致 present，分歧 disputed）', () => {
-    const base = [asrt(c1, 'add', 'ADHD', '2026-01-01'), asrt(c2, 'remove', 'ADHD', '2026-01-02')]
-    expect(resolveWorkTags(base)[0]).toMatchObject({ state: 'disputed', decided_by: 'contributor' })
-    expect('quorum' in resolveWorkTags(base)[0]!).toBe(false)
-    expect(resolveWorkTags([asrt(c1, 'add', 'ADHD', '2026-01-01')])[0]!.state).toBe('present')
-  })
-  it('经审核的立场仍优先于比例', () => {
-    const r = resolveWorkTags([asrt(c1, 'add', 'ADHD', '2026-01-01'), asrt(c2, 'add', 'ADHD', '2026-01-02'), asrt(c3, 'remove', 'ADHD', '2026-01-03', 'req-1')], policy)
-    expect(r[0]).toMatchObject({ state: 'absent', request_id: 'req-1' })
-  })
-})
 
 // ── 断言夹具 ───────────────────────────────────────────────────────────────────────
 const W = 'doi:10.1016/j.jad.2020.01.001'

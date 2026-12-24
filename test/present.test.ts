@@ -18,7 +18,7 @@ import type { EvidenceMessageCatalog } from '../src/messages'
 import {
   presentSeries, presentChartMenu, presentView, presentBinding, presentEvidenceMap, presentTagGraph, presentIntakeIssues,
   presentBindingSuggestions, presentCounts, formatProvenance, effectDecimals, presentNodeChildren, presentWorks, presentRecordFacets,
-  presentOnsiteCounts, presentCitations, presentArticleContext,
+  presentOnsiteCounts, presentCitations, presentArticleContext, bindingBadge,
 } from '../src/present'
 import {
   EVIDENCE_CAVEATS, EVIDENCE_CHART_BLOCKERS, EVIDENCE_CHART_KINDS, EVIDENCE_DOWNGRADE_REASONS, EVIDENCE_EXTERNAL_MATCHES,
@@ -26,7 +26,7 @@ import {
   EVIDENCE_DENOMINATOR_KINDS, EVIDENCE_EFFECT_METRICS, EVIDENCE_CITATION_FUNCTIONS, EVIDENCE_CITATION_DECLARERS,
   EVIDENCE_COMMUNITY_STATES, EVIDENCE_VERIFICATIONS, EVIDENCE_FACET_IDS, EVIDENCE_ANNOTATION_KINDS, EVIDENCE_COMMUNITY_ISSUES, EVIDENCE_COMMUNITY_EXPORT_ISSUES,
 } from '../src/types'
-import type { EvidenceCitationPurpose, EvidenceCountSeries, EvidenceMapData, EvidenceRecord, EvidenceTopic } from '../src/types'
+import type { EvidenceCitationPurpose, EvidenceCountSeries, EvidenceMapData, EvidenceRecord, EvidenceTagBinding, EvidenceTopic } from '../src/types'
 import { chartAvailability } from '../src/charts'
 import { buildTagGraph, countOnsiteLayer, intakeArticle } from '../src/onsite'
 import { SHARE_RELIABILITIES } from '../src/stats'
@@ -461,5 +461,36 @@ describe('⑧ 审阅门槛（0.4.0）', () => {
     const graph = buildTagGraph(recs, { minSupport: 1, retrieved_at: at })
     expect(presentTagGraph({ ...graph, pending: 1 }, { locale: 'zh' }).caption).toContain('另有 1 篇站内文章在等审阅，审阅之后才计入。')
     expect(presentTagGraph(graph, { locale: 'zh' }).caption.join('')).not.toContain('审阅')
+  })
+})
+
+// ── 特征测试（只钉现状，不带场景标记）────────────────────────────────────────────────
+describe('特征：bindingBadge', () => {
+  const binding = (kind: EvidenceTagBinding['kind'], confidence: EvidenceTagBinding['confidence'] = null): EvidenceTagBinding =>
+    ({ tag_key: 'adhd', topic_id: kind === 'rejected' ? null : 'openalex:T1', topic_name: kind === 'rejected' ? null : 'ADHD', kind, confidence, bound_at: at, bound_by: null, note: null })
+  it('没有绑定 ⇒ none；编辑绑的、编辑否掉的各一种；机器绑的只有同名命中是 exact，其余（含没写置信度）都算 first_hit', () => {
+    expect([bindingBadge(null), bindingBadge(undefined)]).toEqual(['none', 'none'])
+    expect(bindingBadge(binding('curated'))).toBe('curated')
+    expect(bindingBadge(binding('rejected'))).toBe('rejected')
+    expect(bindingBadge(binding('machine', 'exact'))).toBe('machine_exact')
+    expect(bindingBadge(binding('machine', 'first_hit'))).toBe('machine_first_hit')
+    expect(bindingBadge(binding('machine', null))).toBe('machine_first_hit')
+    // 编辑的结论不看置信度字段
+    expect(bindingBadge(binding('curated', 'exact'))).toBe('curated')
+    expect(bindingBadge(binding('rejected', 'first_hit'))).toBe('rejected')
+  })
+  it('五种徽标在两种语言的词典里都有一句；只有机器绑的两种带「机器匹配」的图注限定', () => {
+    const cases: Array<[EvidenceTagBinding | null, string, boolean]> = [
+      [null, 'none', false], [binding('curated'), 'curated', false], [binding('rejected'), 'rejected', false], [binding('machine', 'exact'), 'machine_exact', true], [binding('machine', 'first_hit'), 'machine_first_hit', true],
+    ]
+    for (const locale of ['zh', 'en'] as const) {
+      for (const [b, badge, caveat] of cases) {
+        const v = presentBinding(b, undefined, { locale })
+        expect(v.badge).toBe(badge)
+        expect(v.text.length).toBeGreaterThan(0)
+        expect(v.status_text).toBeNull()
+        expect(v.caveat === null ? null : v.caveat.key).toBe(caveat ? 'machine_binding' : null)
+      }
+    }
   })
 })
