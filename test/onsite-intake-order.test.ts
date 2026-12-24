@@ -219,8 +219,8 @@ describe('特征：入库验形的问题清单与先后', () => {
   })
 
   it('⑦ 年份：填了 year 就不看 published_at（year 不合法也不拿它兜底）；发表时间认不出、越界各报一条', () => {
-    const year = (over: Record<string, unknown>, maxYear: number | undefined = 2027) => {
-      const r = intakeArticle({ id: 'a1', title: 'T', ...over }, { retrieved_at: at, ...(maxYear === undefined ? {} : { maxYear }) })
+    const year = (over: Record<string, unknown>, maxYear = 2027) => {
+      const r = intakeArticle({ id: 'a1', title: 'T', ...over }, { retrieved_at: at, maxYear })
       return { year: r.record!.year, issues: r.issues }
     }
     expect(year({ year: 'abc', published_at: '2020-05-01' })).toEqual({ year: null, issues: [cleared('invalid_year', 'year')] })
@@ -237,12 +237,24 @@ describe('特征：入库验形的问题清单与先后', () => {
     expect(year({ published_at: 20200501 })).toEqual({ year: null, issues: [cleared('invalid_year', 'published_at')] })
     expect(year({ published_at: new Date(NaN) })).toEqual({ year: null, issues: [cleared('invalid_year', 'published_at')] })
     expect(year({ published_at: '3000-01-01' })).toEqual({ year: null, issues: [cleared('invalid_year', 'published_at')] })
-    // 不给上限：按当前年份加一。把时钟钉在年中，测试与实现读到的是同一年
-    jest.useFakeTimers().setSystemTime(new Date('2026-06-15T00:00:00Z'))
+  })
+
+  it('⑦ 年份的两处边界：不给上限时按当前年份加一；发表时间的年份从 1000 起收', () => {
+    const year = (over: Record<string, unknown>) => {
+      const r = intakeArticle({ id: 'a1', title: 'T', ...over }, { retrieved_at: at })
+      return { year: r.record!.year, issues: r.issues }
+    }
+    // 把时钟钉在年中，测试与实现读到的是同一年；用的年份与上一例的 maxYear 不同，免得碰巧相等
+    jest.useFakeTimers().setSystemTime(new Date('2030-06-15T00:00:00Z'))
     try {
-      expect(year({ year: 2027 }, undefined)).toEqual({ year: 2027, issues: [] })
-      expect(year({ year: 2028 }, undefined)).toEqual({ year: null, issues: [cleared('invalid_year', 'year')] })
+      expect(year({ year: 2031 })).toEqual({ year: 2031, issues: [] })
+      expect(year({ year: 2032 })).toEqual({ year: null, issues: [cleared('invalid_year', 'year')] })
+      expect(year({ published_at: '2031-06-01' })).toEqual({ year: 2031, issues: [] })
+      expect(year({ published_at: '2032-06-01' })).toEqual({ year: null, issues: [cleared('invalid_year', 'published_at')] })
     } finally { jest.useRealTimers() }
+    expect(year({ year: 1000 })).toEqual({ year: 1000, issues: [] })
+    expect(year({ published_at: '1000-06-01' })).toEqual({ year: 1000, issues: [] })
+    expect(year({ published_at: '0999-06-01' })).toEqual({ year: null, issues: [cleared('invalid_year', 'published_at')] })
   })
 
   it('⑦ 标签原文太长：归一后不超长也不收——原文去掉首尾空白后超过 200 个字符就算坏标签', () => {

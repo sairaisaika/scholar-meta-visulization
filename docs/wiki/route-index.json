@@ -171,7 +171,7 @@
           "role": "declaration",
           "reason": "export interface ExternalEvidenceSource",
           "line": 43,
-          "sha256": "2edcb6c189ecd0096f82b7a0527d6423ab7fa2a680095d033b8860e2adab6e0b"
+          "sha256": "413dab8e2c7b9b2aec08b4d206feb4c259250ea500d5e958085ac192bdcfcf5a"
         },
         {
           "path": "src/openalex.ts",
@@ -652,7 +652,7 @@
           "role": "declaration",
           "reason": "export interface OnsiteArticleSource",
           "line": 69,
-          "sha256": "2edcb6c189ecd0096f82b7a0527d6423ab7fa2a680095d033b8860e2adab6e0b"
+          "sha256": "413dab8e2c7b9b2aec08b4d206feb4c259250ea500d5e958085ac192bdcfcf5a"
         },
         {
           "path": "src/ports.ts",
@@ -661,7 +661,7 @@
           "role": "declaration",
           "reason": "export interface TagBindingStore",
           "line": 89,
-          "sha256": "2edcb6c189ecd0096f82b7a0527d6423ab7fa2a680095d033b8860e2adab6e0b"
+          "sha256": "413dab8e2c7b9b2aec08b4d206feb4c259250ea500d5e958085ac192bdcfcf5a"
         },
         {
           "path": "src/ports.ts",
@@ -670,7 +670,7 @@
           "role": "declaration",
           "reason": "export interface EvidenceCache",
           "line": 110,
-          "sha256": "2edcb6c189ecd0096f82b7a0527d6423ab7fa2a680095d033b8860e2adab6e0b"
+          "sha256": "413dab8e2c7b9b2aec08b4d206feb4c259250ea500d5e958085ac192bdcfcf5a"
         },
         {
           "path": "src/ports.ts",
@@ -679,7 +679,7 @@
           "role": "declaration",
           "reason": "export interface WorkTagSource",
           "line": 84,
-          "sha256": "2edcb6c189ecd0096f82b7a0527d6423ab7fa2a680095d033b8860e2adab6e0b"
+          "sha256": "413dab8e2c7b9b2aec08b4d206feb4c259250ea500d5e958085ac192bdcfcf5a"
         },
         {
           "path": "src/ports.ts",
@@ -688,7 +688,7 @@
           "role": "declaration",
           "reason": "export interface CertaintySource",
           "line": 102,
-          "sha256": "2edcb6c189ecd0096f82b7a0527d6423ab7fa2a680095d033b8860e2adab6e0b"
+          "sha256": "413dab8e2c7b9b2aec08b4d206feb4c259250ea500d5e958085ac192bdcfcf5a"
         },
         {
           "path": "src/service-api.ts",
@@ -1951,7 +1951,7 @@
           "role": "declaration",
           "reason": "export interface WorkTagSource",
           "line": 84,
-          "sha256": "2edcb6c189ecd0096f82b7a0527d6423ab7fa2a680095d033b8860e2adab6e0b"
+          "sha256": "413dab8e2c7b9b2aec08b4d206feb4c259250ea500d5e958085ac192bdcfcf5a"
         },
         {
           "path": "src/service.ts",
@@ -2821,7 +2821,7 @@
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
           "line": 43,
-          "sha256": "2edcb6c189ecd0096f82b7a0527d6423ab7fa2a680095d033b8860e2adab6e0b"
+          "sha256": "413dab8e2c7b9b2aec08b4d206feb4c259250ea500d5e958085ac192bdcfcf5a"
         },
         {
           "id": "work-tags",
@@ -2830,7 +2830,7 @@
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
           "line": 84,
-          "sha256": "2edcb6c189ecd0096f82b7a0527d6423ab7fa2a680095d033b8860e2adab6e0b"
+          "sha256": "413dab8e2c7b9b2aec08b4d206feb4c259250ea500d5e958085ac192bdcfcf5a"
         },
         {
           "id": "tagger",

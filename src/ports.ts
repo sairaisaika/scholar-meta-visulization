@@ -65,7 +65,7 @@ export interface ExternalEvidenceSource {
   topicsForDois?(dois: readonly string[]): Promise<Array<{ doi: string; topic: ExternalTopicCandidate | null }> | null>
 }
 
-/** 站内公开文章。返回的行交给 `intakeArticle` 验形，形状见 `OnsiteArticle`（onsite.ts）。 */
+/** 站内公开文章。返回的行交给 `intakeArticle` 验形，形状见 `OnsiteArticle`（onsite-article.ts）。 */
 export interface OnsiteArticleSource {
   /**
    * `tagKeys` 给了：返回带其中任一标签（按 `normalizeTag` 归一后比较）的**公开**文章；
