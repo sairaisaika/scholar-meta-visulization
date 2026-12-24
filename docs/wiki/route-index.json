@@ -1827,7 +1827,7 @@
           "reason": "只做装配：建上下文、把十个方法逐个接上；取数、缓存与读写各在 service-*.ts"
         },
         {
-          "path": "src/onsite.ts",
+          "path": "src/onsite-intake.ts",
           "needle": "export function applyReviewGate",
           "id": "s4",
           "role": "implementation",
@@ -1963,13 +1963,13 @@
           "sha256": "985f2d8ffef106bd408da0fe76ecc5f08425a2783cedcbf8f97089e8fcb9e7d4"
         },
         {
-          "path": "src/onsite.ts",
+          "path": "src/onsite-intake.ts",
           "needle": "export function applyReviewGate",
           "id": "s4",
           "role": "implementation",
           "reason": "export function applyReviewGate",
-          "line": 435,
-          "sha256": "f08bd3ecee797dc093fc8723554bd3c20fee67d5cd21e3cfbfd381f045d31bec"
+          "line": 408,
+          "sha256": "c00a780f8fef0a11ab66c0f0083b5299d806dffc655d1725ac6ab6f20f321320"
         },
         {
           "path": "src/service-records.ts",
@@ -2528,7 +2528,7 @@
         },
         {
           "id": "review",
-          "path": "src/onsite.ts",
+          "path": "src/onsite-intake.ts",
           "needle": "export function applyReviewGate",
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置"
@@ -2870,12 +2870,12 @@
         },
         {
           "id": "review",
-          "path": "src/onsite.ts",
+          "path": "src/onsite-intake.ts",
           "needle": "export function applyReviewGate",
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
-          "line": 435,
-          "sha256": "f08bd3ecee797dc093fc8723554bd3c20fee67d5cd21e3cfbfd381f045d31bec"
+          "line": 408,
+          "sha256": "c00a780f8fef0a11ab66c0f0083b5299d806dffc655d1725ac6ab6f20f321320"
         },
         {
           "id": "shape",
@@ -6119,7 +6119,7 @@
           "role": "declaration",
           "reason": "今天超标的欠账；拆短之后回来删或改小",
           "line": 3,
-          "sha256": "2adce7f1446bc74e201204794934596da7b29d07c339671847ef666856f8aaec"
+          "sha256": "a1a0b393001b3feceaf2b54f51340eb9d7ae8cb945e2818ce9f9e9f548572926"
         },
         {
           "id": "gate-test",

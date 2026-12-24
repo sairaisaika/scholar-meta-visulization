@@ -133,14 +133,14 @@ flowchart LR
 <a id="ledger-integration"></a>
 ## 裁决怎样进入文章与图谱
 
-定位：`src/ports.ts::WorkTagSource`、`OnsiteArticleSource` → `src/ledger.ts::applyWorkTags` → `src/service-records.ts::onsiteRecords`（由 `src/service.ts::createEvidenceService` 装配）。`onsite.reviewGate` 是另一条筛选规则，实现在 `src/onsite.ts::applyReviewGate`。
+定位：`src/ports.ts::WorkTagSource`、`OnsiteArticleSource` → `src/ledger.ts::applyWorkTags` → `src/service-records.ts::onsiteRecords`（由 `src/service.ts::createEvidenceService` 装配）。`onsite.reviewGate` 是另一条筛选规则，实现在 `src/onsite-intake.ts::applyReviewGate`。
 
 当前服务内部 `onsiteRecords` 的顺序：先召回文章 → 验形 → 取账本结论 → 按 merge/ledger_only 应用 → 按生效标签筛选 → 应用审阅门槛并统计 pending → 下游计数/图谱。路由同时定位这个内部函数，避免只跳到数百行的服务工厂开头。它不是公开导出；只用于维护服务实现，宿主不能调用它。
 
 规则：只从旧 tags 查询会漏掉仅账本新增的标签；disputed/absent 不计入；账本失败不是允许回退的空账本；资格变化后还要处理服务与 HTTP 缓存。检查：`pnpm exec jest --runInBand test/sync.test.ts test/service.test.ts test/onsite.test.ts test/integration.test.ts`。
 
 
-**章节来源**（`ledger-integration`）：`src/ledger.ts :: export function applyWorkTags`、`src/ports.ts :: export interface WorkTagSource`、`src/service.ts :: export function createEvidenceService`、`src/onsite.ts :: export function applyReviewGate`、`src/service.ts :: async function onsiteRecords(`。当前行号见[生成索引](route-index.md)，失败分类和未知项见 `routes.json` 对应契约。
+**章节来源**（`ledger-integration`）：`src/ledger.ts :: export function applyWorkTags`、`src/ports.ts :: export interface WorkTagSource`、`src/service.ts :: export function createEvidenceService`、`src/onsite-intake.ts :: export function applyReviewGate`、`src/service.ts :: async function onsiteRecords(`。当前行号见[生成索引](route-index.md)，失败分类和未知项见 `routes.json` 对应契约。
 
 <a id="settings-contract"></a>
 ## 配置接口与热更新

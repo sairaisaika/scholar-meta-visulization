@@ -45,7 +45,7 @@ flowchart LR
   S --> V
 ```
 
-**图表来源**：`src/ladder.ts::pickEvidenceView`（阶梯判据）、`src/synthesis.ts::buildSynthesisTable`（分面键与闸）、`src/tags.ts::normalizeTag`、`src/onsite.ts::intakeArticle`（方向冲突规则）。
+**图表来源**：`src/ladder.ts::pickEvidenceView`（阶梯判据）、`src/synthesis.ts::buildSynthesisTable`（分面键与闸）、`src/tags.ts::normalizeTag`、`src/onsite-intake.ts::intakeArticle`（方向冲突规则）。
 
 | 标注（表单字段） | 落到 | 影响「选哪些」 | 影响「能画什么」 | 必须人抄？ | OpenAlex 能预填？ |
 |---|---|---|---|---|---|

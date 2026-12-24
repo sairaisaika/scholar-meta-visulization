@@ -1191,7 +1191,7 @@
      "reason": "只做装配：建上下文、把十个方法逐个接上；取数、缓存与读写各在 service-*.ts"
     },
     {
-     "path": "src/onsite.ts",
+     "path": "src/onsite-intake.ts",
      "needle": "export function applyReviewGate",
      "id": "s4",
      "role": "implementation",
@@ -1702,7 +1702,7 @@
     },
     {
      "id": "review",
-     "path": "src/onsite.ts",
+     "path": "src/onsite-intake.ts",
      "needle": "export function applyReviewGate",
      "role": "contract",
      "reason": "图中具体交互或类型的权威位置"

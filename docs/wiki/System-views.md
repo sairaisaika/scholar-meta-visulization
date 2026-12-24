@@ -42,7 +42,7 @@ flowchart TD
   H --> I
 ```
 
-**图表来源**：`src/service-records.ts::onsiteRecords`、`src/service-context.ts::guard`；`src/ledger.ts::applyWorkTags`；`src/onsite.ts::applyReviewGate`，路由 ledger-integration。guard 仅指服务工厂包裹的数据方法，不包括任意宿主调用。
+**图表来源**：`src/service-records.ts::onsiteRecords`、`src/service-context.ts::guard`；`src/ledger.ts::applyWorkTags`；`src/onsite-intake.ts::applyReviewGate`，路由 ledger-integration。guard 仅指服务工厂包裹的数据方法，不包括任意宿主调用。
 
 召回必须先包含仅账本新增标签的文章；引擎不能补回宿主没返回的行。`onsiteRecords` 实际把非数组 rows 当作 `[]` 验形，不能笼统声称所有非法端口返回都会 unavailable。账本读取仅在条件满足时发生。cache 命中可能复用派生结果，图中展示重新计算路径；资格、标签或策略变化后的失效由接入方案处理。
 
