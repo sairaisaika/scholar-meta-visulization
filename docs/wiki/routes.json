@@ -2439,7 +2439,7 @@
     },
     {
      "id": "present",
-     "path": "src/present.ts",
+     "path": "src/present/community.ts",
      "needle": "export function presentCommunityWork",
      "role": "consumer",
      "reason": "「这篇现在被说成什么」的人话"
@@ -2772,7 +2772,7 @@
     },
     {
      "id": "present",
-     "path": "src/present.ts",
+     "path": "src/present/quality.ts",
      "needle": "export function presentTagQuality",
      "role": "consumer",
      "reason": "质量表的人话；算不出写「—」"
@@ -3252,7 +3252,7 @@
     },
     {
      "id": "frame-view",
-     "path": "src/present.ts",
+     "path": "src/present/frames.ts",
      "needle": "export function presentFrameNeighborhood",
      "role": "contract",
      "reason": "页面视图：四组芯片、三圈、提示与不合并数字"
@@ -3435,7 +3435,7 @@
     },
     {
      "id": "frame-view",
-     "path": "src/present.ts",
+     "path": "src/present/frames.ts",
      "needle": "export function presentFrameNeighborhood",
      "role": "consumer",
      "reason": "页面视图：四组芯片、三圈、提示与不合并数字"
@@ -3592,7 +3592,7 @@
     },
     {
      "id": "frame-view",
-     "path": "src/present.ts",
+     "path": "src/present/frames.ts",
      "needle": "export function presentFrameNeighborhood",
      "role": "contract",
      "reason": "页面视图：四组芯片、三圈、提示与不合并数字"

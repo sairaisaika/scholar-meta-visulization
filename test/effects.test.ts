@@ -218,9 +218,9 @@ describe('契约加了一种效应量却没填内部性质：类型检查失败'
   })
 
   it('视图与合成表只查这张表：两处都引它，自己不再写度量的名单', () => {
-    for (const file of ['present.ts', 'synthesis.ts']) {
+    for (const file of ['present/view.ts', 'present/community.ts', 'synthesis.ts']) {
       const text = readFileSync(join(repo, 'src', file), 'utf8')
-      expect([file, text.includes("from './effect-traits'")]).toEqual([file, true])
+      expect([file, /from '\.{1,2}\/effect-traits'/.test(text)]).toEqual([file, true])
       // 度量的名字只该出现在契约、公开注册表与内部性质表里
       expect([file, EVIDENCE_EFFECT_METRICS.filter((m) => m.length > 2 && m !== 'other' && text.includes(`'${m}'`))]).toEqual([file, []])
     }

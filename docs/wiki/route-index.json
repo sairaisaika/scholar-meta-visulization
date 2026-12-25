@@ -3621,7 +3621,7 @@
         },
         {
           "id": "present",
-          "path": "src/present.ts",
+          "path": "src/present/community.ts",
           "needle": "export function presentCommunityWork",
           "role": "consumer",
           "reason": "「这篇现在被说成什么」的人话"
@@ -3818,12 +3818,12 @@
         },
         {
           "id": "present",
-          "path": "src/present.ts",
+          "path": "src/present/community.ts",
           "needle": "export function presentCommunityWork",
           "role": "consumer",
           "reason": "「这篇现在被说成什么」的人话",
-          "line": 1340,
-          "sha256": "8124a4e5e99f142b132d20c1ae2385ab878488bc15b196129a132b636e78892a"
+          "line": 107,
+          "sha256": "ae16fe35c3a27472afbdf37de597c8602f9486e2a8616f8290568a3b9ce076f9"
         },
         {
           "id": "latest-per-actor",
@@ -4057,7 +4057,7 @@
         },
         {
           "id": "present",
-          "path": "src/present.ts",
+          "path": "src/present/quality.ts",
           "needle": "export function presentTagQuality",
           "role": "consumer",
           "reason": "质量表的人话；算不出写「—」"
@@ -4183,12 +4183,12 @@
         },
         {
           "id": "present",
-          "path": "src/present.ts",
+          "path": "src/present/quality.ts",
           "needle": "export function presentTagQuality",
           "role": "consumer",
           "reason": "质量表的人话；算不出写「—」",
-          "line": 1481,
-          "sha256": "8124a4e5e99f142b132d20c1ae2385ab878488bc15b196129a132b636e78892a"
+          "line": 19,
+          "sha256": "a41dfb0250a5722214396afc48db82d44f4f37a24dd1879f90465fd3725dc399"
         }
       ]
     },
@@ -4674,7 +4674,7 @@
         },
         {
           "id": "frame-view",
-          "path": "src/present.ts",
+          "path": "src/present/frames.ts",
           "needle": "export function presentFrameNeighborhood",
           "role": "contract",
           "reason": "页面视图：四组芯片、三圈、提示与不合并数字"
@@ -4843,12 +4843,12 @@
         },
         {
           "id": "frame-view",
-          "path": "src/present.ts",
+          "path": "src/present/frames.ts",
           "needle": "export function presentFrameNeighborhood",
           "role": "contract",
           "reason": "页面视图：四组芯片、三圈、提示与不合并数字",
-          "line": 1553,
-          "sha256": "8124a4e5e99f142b132d20c1ae2385ab878488bc15b196129a132b636e78892a"
+          "line": 53,
+          "sha256": "5ecb7a81cbb096a172b90b3b8131c6971709794bb6d736c0a625fe5f27c05d3c"
         },
         {
           "id": "frame-types",
@@ -4913,7 +4913,7 @@
         },
         {
           "id": "frame-view",
-          "path": "src/present.ts",
+          "path": "src/present/frames.ts",
           "needle": "export function presentFrameNeighborhood",
           "role": "consumer",
           "reason": "页面视图：四组芯片、三圈、提示与不合并数字"
@@ -5064,12 +5064,12 @@
         },
         {
           "id": "frame-view",
-          "path": "src/present.ts",
+          "path": "src/present/frames.ts",
           "needle": "export function presentFrameNeighborhood",
           "role": "consumer",
           "reason": "页面视图：四组芯片、三圈、提示与不合并数字",
-          "line": 1553,
-          "sha256": "8124a4e5e99f142b132d20c1ae2385ab878488bc15b196129a132b636e78892a"
+          "line": 53,
+          "sha256": "5ecb7a81cbb096a172b90b3b8131c6971709794bb6d736c0a625fe5f27c05d3c"
         },
         {
           "id": "frame-types",
@@ -5129,7 +5129,7 @@
         },
         {
           "id": "frame-view",
-          "path": "src/present.ts",
+          "path": "src/present/frames.ts",
           "needle": "export function presentFrameNeighborhood",
           "role": "contract",
           "reason": "页面视图：四组芯片、三圈、提示与不合并数字"
@@ -5273,12 +5273,12 @@
         },
         {
           "id": "frame-view",
-          "path": "src/present.ts",
+          "path": "src/present/frames.ts",
           "needle": "export function presentFrameNeighborhood",
           "role": "contract",
           "reason": "页面视图：四组芯片、三圈、提示与不合并数字",
-          "line": 1553,
-          "sha256": "8124a4e5e99f142b132d20c1ae2385ab878488bc15b196129a132b636e78892a"
+          "line": 53,
+          "sha256": "5ecb7a81cbb096a172b90b3b8131c6971709794bb6d736c0a625fe5f27c05d3c"
         },
         {
           "id": "frame-types",
@@ -6119,7 +6119,7 @@
           "role": "declaration",
           "reason": "今天超标的欠账；拆短之后回来删或改小",
           "line": 3,
-          "sha256": "dc63896350d087c051cd131c0bf33ac6c1e52351772a2bcf71200e5134cdc220"
+          "sha256": "ece418192e2ea456cd4434304f4fe23d4c9a9e091c0f96c5148ae33b29010a30"
         },
         {
           "id": "gate-test",
