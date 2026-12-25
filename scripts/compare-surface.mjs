@@ -61,6 +61,8 @@ export function typeSurface(root) {
       : print(checker.getReturnTypeOfSignature(sig))
     return `${typeParams(sig.typeParameters)}(${ps.join(', ')})${arrow}${ret}`
   }
+  /** 成员的名字。以内置符号为名的成员（如迭代器），编译器记成「__@iterator@编号」；编号随装载先后变，不是类型的一部分，去掉 */
+  const memberName = (p) => p.name.replace(/^(__@.+)@\d+$/, '$1')
   /** 对象类型的成员：调用签名、构造签名、索引签名、属性（按名字排）。方法与函数类型的属性印成一样 */
   const memberLines = (type) => {
     const lines = []
@@ -70,7 +72,7 @@ export function typeSurface(root) {
     const props = checker.getPropertiesOfType(type).map((p) => {
       // `as const` 出来的只读不写在声明上，记在编译器给这个成员的标记里（8 ＝ 只读）
       const readonly = p.declarations?.some((d) => ts.getCombinedModifierFlags(d) & ts.ModifierFlags.Readonly) || ((p.links?.checkFlags ?? p.checkFlags ?? 0) & 8)
-      return `${readonly ? 'readonly ' : ''}${p.name}${p.flags & F.Optional ? '?' : ''}: ${print(checker.getTypeOfSymbol(p))}`
+      return `${readonly ? 'readonly ' : ''}${memberName(p)}${p.flags & F.Optional ? '?' : ''}: ${print(checker.getTypeOfSymbol(p))}`
     })
     return [...lines, ...props.sort(byText)]
   }

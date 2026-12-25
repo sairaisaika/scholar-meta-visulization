@@ -92,6 +92,17 @@ describe('类型面的规则：按结构印', () => {
     })
     expect(moved).toEqual(base())
   })
+  // @spec SMV-READABILITY-023
+  it('成员名里编译器的内部编号不印出来：加一个不相干的导出，已有各行不变', () => {
+    // 编号跟着编译器装载符号的先后走；这里引一段要先查的类型，把编号往后推
+    const set = `export const HINTS: ReadonlySet<string> = new Set(['a'])`
+    const before = print({ 'index.ts': set })
+    const after = print({ 'index.ts': [`export interface Aaa { list: Array<Map<string, Promise<Date>>>; at: Intl.NumberFormat }`, `export const AAA = [1].map(String)`, set].join('\n') })
+    expect(before).toHaveLength(1)
+    expect(before[0]).toContain('__@iterator: ')
+    expect(before[0]).not.toMatch(/@\d/)
+    expect(after).toEqual(expect.arrayContaining(before))
+  })
   it.each<[string, number, string, string]>([
     ['常量表丢了 as const', 2, `export const ROUTES = { map: '/map', counts: '/counts' } as Record<string, string>`, 'Route: type = string'],
     ['参数的联合收窄', 1, `export function read(box: Box, strict?: boolean): number | null { return strict ? null : box.value }`, 'read: function(box: Box, strict'],

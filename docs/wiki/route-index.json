@@ -5791,7 +5791,7 @@
           "role": "implementation",
           "reason": "类型面一行印什么的规则只在这里；测试与两个提交的对比都用它",
           "line": 35,
-          "sha256": "c41989f637a4bbf7c121c6092b5184c23e8a2f94b55752a9f1ba5996e05ad467"
+          "sha256": "2f17a4c71fd4aaa14285dbfa99eb05058d98b8e40653337615c6610ae93de293"
         },
         {
           "id": "messages",
@@ -5799,8 +5799,8 @@
           "needle": "export function messagesString",
           "role": "implementation",
           "reason": "取一个提交的词典整串，对比两个提交时用",
-          "line": 149,
-          "sha256": "c41989f637a4bbf7c121c6092b5184c23e8a2f94b55752a9f1ba5996e05ad467"
+          "line": 151,
+          "sha256": "2f17a4c71fd4aaa14285dbfa99eb05058d98b8e40653337615c6610ae93de293"
         },
         {
           "id": "type-test",
@@ -5809,7 +5809,7 @@
           "role": "consumer",
           "reason": "把工作区的类型面钉进快照",
           "line": 20,
-          "sha256": "4e781e7d32d79c106a8069f3b26b3ecc971457bcb005c14823c617a3701776e0"
+          "sha256": "bc22b40966ecae313293c85f8df8bec103e0a3cdba108178f7bd4a2d619dd8b1"
         },
         {
           "id": "messages-test",

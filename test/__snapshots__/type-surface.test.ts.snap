@@ -239,7 +239,7 @@ EvidenceWorkTag: type = { decided_by: "contributor" | "editor" | "maintainer" | 
 EvidenceWorkTagState: type = "absent" | "disputed" | "present"
 FRAME_DEFAULTS: const: { readonly limit: 50; readonly maxShare: 0.2; readonly minPoolForShare: 20; readonly minSharedTags: 2 }
 FRAME_DESIGN_TAGS: const: Readonly<Record<string, "other" | "rct" | "non_randomised_controlled" | "cohort" | "case_control" | "cross_sectional" | "case_series" | "qualitative" | "mixed_methods" | "systematic_review" | "meta_analysis" | "narrative_review">>
-FRAME_PRIMARY_HINTS: const: { __@iterator@24: () => SetIterator<string>; entries: () => SetIterator<[string, string]>; forEach: (callbackfn: (value: string, value2: string, set: ReadonlySet<string>) => void, thisArg?: any) => void; has: (value: string) => boolean; keys: () => SetIterator<string>; readonly size: number; values: () => SetIterator<string> }
+FRAME_PRIMARY_HINTS: const: { __@iterator: () => SetIterator<string>; entries: () => SetIterator<[string, string]>; forEach: (callbackfn: (value: string, value2: string, set: ReadonlySet<string>) => void, thisArg?: any) => void; has: (value: string) => boolean; keys: () => SetIterator<string>; readonly size: number; values: () => SetIterator<string> }
 FacetRowView: type = { count: number; count_text: string; id: string; label: string }
 FacetView: type = { base_text: null | string; more: number; more_text: null | string; rows: FacetRowView[] }
 FrameChipView: type = { label: string; source: "community" | "model"; source_text: string }
