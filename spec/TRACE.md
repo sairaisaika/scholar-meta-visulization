@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 175 个：已实现 174，计划 1。
+场景 176 个：已实现 175，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -81,6 +81,7 @@
 | SMV-HYGIENE-015 | 新加的服务端文件按名字前缀认，不用登记 | 已实现 | `test/boundary-gate.test.ts` ×5 |
 | SMV-HYGIENE-016 | 源码里出现运行时循环引用，入口依赖检查失败 | 已实现 | `test/boundary-gate.test.ts` ×4 |
 | SMV-HYGIENE-017 | 源码子目录里不放目录入口文件 | 已实现 | `test/boundary-gate.test.ts` |
+| SMV-HYGIENE-018 | 一条行为变化没标「稳定」或「试行」，检查失败 | 已实现 | `test/release.test.ts` ×3 |
 
 ## 站内文章入库验形（`spec/intake.feature`）
 

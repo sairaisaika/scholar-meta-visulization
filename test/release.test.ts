@@ -34,3 +34,41 @@ describe('发版', () => {
     for (const f of ['README.md', 'README.en.md']) expect([f, readFileSync(join(root, f), 'utf8').includes(asset)]).toEqual([f, true])
   })
 })
+
+describe('变更记录标明动的是哪一档', () => {
+  /** 从 0.6.16 起，「行为变…」各节的顶层条目要以【稳定】或【试行】开头；回缺标记的「版本：条目开头」 */
+  const unmarked = (changelog: string) => {
+    const out: string[] = []
+    let version = ''
+    let inBehaviour = false
+    for (const line of changelog.split(/\r?\n/)) {
+      if (line.startsWith('## ')) { version = line.slice(3).split(/[（(\s]/)[0]; inBehaviour = false }
+      else if (line.startsWith('### ')) inBehaviour = line.startsWith('### 行为变')
+      else if (inBehaviour && /^[-*+] /.test(line) && due(version) && !/^[-*+] 【(?:稳定|试行)】/.test(line)) out.push(`${version}：${line.slice(2, 40)}`)
+    }
+    return out
+  }
+  const due = (version: string) => {
+    if (version === '未发布') return true
+    const [major, minor, patch] = version.split('.').map(Number)
+    return major > 0 || minor > 6 || (minor === 6 && patch >= 16)
+  }
+
+  // @spec SMV-HYGIENE-018
+  it('0.6.16 起（含未发布）每条行为变化都标着【稳定】或【试行】', () => {
+    expect(unmarked(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'))).toEqual([])
+  })
+  // @spec SMV-HYGIENE-018
+  it.each<[string, string, string[]]>([
+    ['未发布一节', '## 未发布\n### 行为变了\n- 【稳定】甲\n- 乙\n  - 乙的细目\n', ['未发布：乙']],
+    ['0.6.16', '## 0.6.16（2026-12-30）\n### 行为变化\n- 甲\n', ['0.6.16：甲']],
+    ['标题带补充、次版本号更大', '## 0.7.0（2027-01-01）\n### 行为变化（文字）\n- 【别的】甲\n', ['0.7.0：【别的】甲']],
+    ['标记不在开头', '## 0.10.2\n### 行为变了\n* 甲【稳定】\n', ['0.10.2：甲【稳定】']],
+  ])('%s里缺标记：点出是哪一版哪一条', (_name, text, expected) => {
+    expect(unmarked(text)).toEqual(expected)
+  })
+  // @spec SMV-HYGIENE-018
+  it('更早的版本与别的小节不查', () => {
+    expect(unmarked('## 未发布\n### 加了什么\n- 甲\n## 0.6.15（2026-12-23）\n### 行为变化\n- 乙\n## 0.5.20\n### 行为变化\n- 丙\n')).toEqual([])
+  })
+})

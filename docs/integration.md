@@ -12,7 +12,7 @@
   装到的是五个入口的 ESM + CJS + 类型声明，不需要 `transpilePackages`；锁文件记下链接与完整性哈希。
 - **git 依赖**：`pnpm add github:sairaisaika/scholar-meta-visulization#<tag 或 commit>`。从 git 装到的是 TypeScript 源码，
   Next.js 要在 `next.config` 里加 `transpilePackages: ['scholar-meta']`；Vite、esbuild、React Native（Metro）原生能编译依赖里的 TS。
-- **拷贝源码**：把某个 tag 的 `src/` 原样拷进宿主仓编译（零运行时依赖、不引 `node:*`，见 `pnpm typecheck:src`），记下 tag / commit 与逐文件哈希。
+- **拷贝源码**：把某个 tag 的 `src/` 连同子目录原样拷进宿主仓编译（只拷一层会编译不过）（零运行时依赖、不引 `node:*`，见 `pnpm typecheck:src`），记下 tag / commit 与逐文件哈希。
 - **拷贝契约**：只想要类型时，把 `src/types.ts` 整份拷进宿主仓（它零导入），在宿主 CI 里比对它与本仓逐字节相同，并核对 `EVIDENCE_CONTRACT_VERSION`。
 
 所有浏览器能用的东西（主入口、`/client`）不依赖 `URL`、`URLSearchParams`，没有 `Intl` 时自动降级，React Native / Hermes 上也能跑。

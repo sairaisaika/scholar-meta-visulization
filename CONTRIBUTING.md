@@ -29,6 +29,7 @@
 - **契约只做加法**（加可选字段、加联合成员）。破坏性改动只能随次版本号（0.x 期间）发生，并在 CHANGELOG 那一版的「破坏性」一节写迁移步骤。
 - 改 `src/types.ts` 时，把 `EVIDENCE_CONTRACT_VERSION` 改成将要发布的版本号；CHANGELOG 必须有这一版的一节（测试核对）。
 - 公开接口清单变了（快照要更新），CHANGELOG 必须写明加了 / 删了什么。
+- CHANGELOG 里「行为变…」一节的每一条以【稳定】或【试行】开头，标明动的是哪一档规则（两档怎么分见 [架构可行性](docs/wiki/Architecture-feasibility.md) 第二节）；0.6.16 起缺标记测试会红。
 - **行为**也钉着：`test/regression.test.ts` 把固定输入走一遍主要入口（阶梯与汇总、图种菜单、入库验形、标签绑定、站内层、共现图、服务端到端），输出存在 `test/__snapshots__/regression.test.ts.snap`。快照变了＝接入方看到的结果变了：确认是有意的再 `pnpm jest -u test/regression.test.ts`，并在 CHANGELOG 这一版写明行为变了什么。
 - 装出来能不能用也钉着：`pnpm check:package` 按发版的方式打出 `.tgz`，在空目录里装上，用 CommonJS / ESM 各加载一遍五个入口，用 TypeScript 的 bundler 与 node16 两种解析各编译一遍接入方代码，再走一遍客户端 → 读口 → 服务。
 - 接入方怎么同步由接入方在自己的仓里定。本仓的建议：钉住本仓的提交或版本；拷贝契约后在 CI 里逐字节比对并核对 `EVIDENCE_CONTRACT_VERSION`；升级前读 CHANGELOG 的「破坏性」一节。
