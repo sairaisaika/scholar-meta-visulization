@@ -5833,7 +5833,7 @@
     },
     {
       "id": "structure-gate",
-      "title": "结构闸：函数、文件与行的长度上限，同一规则只定义一处，欠账只许变少",
+      "title": "结构闸：函数与文件的硬上限，同一规则只定义一处，超宽行的欠账只许变少",
       "aliases": [
         "结构闸",
         "可读性检查",
@@ -5887,9 +5887,9 @@
         {
           "id": "budget",
           "path": "scripts/structure/budget.json",
-          "needle": "\"functions\"",
+          "needle": "\"wideLines\"",
           "role": "declaration",
-          "reason": "今天超标的欠账；拆短之后回来删或改小"
+          "reason": "还欠着的超宽行与不止一处的规则；折短之后回来删或改小。因为性能不拆的函数登记在 exceptions"
         },
         {
           "id": "gate-test",
@@ -5960,10 +5960,10 @@
         },
         {
           "command": "node scripts/check-structure.mjs --write",
-          "scope": "拆短之后收紧预算；只改小、只删，不放宽"
+          "scope": "折短之后收紧预算；只改小、只删，不放宽"
         }
       ],
-      "boundary": "只量长度、数定义处数、看门面文件的语句种类、看词典的每一片是不是中英成对；不判断代码好不好读。同一规则按登记的写法认，换一种写法抄第二份认不出来；搬家或改名的超长函数要人在预算里换一条。",
+      "boundary": "只量长度、数定义处数、看门面文件的语句种类、看词典的每一片是不是中英成对；不判断代码好不好读。同一规则按登记的写法认，换一种写法抄第二份认不出来；登记为因为性能不拆的理由站不站得住由评审看。",
       "kind": "behavior",
       "interface": {
         "inputs": [
@@ -5985,14 +5985,14 @@
             "没有 src/ 目录或预算读不成 JSON 时失败并说明"
           ],
           "unsupported": [
-            "换了写法的重复规则、搬家的超长函数是不是变长了、注释的质量"
+            "换了写法的重复规则、注释的质量"
           ]
         }
       },
       "rules": [
         {
           "id": "no-new-debt",
-          "statement": "不在预算里的函数不超过 80 行、文件代码不超过 400 行、没有超过 160 列的行；预算不收新条目",
+          "statement": "函数不超过 80 行、文件代码不超过 400 行、门面只逐名转出，这三样没有预算；唯一的口子是因为性能不拆的函数，在 exceptions 里写行数、原因与基准数据。超宽行的预算不收新条目",
           "source_ids": [
             "limits",
             "measure",
@@ -6004,7 +6004,7 @@
         },
         {
           "id": "ratchet-only-down",
-          "statement": "拆短之后同一次提交里把预算改小或删掉那一条；预算与实测不一致闸就失败",
+          "statement": "折短之后同一次提交里把预算改小或删掉那一条；预算与实测不一致闸就失败",
           "source_ids": [
             "ratchet",
             "budget"
@@ -6040,11 +6040,11 @@
       ],
       "impact": [
         "在 src 下写新函数、新文件的人",
-        "拆长函数与大文件的人（拆完要回来收紧预算）",
+        "折长行、收拢重复规则的人（改完要回来收紧预算）",
         "改一句读者文案、加一节或加一句模板的人（去 src/messages/sections 或 text 里找那一片）"
       ],
       "unknowns": [
-        "同一规则只按登记的写法认；搬家或改名的超长函数靠评审对照预算的旧条目"
+        "同一规则只按登记的写法认"
       ],
       "reviewed_at": "2026-12-24",
       "evidence": {
@@ -6073,8 +6073,8 @@
           "needle": "const MAX_FUNCTION_LINES",
           "role": "declaration",
           "reason": "三个上限（函数行数、文件代码行数、列宽）与不计入的契约文件都在这一段",
-          "line": 56,
-          "sha256": "993376b2786648d8cf131e94969cb4ecaaf31511d3010462cc09082987118575"
+          "line": 57,
+          "sha256": "bdcf4534511ff805b43fa3fb2d753cb0bbe2dd06e2bc472b7f705d0ffa883419"
         },
         {
           "id": "rules",
@@ -6082,8 +6082,8 @@
           "needle": "const RULES = [",
           "role": "declaration",
           "reason": "只许定义一处的规则按这里登记的写法认；加一条规则就加一行",
-          "line": 72,
-          "sha256": "993376b2786648d8cf131e94969cb4ecaaf31511d3010462cc09082987118575"
+          "line": 73,
+          "sha256": "bdcf4534511ff805b43fa3fb2d753cb0bbe2dd06e2bc472b7f705d0ffa883419"
         },
         {
           "id": "measure",
@@ -6091,8 +6091,8 @@
           "needle": "function measure(file)",
           "role": "implementation",
           "reason": "一个文件怎么量：函数从哪行算到哪行、哪些行算代码、怎么去掉注释",
-          "line": 172,
-          "sha256": "993376b2786648d8cf131e94969cb4ecaaf31511d3010462cc09082987118575"
+          "line": 173,
+          "sha256": "bdcf4534511ff805b43fa3fb2d753cb0bbe2dd06e2bc472b7f705d0ffa883419"
         },
         {
           "id": "ratchet",
@@ -6100,8 +6100,8 @@
           "needle": "function compare(",
           "role": "implementation",
           "reason": "预算与实测逐条比：超了失败，比预算小了也失败",
-          "line": 312,
-          "sha256": "993376b2786648d8cf131e94969cb4ecaaf31511d3010462cc09082987118575"
+          "line": 316,
+          "sha256": "bdcf4534511ff805b43fa3fb2d753cb0bbe2dd06e2bc472b7f705d0ffa883419"
         },
         {
           "id": "baseline",
@@ -6109,17 +6109,17 @@
           "needle": "const BASE_REF",
           "role": "implementation",
           "reason": "预算与基线提交里的那一份逐项比：变大、多出条目、删了重量都失败；搬家的项按 moved 登记找旧条目",
-          "line": 278,
-          "sha256": "993376b2786648d8cf131e94969cb4ecaaf31511d3010462cc09082987118575"
+          "line": 283,
+          "sha256": "bdcf4534511ff805b43fa3fb2d753cb0bbe2dd06e2bc472b7f705d0ffa883419"
         },
         {
           "id": "budget",
           "path": "scripts/structure/budget.json",
-          "needle": "\"functions\"",
+          "needle": "\"wideLines\"",
           "role": "declaration",
-          "reason": "今天超标的欠账；拆短之后回来删或改小",
+          "reason": "还欠着的超宽行与不止一处的规则；折短之后回来删或改小。因为性能不拆的函数登记在 exceptions",
           "line": 3,
-          "sha256": "ece418192e2ea456cd4434304f4fe23d4c9a9e091c0f96c5148ae33b29010a30"
+          "sha256": "cf7859eab12628972280d8250ede066e69ed04329bad83ffd22670c500511a98"
         },
         {
           "id": "gate-test",
@@ -6127,8 +6127,8 @@
           "needle": "describe('结构闸：喂违规样本，闸失败'",
           "role": "consumer",
           "reason": "喂样本目录确认闸会失败；改闸的规则时这里跟着改",
-          "line": 78,
-          "sha256": "9627b0ebcafce7ee634bd76d78b240dff11d776219ffa0fb54f22a77a8e1608c"
+          "line": 82,
+          "sha256": "ae30bcf372d0efae86197c6d345eb36e5490fbdcbb0831c5aea523f1391e4049"
         },
         {
           "id": "rule-small-corpus",
@@ -6163,8 +6163,8 @@
           "needle": "function sliceProblem(sf)",
           "role": "implementation",
           "reason": "词典的一片怎么才算合规矩：导出的每个常量都是中文在上、英文紧跟在下的一对；词典目录每个文件的行数上限在它上面那几个常量里",
-          "line": 118,
-          "sha256": "993376b2786648d8cf131e94969cb4ecaaf31511d3010462cc09082987118575"
+          "line": 119,
+          "sha256": "bdcf4534511ff805b43fa3fb2d753cb0bbe2dd06e2bc472b7f705d0ffa883419"
         },
         {
           "id": "dictionary-assembly",
