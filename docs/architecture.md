@@ -78,17 +78,21 @@
 
 ## 扩展点：加一样东西 = 加一行
 
-| 要加 | 改哪里 | 什么会逼你把两端都写全 |
-|---|---|---|
-| 一种图 | `EVIDENCE_CHART_KINDS`（契约）+ `EVIDENCE_CHARTS` 一行判据（charts.ts） | 词典 `chart` / `blocker` 两节的类型；`chartsMatchContract` 测试 |
-| 一个外部维度 | `EVIDENCE_DIMENSION_IDS` + `EVIDENCE_DIMENSIONS` 一行（互斥？分母？图注？） | 词典 `dimension` 节；`dimensionsMatchContract` 测试 |
-| 一个站内维度 | `ONSITE_DIMENSION_IDS` + `ONSITE_DIMENSIONS` 一行 | 同上；`onsiteDimensionsMatchContract` 测试 |
-| 一种效应量度量 | `EVIDENCE_EFFECT_METRICS` + `EFFECT_METRICS` 一行（无效应值？合法范围？分析尺度？）+ 内部性质表 `src/effect-traits.ts` 的 `EFFECT_TRAITS` 一行（至少印几位小数？可以配哪几类结局？） | 词典 `metric` 节；`effectMetricsMatchContract`；内部性质表漏填由 `tsc` 查 |
-| 一级视图 | `EVIDENCE_VIEW_LADDER` + `EVIDENCE_VIEWS` 一行（要求什么、至少几条） | 词典 `view` / `downgrade` 节；`viewLadderMatchesContract` |
-| 一条图注限定 | `EVIDENCE_CAVEATS` 一项 | 词典 `caveat` 节 |
-| 一个外部文献源 | 实现 `ExternalEvidenceSource`（ports.ts），`EvidenceSourceId` 加一个成员 | 服务层对所有源一视同仁；约定 null＝没问成、[]＝没有 |
-| 一种语言 | 写一份 `EvidenceMessageCatalog` | 类型要求每一节每个键都写 |
-| 一个功能 | `EVIDENCE_FEATURES` 一行 + 生产端 + 消费端 (+ 读口) | `test/features.test.ts`、`test/docs.test.ts` |
+图种到图注限定这六行在副本里真的各加过一样：只改列出来的文件编译通过，少改一个就编译失败；其余几行照代码写（契约文件都是 `src/types.ts`，表里不重复写路径）。词典每一处都是中文与英文两句，在同一个文件里上下挨着。
+
+| 要加 | 契约里 | 引擎里 | 词典里（`src/messages/sections/`） | 漏了什么会红 |
+|---|---|---|---|---|
+| 一种图 | `EVIDENCE_CHART_KINDS` | `src/charts.ts` 的 `EVIDENCE_CHARTS` 一行判据 | `charts.ts` 的 `chart`；用到新的画不了的原因时加 `blocker` | `tsc`；`chartsMatchContract` 测试 |
+| 一个外部维度 | `EVIDENCE_DIMENSION_IDS` | `src/dimensions.ts` 的 `EVIDENCE_DIMENSIONS` 一行（互斥？分母？图注？） | `dimensions.ts` 的 `dimension` | `tsc`；`dimensionsMatchContract` 测试 |
+| 一个站内维度 | `ONSITE_DIMENSION_IDS` | `src/onsite-counts.ts` 的 `ONSITE_DIMENSIONS` 一行 | 同上 | `tsc`；`onsiteDimensionsMatchContract` 测试 |
+| 一种效应量度量 | 联合 `EvidenceEffectMetric` 与表 `EVIDENCE_EFFECT_METRICS` 各加一项 | `src/effects.ts` 的 `EFFECT_METRICS` 一行（无效应值？合法范围？分析尺度？）；`src/effect-traits.ts` 的 `EFFECT_TRAITS` 一行（至少印几位小数？可以配哪几类结局？） | `study.ts` 的 `metric` | `tsc`；`effectMetricsMatchContract` 测试 |
+| 一级视图 | 联合 `EvidenceViewKind` 与表 `EVIDENCE_VIEW_LADDER` 各加一项 | `src/ladder.ts` 两处：`EVIDENCE_VIEWS` 一行（要求什么、至少几条）、`REQUIRED_FIELDS` 一行（「到这一级还缺什么」按它数） | `ladder.ts` 的 `view`；用到新的降级原因时加 `downgrade` | `REQUIRED_FIELDS` 与词典由 `tsc` 查；`EVIDENCE_VIEWS` 编译器不查，靠 `viewLadderMatchesContract` 测试 |
+| 一条图注限定 | `EVIDENCE_CAVEATS` 一项 | 下发它的那一处（维度的限定写在维度表里） | `caveats.ts` 的 `caveat` | 词典由 `tsc` 查；忘了下发**没有检查会提醒** |
+| 一个外部文献源 | `EvidenceSourceId` 加一个成员 | 新写一个文件实现 `ExternalEvidenceSource`（`src/ports.ts`）；约定 null＝没问成、[]＝没有 | — | 端口少写一个方法由 `tsc` 查；null 与 [] 分没分清**没有检查会自动提醒**，要给新适配器跑一遍 `test/provider-contract.ts` 里的合约 |
+| 一种语言（宿主自带） | — | 不改本仓：写一份 `EvidenceMessageCatalog`，用 `{ messages }` 传给 `present*` | — | 类型要求必填的节与键都写；可选的模板句没写就回落到内置文案 |
+| 一种语言（内置） | — | `src/messages/catalog.ts` 的 `EvidenceLocale`；`src/messages/builtin.ts` 拼一本并让 `getMessages` 认得它；另有两处按 `zh` 前缀判断：`src/present/context.ts` 的 `joinList`、`src/synthesis.ts` 的标签取名 | `sections/` 与 `text/` 的每一片 | 词典与 `EVIDENCE_MESSAGES` 由 `tsc` 查；三处语言判断**没有检查会提醒** |
+| 一个功能 | 两端之间流动的类型 | `src/features.ts` 的 `EVIDENCE_FEATURES` 一行、生产端、消费端（视图函数放 `src/present/` 里那一类界面的文件，再从 `src/present.ts` 逐名转出） | 视情况 | `test/features.test.ts`、`test/docs.test.ts` |
+| 一条读口 | 载荷类型 | `src/routes.ts` 一行；`src/http-routes.ts` 的分发表一行；`src/client.ts` 的 `RouteData` 与验形表各一行 | — | `tsc`；结构闸查路径没有写在别处 |
 
 ## 边界与同步
 
