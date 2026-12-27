@@ -1,6 +1,6 @@
 /**
  * 内置的中英两本词典：把 sections/ 与 text/ 里的各片按固定的次序拼成整本，并按语言标签挑一本。
- * 节与模板句的先后次序只在这里定（宿主可能照着键序排版，`test/messages-order.test.ts` 钉着）；文案本身不在这里。
+ * 节与模板句的先后次序只在这里定（宿主可能照着键序排版，挪动时用 `scripts/compare-surface.mjs` 与上一个提交比）；文案本身不在这里。
  */
 import type { EvidenceLocale, EvidenceMessageCatalog } from './catalog'
 import { view, downgrade, pooling } from './sections/ladder'

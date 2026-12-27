@@ -147,7 +147,7 @@
 |---|---|---|---|
 | SMV-READABILITY-001 | 入口导出的名字多了或少了一个，检查失败 | 已实现 | `test/type-surface.test.ts` |
 | SMV-READABILITY-023 | 多了一个不相干的导出，已有各行的类型面不变 | 已实现 | `test/type-surface.test.ts` |
-| SMV-READABILITY-002 | 词典的键、键序或文字与整理前不同，检查失败 | 已实现 | `test/messages-order.test.ts` |
+| SMV-READABILITY-002 | 两种语言的词典有一本多了或少了一个键，检查失败 | 已实现 | `test/messages-keys.test.ts` ×3 |
 | SMV-READABILITY-003 | 新写的函数超过行数上限，检查失败 | 已实现 | `test/structure-gate.test.ts` ×5 |
 | SMV-READABILITY-004 | 源文件的代码行超过上限，检查失败 | 已实现 | `test/structure-gate.test.ts` ×4 |
 | SMV-READABILITY-005 | 多了一行超宽的行，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |

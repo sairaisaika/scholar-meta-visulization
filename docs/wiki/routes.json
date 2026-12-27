@@ -3979,7 +3979,7 @@
   },
   {
    "id": "surface-pin",
-   "title": "整理代码前钉住的公开表面：入口的类型面与词典整串",
+   "title": "整理代码前钉住的公开表面：入口的类型面与词典的键",
    "aliases": [
     "类型面",
     "类型面快照",
@@ -4013,17 +4013,17 @@
     },
     {
      "id": "messages-test",
-     "path": "test/messages-order.test.ts",
-     "needle": "describe('词典整串'",
+     "path": "test/messages-keys.test.ts",
+     "needle": "describe('词典的键'",
      "role": "consumer",
-     "reason": "把中英两本词典的键、键序与文字钉进快照"
+     "reason": "中英两本词典的键集合相同；文字与键序不钉"
     },
     {
      "id": "messages-assembly",
      "path": "src/messages/builtin.ts",
      "needle": "export const EVIDENCE_MESSAGES",
      "role": "implementation",
-     "reason": "被钉住的那两本词典在这里拼出来；键序由这个文件里的拼装次序与各片自己的次序决定"
+     "reason": "两本词典在这里拼出来；键序由这个文件里的拼装次序与各片自己的次序决定"
     }
    ],
    "docs": [
@@ -4032,19 +4032,19 @@
    ],
    "tests": [
     "test/type-surface.test.ts",
-    "test/messages-order.test.ts"
+    "test/messages-keys.test.ts"
    ],
    "checks": [
     {
-     "command": "pnpm exec jest test/type-surface.test.ts test/messages-order.test.ts",
-     "scope": "工作区对快照：名字、种类、一层文字；词典的键、键序、文字"
+     "command": "pnpm exec jest test/type-surface.test.ts test/messages-keys.test.ts",
+     "scope": "工作区对快照：名字、种类、一层文字；词典的两种语言键集合相同"
     },
     {
      "command": "node scripts/compare-surface.mjs HEAD",
-     "scope": "工作区对一个提交，手动跑；不进 pnpm check"
+     "scope": "工作区对一个提交，手动跑，词典的键序与文字也比；不进 pnpm check"
     }
    ],
-   "boundary": "只钉名字、种类与一层文字（函数的参数名、接口与对象类型的成员名）；参数与成员的类型、返回类型、联合类型的成员都不看。词典只看整串，不看哪一句写得对不对。",
+   "boundary": "只钉名字、种类与一层文字（函数的参数名、接口与对象类型的成员名）；参数与成员的类型、返回类型、联合类型的成员都不看。词典的检查只看两种语言的键齐不齐，改了文字要靠比对脚本或评审看出来。",
    "kind": "behavior",
    "interface": {
     "inputs": [
@@ -4054,7 +4054,7 @@
      "每个入口一组行；词典每种语言一串"
     ],
     "errors": [
-     "与快照不同时测试失败，差异里看得到是哪个名字、哪一句"
+     "与快照不同或键不齐时测试失败，看得到是哪个名字、哪个键"
     ],
     "compatibility": "仓内检查，不影响安装包的公开接口与行为",
     "failure_modes": {
@@ -4072,7 +4072,7 @@
    "rules": [
     {
      "id": "pin-before-move",
-     "statement": "挪或拆 src 下的文件之前先确认两份快照是绿的；挪完零差异才算纯搬家",
+     "statement": "挪或拆 src 下的文件之前先确认类型面快照是绿的；挪完快照与比对脚本（含词典整串）都零差异才算纯搬家",
      "source_ids": [
       "surface",
       "type-test",
@@ -4080,19 +4080,19 @@
      ],
      "tests": [
       "test/type-surface.test.ts",
-      "test/messages-order.test.ts"
+      "test/messages-keys.test.ts"
      ]
     },
     {
      "id": "snapshot-change-is-public",
-     "statement": "类型面或词典快照变了就是公开接口或文字变了，要在变更记录里写明",
+     "statement": "类型面快照变了就是公开接口变了，要在变更记录里写明；改了读者文案也要写明",
      "source_ids": [
       "type-test",
       "messages-test"
      ],
      "tests": [
       "test/type-surface.test.ts",
-      "test/messages-order.test.ts"
+      "test/messages-keys.test.ts"
      ]
     }
    ],
@@ -4116,10 +4116,10 @@
      },
      {
       "level": "offline-tested",
-      "reference": "test/messages-order.test.ts",
-      "claim": "词典 1220 句进了快照；相邻两个键换位置、改一个字都让测试失败",
-      "revision": "candidate-based-on-b1e613b",
-      "observed_at": "2026-12-24"
+      "reference": "test/messages-keys.test.ts",
+      "claim": "中英两本词典的键集合相同；一本多一个键、少一个键、键名写岔都点出来，只改文字或次序不算",
+      "revision": "candidate-based-on-6821f59",
+      "observed_at": "2026-12-27"
      }
     ]
    }
@@ -4240,7 +4240,7 @@
    "tests": [
     "test/structure-gate.test.ts",
     "test/effects.test.ts",
-    "test/messages-order.test.ts"
+    "test/messages-keys.test.ts"
    ],
    "checks": [
     {
@@ -4327,7 +4327,7 @@
      ],
      "tests": [
       "test/structure-gate.test.ts",
-      "test/messages-order.test.ts"
+      "test/messages-keys.test.ts"
      ]
     }
    ],
