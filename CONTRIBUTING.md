@@ -29,7 +29,7 @@
 - **契约只做加法**（加可选字段、加联合成员）。破坏性改动只能随次版本号（0.x 期间）发生，并在 CHANGELOG 那一版的「破坏性」一节写迁移步骤。
 - 改 `src/types.ts` 时，把 `EVIDENCE_CONTRACT_VERSION` 改成将要发布的版本号；CHANGELOG 必须有这一版的一节（测试核对）。
 - 公开接口清单变了（快照要更新），CHANGELOG 必须写明加了 / 删了什么。
-- CHANGELOG 里「行为变…」一节的每一条以【稳定】或【试行】开头，标明动的是哪一档规则（两档怎么分见 [架构可行性](docs/wiki/Architecture-feasibility.md) 第二节）；0.6.16 起缺标记测试会红。
+- CHANGELOG 里标题带「行为」或「破坏性」的小节，每一条以【稳定】或【试行】开头，标明动的是哪一档规则（两档怎么分见 [架构可行性](docs/wiki/Architecture-feasibility.md) 第二节）；0.6.16 起缺标记测试会红。
 - **行为**也钉着：`test/regression.test.ts` 把固定输入走一遍主要入口（阶梯与汇总、图种菜单、入库验形、标签绑定、站内层、共现图、服务端到端），输出存在 `test/__snapshots__/regression.test.ts.snap`。快照变了＝接入方看到的结果变了：确认是有意的再 `pnpm jest -u test/regression.test.ts`，并在 CHANGELOG 这一版写明行为变了什么。
 - 装出来能不能用也钉着：`pnpm check:package` 按发版的方式打出 `.tgz`，在空目录里装上，用 CommonJS / ESM 各加载一遍五个入口，用 TypeScript 的 bundler 与 node16 两种解析各编译一遍接入方代码，再走一遍客户端 → 读口 → 服务。
 - 接入方怎么同步由接入方在自己的仓里定。本仓的建议：钉住本仓的提交或版本；拷贝契约后在 CI 里逐字节比对并核对 `EVIDENCE_CONTRACT_VERSION`；升级前读 CHANGELOG 的「破坏性」一节。
@@ -41,7 +41,7 @@
 - **先写行为，再写测试，再写实现**：对外承诺的行为写成场景，放在 [`spec/`](spec/README.md)（中文 Gherkin，一个场景一个编号）。改行为时先加场景（标 `@计划`），再写一个带 `// @spec <编号>` 标记、会失败的测试，实现到测试通过，最后把场景改成 `@已实现`、跑 `pnpm spec` 更新追溯表（在跑的测试与状态要在同一次提交里改）。`pnpm check` 里的追溯闸（`scripts/check-spec.mjs`）查每个已实现的场景都有测试指着、测试指着的场景都存在；它不查测试是否真的验了场景，那要评审对照着读。只重构、不改行为的改动不动场景。
 - 每个功能都有**生产端与消费端**，登记在 `src/features.ts`，并在 `docs/architecture.md` 的功能表里加一行（测试核对两端都在、表没漏）。
 - 加一样东西改哪几个文件、漏了什么会红：图种、维度、效应量度量、视图、图注限定、外部源、语言、功能、读口，都在 `docs/architecture.md` 的扩展点表里。
-- 函数不超过 80 行、`src/` 的文件不超过 400 行代码（词典文件 250 行）、行不超过 160 列，门面文件（`src/present.ts`、`src/messages.ts`、`src/community.ts`、`src/onsite.ts`）只写逐名转出；超了结构闸会红，没有欠账可记（因为性能不拆的函数见 `scripts/check-structure.mjs` 顶上的说明）。
+- 函数不超过 80 行、`src/` 的文件不超过 400 行代码（词典文件 250 行）、行不超过 160 列，门面文件（`src/present.ts`、`src/messages.ts`、`src/community.ts`、`src/onsite.ts`）只写逐名转出；超了结构闸会红。已有的超宽行记在 `scripts/structure/budget.json` 里，只减不增；其余几样没有欠账可记（因为性能不拆的函数见 `scripts/check-structure.mjs` 顶上的说明）。
 - 生产端下发的每个键，消费端词典都要有一句话（`tsc` 查）。
 - 服务端代码不许从浏览器入口运行时可达；只有 `src/openalex.ts` 与 `src/client.ts` 可以用 `fetch`（边界闸查源码，产物闸查打包结果）。
 - 有的接入方把 `src/` 原样拷进自己的工程编译：`src/` 不加运行时依赖、不引 `node:*` 与 `process`，并且要过 `pnpm typecheck:src`（较严的编译选项、不带 Node 类型）。

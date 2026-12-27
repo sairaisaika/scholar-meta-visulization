@@ -1,5 +1,5 @@
 {
-  "说明": "结构闸的预算：今天还欠着的超宽行、不止一处的规则。只许变少；moved 登记有超宽行的文件搬家「新路径 → 基线里的旧路径」。exceptions 登记因为性能不拆的函数「文件#函数名 → { lines, reason, benchmark }」。函数行数、文件行数与门面是硬上限，没有预算。见 scripts/check-structure.mjs 顶上的说明。",
+  "说明": "结构闸的预算：今天还欠着的超宽行、不止一处的规则。只许变少；moved 登记有超宽行的文件或登记过的函数搬家「新 → 基线里的旧」。exceptions 登记因为性能不拆的函数「文件#函数名 → { lines, reason, benchmark }」。函数行数、文件行数与门面是硬上限，没有预算。见 scripts/check-structure.mjs 顶上的说明。",
   "wideLines": {
     "src/client.ts": 1,
     "src/community-records.ts": 1,

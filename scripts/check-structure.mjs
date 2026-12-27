@@ -24,15 +24,18 @@
 // 预算自己也有人看着：闸拿它与基线（缺省是 origin/main 上的那一份，环境变量 STRUCTURE_BASE 可以换一个提交）逐项比，
 // 任何一项比基线大、或基线里没有的超宽行与规则，都失败——手改预算、删了预算重新量，都过不去。
 // exceptions 里可以加新的一条（写全三样；由评审看理由站不站得住），已有的行数不许比基线大。
-// 有超宽行的文件搬家或改名，在预算的 moved 里登记「新路径 → 基线里的旧路径」；
+// 有超宽行的文件、登记过的函数搬家或改名，在预算的 moved 里登记「新 → 基线里的旧」（文件写路径，函数写「文件#函数名」）；
+// 上一版登记过的函数不见了、同时又多出新登记的，必须写明来源，不然改个名就能变长。
 // 几个文件从同一个旧文件分出来的，超宽行合起来不许比旧的多。
 // 没有可比的基线时（不是 git 仓、基线提交取不到、基线里还没有预算）这一步跳过，通过的那一行会说明。
-// 推送到主干之后 CI 里的 origin/main 就是刚推上去的提交，自己比自己；所以工作流把推送前的那个提交（PR 则是它的基线提交）
-// 交给 STRUCTURE_BASE，本机漏跑了也拦得住。新分支的第一次推送没有「推送前」，这一步跳过并说明。
+// 推送到主干之后 CI 里的 origin/main 就是刚推上去的提交，自己比自己；所以工作流把最近一次检查通过的那个提交（PR 则是它的基线提交）
+// 交给 STRUCTURE_BASE，本机漏跑了也拦得住；不用「上一次推送」，不然放宽之后再推一个无关提交就变绿了。
+// 基线提交取不到时（强推之后之类）这一步跳过，通过的那一行会说明。
 //
 // 量法：函数按起止行（中间的注释与空行都算），文件按代码行（空行与纯注释行不算）——两样量法不同。
 // 重名的超长函数（多半是匿名回调）在 exceptions 里按先后编号（`<匿名> #2`）；只给超长的编号，短的不占号，
-// 所以在前面加一个短回调不会让编号挪位。超长的匿名函数最好先起个名字再登记。
+// 所以在前面加一个短回调不会让编号挪位。超长的匿名函数先起个名字再登记：
+// 登记了几个重名的，前面的拆掉之后后面的会往前挪号，闸会当成那一条变长了。
 //
 // 闸查不了的（靠评审）：
 //   · moved 里写的「从哪搬来」是不是真的——闸只核数字不变大；
@@ -244,19 +247,23 @@ for (const rule of RULES) {
 
 /**
  * 路由表之外，直接当字符串写了某条读口路径的文件。路径的值从路由表那个文件里读出来，找「整段就是这条路径」的字符串：
- * 引号开头，前面最多一个 `${…}`（挂载前缀），后面紧接引号或问号。说明文字里顺带提到的、更长的路径里含有的不算。
+ * 引号开头，前面只许有 `${…}`（挂载前缀），后面紧接引号、问号或 `${…}`（查询）。说明文字里顺带提到的、更长的路径里含有的不算。
  */
+let unreadableRoutes = false
 const rawRouteSites = (() => {
   const { only, pattern } = RULES.find(r => r.id === 'route-paths')
   const paths = [...(measured.get(only)?.code ?? '').matchAll(pattern)].map(m => m[0].slice(m[0].indexOf(m[1]) + 1, -1))
-  if (paths.length === 0) return []
-  const raw = new RegExp(`['"\`](?:\\$\\{[^{}]*\\})?(?:${paths.join('|')})(?=['"\`?])`)
+  if (paths.length === 0) {
+    if (measured.has(only)) unreadableRoutes = true
+    return []
+  }
+  const raw = new RegExp(`['"\`](?:\\$\\{[^{}]*\\})*(?:${paths.join('|')})(?=['"\`?]|\\$\\{)`)
   return [...measured].filter(([file, m]) => file !== only && raw.test(m.code)).map(([file]) => file)
 })()
 
 // ── 预算 ─────────────────────────────────────────────────────────────
 const budgetPath = join(root, BUDGET)
-const NOTE = '结构闸的预算：今天还欠着的超宽行、不止一处的规则。只许变少；moved 登记有超宽行的文件搬家「新路径 → 基线里的旧路径」。'
+const NOTE = '结构闸的预算：今天还欠着的超宽行、不止一处的规则。只许变少；moved 登记有超宽行的文件或登记过的函数搬家「新 → 基线里的旧」。'
   + 'exceptions 登记因为性能不拆的函数「文件#函数名 → { lines, reason, benchmark }」。函数行数、文件行数与门面是硬上限，没有预算。'
   + '见 scripts/check-structure.mjs 顶上的说明。'
 const serialize = b => `${JSON.stringify({
@@ -271,7 +278,15 @@ const stop = message => { console.log(`❌ ${message}`); process.exit(1) }
 const parseBudget = (text, where) => {
   let parsed
   try { parsed = JSON.parse(text) } catch (e) { stop(`${where} 读不成 JSON：${e.message}`) }
-  return { ...empty, ...parsed }
+  const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v)
+  if (!isObject(parsed)) stop(`${where} 要写成一个对象`)
+  const filled = { ...empty, ...parsed }
+  for (const kind of Object.keys(empty)) if (!isObject(filled[kind])) stop(`${where} 的 ${kind} 要写成一个对象`)
+  // 不是数的值与数比大小永远是假，既不算超也不算松，棘轮就悄悄失效
+  for (const kind of ['wideLines', 'rules']) for (const [key, n] of Object.entries(filled[kind])) {
+    if (!Number.isInteger(n) || n < 1) stop(`${where} 的 ${kind} 里 ${key} 要写成正整数，现在是 ${JSON.stringify(n)}`)
+  }
+  return filled
 }
 
 // git 里记着的：HEAD 里有没有预算、基线提交里的预算。root 不是 git 仓的顶层（样本目录、解开的包）时都当没有。
@@ -352,6 +367,9 @@ for (const rule of RULES) {
   if (sites.length > (b ?? 1)) over.push(`规则「${rule.what}」（${rule.id}）只许定义一处，现在有 ${where}${b ? `（预算 ${b}）` : ''}：${sites.join('、')}`)
   else if (b !== undefined && sites.length < b) slack.push(`规则「${rule.what}」（${rule.id}）现在 ${where}，预算还写着 ${b}；${sites.length > 1 ? `把预算改成 ${sites.length}` : '把这一条删掉'}（${RATCHET}）`)
   const elsewhere = rule.only ? sites.filter(site => site !== rule.only && !site.startsWith(`${rule.only}:`)) : []
+  if (rule.id === 'route-paths' && unreadableRoutes) {
+    over.push(`${rule.only} 里一条路径都没读出来：路由表要写成「名字: '/路径'」一行一个，不然别处抄了路径查不到`)
+  }
   if (rule.id === 'route-paths') elsewhere.push(...rawRouteSites.filter(file => !elsewhere.includes(file)))
   if (elsewhere.length) over.push(`规则「${rule.what}」（${rule.id}）只许写在 ${rule.only}，现在还出现在：${elsewhere.join('、')}（这一条没有预算）`)
 }
@@ -392,7 +410,7 @@ for (const [file, m] of measured) {
 
 // ── 预算与基线比：不许比上一版宽 ─────────────────────────────────────
 for (const key of Object.keys(budget.moved)) {
-  if (budget.wideLines[key] === undefined) slack.push(`预算的 moved 里登记了 ${key}，可预算里已经没有这一条；把这一条登记删掉（${RATCHET}）`)
+  if (budget.wideLines[key] === undefined && budget.exceptions[key] === undefined) slack.push(`预算的 moved 里登记了 ${key}，可预算里已经没有这一条；把这一条登记删掉（${RATCHET}）`)
 }
 if (base.budget) {
   const old = base.budget
@@ -404,10 +422,15 @@ if (base.budget) {
     const from = budget.moved[key]
     return from !== undefined && table[from] !== undefined ? [from, table[from]] : null
   }
+  const goneExceptions = Object.keys(old.exceptions).filter(key => budget.exceptions[key] === undefined)
   for (const [key, entry] of Object.entries(budget.exceptions)) {
-    const [file, name] = [key.slice(0, key.indexOf('#')), key.slice(key.indexOf('#') + 1)]
+    const origin = budget.moved[key] ?? key
+    const [file, name] = [origin.slice(0, origin.indexOf('#')), origin.slice(origin.indexOf('#') + 1)]
     // 基线还是旧写法时，超长函数的行数记在 functions 里
-    const was = old.exceptions[key]?.lines ?? old.functions?.[file]?.[name]
+    const was = old.exceptions[key]?.lines ?? old.exceptions[origin]?.lines ?? old.functions?.[file]?.[name]
+    if (was === undefined && goneExceptions.length) {
+      over.push(`预算的 exceptions 里新登记了 ${key}，而${than}里的 ${goneExceptions.join('、')} 不见了；是改名或搬家就在 moved 里登记「新 → 旧」，不相干就分两次推`)
+    }
     if (was !== undefined && entry?.lines > was) over.push(`预算的 exceptions 里 ${key} 记着 ${entry.lines} 行，比${than}的 ${was} 行大；预算不许放宽`)
   }
   // 超宽行按「来自同一个旧文件」的合起来比：一个文件拆成几个，各自的超宽行加起来不许比原来多
@@ -436,7 +459,8 @@ if (write) {
     console.log(`❌ 实测比预算大，--write 不放宽预算；先改代码`)
     process.exit(1)
   }
-  const moved = Object.fromEntries(Object.entries(budget.moved).filter(([file]) => actual.wideLines[file] !== undefined))
+  const moved = Object.fromEntries(Object.entries(budget.moved).filter(([key]) => actual.wideLines[key] !== undefined
+    || (budget.exceptions[key] !== undefined && long.functions[key] !== undefined)))
   const exceptions = Object.fromEntries(Object.entries(budget.exceptions).filter(([key]) => long.functions[key] !== undefined)
     .map(([key, entry]) => [key, { ...entry, lines: long.functions[key] }]))
   if (slack.length) writeFileSync(budgetPath, serialize({ ...actual, moved, exceptions }))

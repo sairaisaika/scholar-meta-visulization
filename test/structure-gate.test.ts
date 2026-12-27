@@ -212,6 +212,22 @@ describe('结构闸：喂违规样本，闸失败', () => {
       expect(readFileSync(join(root, BUDGET), 'utf8')).toBe(before)
     })
 
+    // @spec SMV-READABILITY-009
+    it.each<[string, unknown, string]>([
+      ['行数写成文字', { wideLines: { 'src/w.ts': 'x' } }, 'wideLines 里 src/w.ts 要写成正整数'],
+      ['行数写成对象', { wideLines: { 'src/w.ts': {} } }, 'wideLines 里 src/w.ts 要写成正整数'],
+      ['处数写成文字', { rules: { 'share-threshold': 'x' } }, 'rules 里 share-threshold 要写成正整数'],
+      ['一整类写成空值', { wideLines: null }, 'wideLines 要写成一个对象'],
+      ['例外写成空值', { exceptions: null }, 'exceptions 要写成一个对象'],
+      ['搬家写成数组', { moved: [] }, 'moved 要写成一个对象'],
+      ['整份是空值', null, '要写成一个对象'],
+    ])('预算的值不成样子（%s）：失败并说明，不当成没超', (_name, budget, message) => {
+      const root = sample({ 'src/w.ts': wide('x', 170).repeat(9), [BUDGET]: JSON.stringify(budget) })
+      const r = run(root)
+      expectFails(r, message)
+      expect(r.out).not.toContain('TypeError')
+    })
+
     it('预算文件不是 JSON：失败并说明，不当成空预算', () => {
       const root = sample({ 'src/a.ts': code(1), [BUDGET]: '{ 坏的' })
       expectFails(run(root), '读不成 JSON')
@@ -319,6 +335,22 @@ describe('结构闸：喂违规样本，闸失败', () => {
       expectFails(runAgainstHead(root), 'src/b.ts#fresh 登记为因为性能不拆，却没写基准数据')
     })
 
+    // @spec SMV-READABILITY-020
+    it('登记过的函数改名或搬家不能顺带变长：上一版的登记没了、又多出新的，要在 moved 里写明来源', () => {
+      const root = legacy()
+      const renamed = (n: number, moved?: Record<string, string>): Budget => ({ ...kept, exceptions: { 'src/b.ts#hot': hot(n) }, ...(moved ? { moved } : {}) })
+      const from = { 'src/b.ts#hot': 'src/a.ts#legacy' }
+      rmSync(join(root, 'src/a.ts'))
+      put(root, 'src/b.ts', fn('hot', 200))
+      putBudget(root, renamed(200))
+      expectFails(runAgainstHead(root), '新登记了 src/b.ts#hot，而基线（HEAD）里的 src/a.ts#legacy 不见了', 'moved')
+      putBudget(root, renamed(200, from))
+      expectFails(runAgainstHead(root), '记着 200 行，比基线（HEAD）的 90 行大')
+      put(root, 'src/b.ts', fn('hot', 90))
+      putBudget(root, renamed(90, from))
+      expectPasses(runAgainstHead(root))
+    })
+
     // @spec SMV-READABILITY-009
     it('上一版还是旧写法（超长函数记在 functions 里）：拿那里的数比，照样不许变大', () => {
       const root = commit(sample({ 'src/a.ts': fn('legacy', 90) }, { functions: { 'src/a.ts': { legacy: 90 } }, files: {}, facades: {} }))
@@ -406,10 +438,28 @@ describe('结构闸：喂违规样本，闸失败', () => {
     })
 
     // @spec SMV-READABILITY-024
-    it('工作流检出全部历史，并把推送前的提交（PR 则是它的基线）交给闸', () => {
+    it('放宽之后不修、再推一个无关提交：拿最近一次检查通过的提交比，照样失败', () => {
+      const root = commit(sample({ 'src/w.ts': wide('x', 170) }, { wideLines: { 'src/w.ts': 1 } }))
+      const lastGreen = git(root, 'rev-parse', 'HEAD')
+      put(root, 'src/w.ts', wide('x', 170).repeat(2))
+      putBudget(root, { wideLines: { 'src/w.ts': 2 } })
+      commit(root)
+      const red = git(root, 'rev-parse', 'HEAD')
+      put(root, 'src/b.ts', code(1))
+      commit(root)
+      expectPasses(runAgainst(root, red)) // 只与上一次推送比就漏了，所以工作流不能用它
+      expectFails(runAgainst(root, lastGreen), '超宽行合计 2 行', '预算不许放宽')
+    })
+
+    // @spec SMV-READABILITY-024
+    it('工作流检出全部历史；推送拿最近一次检查通过的提交、取不到才用推送前的，PR 拿它的基线提交，交给闸', () => {
       const workflow = readFileSync(join(repo, '.github', 'workflows', 'check.yml'), 'utf8').replace(/^\s*#.*$/gm, '')
       expect(workflow).toMatch(/uses: actions\/checkout@\S+\s+with:\s+fetch-depth: 0\s/)
-      expect(workflow).toMatch(/- run: pnpm check\s+env:\s+STRUCTURE_BASE: \$\{\{ github\.event_name == 'pull_request' && github\.event\.pull_request\.base\.sha \|\| github\.event\.before \}\}/)
+      expect(workflow).toMatch(/permissions:\s+contents: read\s+actions: read/)
+      expect(workflow).toMatch(/gh run list --workflow check\.yml --branch main --event push --status success --limit 1 --json headSha/)
+      expect(workflow).toContain('echo "STRUCTURE_BASE=${green:-$BEFORE}" >> "$GITHUB_ENV"')
+      expect(workflow).toContain('BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}')
+      expect(workflow.indexOf('STRUCTURE_BASE=')).toBeLessThan(workflow.indexOf('- run: pnpm check'))
     })
   })
 
@@ -479,9 +529,15 @@ describe('结构闸：喂违规样本，闸失败', () => {
       ['双引号', 'export const paths = ["/counts"]\n'],
       ['反引号，前面接着挂载前缀', 'export const url = (base: string) => `${base}/map`\n'],
       ['后面跟着查询参数', 'export const url = (base: string, q: string) => `${base}/map?${q}`\n'],
+      ['前缀分成几段、后面直接接查询', 'export const url = (a: string, b: string, q: string) => `${a}${b}/map${q}`\n'],
       ['引号里直接跟查询参数', "export const url = (q: string) => '/counts?' + q\n"],
     ])('不是某个键的值、直接当字符串写（%s）：失败并点出文件', (_name, source) => {
       expectFails(check({ 'src/routes.ts': table, 'src/guards.ts': source }), '（route-paths）只许写在 src/routes.ts，现在还出现在：src/guards.ts（这一条没有预算）')
+    })
+
+    // @spec SMV-READABILITY-016
+    it('路由表换了写法、一条路径都读不出来：失败并说明，不当成没有路径要查', () => {
+      expectFails(check({ 'src/routes.ts': "export const MAP = '/map'\n", 'src/a.ts': 'export const url = (b: string) => `${b}/map`\n' }), 'src/routes.ts 里一条路径都没读出来')
     })
 
     // @spec SMV-READABILITY-016

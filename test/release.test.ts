@@ -36,21 +36,31 @@ describe('发版', () => {
 })
 
 describe('变更记录标明动的是哪一档', () => {
-  /** 从 0.6.16 起，「行为变…」各节的顶层条目要以【稳定】或【试行】开头；回缺标记的「版本：条目开头」 */
+  /**
+   * 从 0.6.16 起，标题里带「行为」或「破坏性」的小节，每个顶层条目要以【稳定】或【试行】开头、后面有内容。
+   * 回缺标记的「版本：条目开头」。小节里只许有条目和它们的缩进续行：不带符号的段落、别的列表写法也算缺标记；
+   * 认不出版本号的标题按要查算，不当成旧版本。
+   */
   const unmarked = (changelog: string) => {
     const out: string[] = []
     let version = ''
-    let inBehaviour = false
+    let checked = false
+    let inItem = false
     for (const line of changelog.split(/\r?\n/)) {
-      if (line.startsWith('## ')) { version = line.slice(3).split(/[（(\s]/)[0]; inBehaviour = false }
-      else if (line.startsWith('### ')) inBehaviour = line.startsWith('### 行为变')
-      else if (inBehaviour && /^[-*+] /.test(line) && due(version) && !/^[-*+] 【(?:稳定|试行)】/.test(line)) out.push(`${version}：${line.slice(2, 40)}`)
+      if (/^##\s/.test(line)) { version = line.slice(2).trim().split(/[（(\s]/)[0]; checked = false }
+      else if (/^###\s/.test(line)) { checked = /行为|破坏性|BREAKING/i.test(line) && due(version); inItem = false }
+      else if (checked && line.trim() !== '') {
+        if (/^\s/.test(line) && inItem) continue
+        inItem = true
+        if (!/^- 【(?:稳定|试行)】\s*\S/.test(line)) out.push(`${version}：${line.trim().replace(/^[-*+]\s+/, '').slice(0, 38)}`)
+      }
     }
     return out
   }
   const due = (version: string) => {
-    if (version === '未发布') return true
-    const [major, minor, patch] = version.split('.').map(Number)
+    const m = /^\[?v?(\d+)\.(\d+)\.(\d+)/.exec(version)
+    if (!m) return true
+    const [major, minor, patch] = m.slice(1).map(Number)
     return major > 0 || minor > 6 || (minor === 6 && patch >= 16)
   }
 
@@ -63,6 +73,11 @@ describe('变更记录标明动的是哪一档', () => {
     ['未发布一节', '## 未发布\n### 行为变了\n- 【稳定】甲\n- 乙\n  - 乙的细目\n', ['未发布：乙']],
     ['0.6.16', '## 0.6.16（2026-12-30）\n### 行为变化\n- 甲\n', ['0.6.16：甲']],
     ['标题带补充、次版本号更大', '## 0.7.0（2027-01-01）\n### 行为变化（文字）\n- 【别的】甲\n', ['0.7.0：【别的】甲']],
+    ['破坏性一节', '## 0.7.0\n### 破坏性（BREAKING）\n- 甲\n', ['0.7.0：甲']],
+    ['标题里带「行为」的别的写法', '## 0.6.17\n### 修正（行为变化）\n- 甲\n### 外部请求行为\n- 乙\n', ['0.6.17：甲', '0.6.17：乙']],
+    ['版本号带方括号或预发布后缀', '## [0.6.16]\n### 行为变化\n- 甲\n##  0.6.16-rc.1\n### 行为变化\n- 乙\n', ['[0.6.16]：甲', '0.6.16-rc.1：乙']],
+    ['缩进的、编号的、不带符号的', '## 0.6.16\n### 行为变化\n  - 甲\n### 行为变化\n1. 乙\n### 行为变化\n丙\n', ['0.6.16：甲', '0.6.16：1. 乙', '0.6.16：丙']],
+    ['只有标记没有内容', '## 0.6.16\n### 行为变化\n- 【稳定】\n', ['0.6.16：【稳定】']],
     ['标记不在开头', '## 0.10.2\n### 行为变了\n* 甲【稳定】\n', ['0.10.2：甲【稳定】']],
   ])('%s里缺标记：点出是哪一版哪一条', (_name, text, expected) => {
     expect(unmarked(text)).toEqual(expected)

@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # 查最近一次检查通过的是哪个提交
 
 jobs:
   check:
@@ -39,8 +40,19 @@ jobs:
             echo "PRIVATE_TERMS_FILE=$RUNNER_TEMP/private-terms" >> "$GITHUB_ENV"
             echo "PRIVATE_TERMS_REDACT=1" >> "$GITHUB_ENV"
           fi
+      # 推主干时 origin/main 就是刚推的提交，自己比自己拦不住放宽：改拿最近一次检查通过的提交比，PR 拿它的基线提交比。
+      # 不用推送前的那个提交：它可能就是红的那一次，再推一个无关提交就会变绿。查不到通过的记录时才退回用它。
+      - name: 结构闸的基线
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          green=''
+          if [ "$EVENT" = push ]; then
+            green=$(gh run list --workflow check.yml --branch main --event push --status success --limit 1 --json headSha --jq '.[0].headSha // empty') || green=''
+          fi
+          echo "STRUCTURE_BASE=${green:-$BEFORE}" >> "$GITHUB_ENV"
       # 类型 + 边界闸 + 私有词闸 + 测试 + 打包与产物闸 + 演示页
       - run: pnpm check
-        env:
-          # 推主干时 origin/main 就是刚推的提交，自己比自己拦不住放宽：改拿推送前的提交比，PR 拿它的基线提交比
-          STRUCTURE_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
