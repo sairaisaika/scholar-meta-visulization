@@ -3,7 +3,8 @@
 //   2. 文件的代码行不超过 400 行（有代码的行才算，空行与纯注释行不算）；
 //   3. 没有超过 160 列的行（按字符数，一个汉字算一列）；
 //   4. 门面文件里只有 `export { … } from`，没有声明、没有 `export *`；
-//   5. 登记过的规则在 src/ 里只定义一处；其中读口路径的字面量只许写在 src/routes.ts（写在别的文件里，只有一处也不行）；
+//   5. 登记过的规则在 src/ 里只定义一处；其中读口路径的字面量只许写在 src/routes.ts（写在别的文件里，只有一处也不行；
+//      当成某个键的值写、直接当字符串写都算）；
 //   6. 词典目录 src/messages/ 里每个文件的代码行不超过 250；其中 sections/ 与 text/ 下的每个文件是「词典的一片」：
 //      导出的每个常量都写成 `{ zh: …, en: … }`（中文在上、英文紧跟在下，中间不夹别的键），而且至少导出一个；
 //      zh 与 en 的值要么直接写成对象，要么是本文件里写成对象的常量，除了 `import type` 不许引别的文件
@@ -25,7 +26,8 @@
 // 因为性能不拆的超长函数，在预算的 exceptions 里登记「文件#函数名 → { reason: 为什么不拆, benchmark: 量出来的数 }」：
 // 两样都要写，benchmark 里要有数字；登记了的函数照样在 functions 里记行数、照样只许变短，函数达标了登记也要删。
 // 没有可比的基线时（不是 git 仓、基线提交取不到、基线里还没有预算）这一步跳过，通过的那一行会说明。
-// 推送到主干之后 CI 里的 origin/main 就是刚推上去的提交，自己比自己；所以这一步要在推送之前的本机 `pnpm check` 里拦。
+// 推送到主干之后 CI 里的 origin/main 就是刚推上去的提交，自己比自己；所以工作流把推送前的那个提交（PR 则是它的基线提交）
+// 交给 STRUCTURE_BASE，本机漏跑了也拦得住。新分支的第一次推送没有「推送前」，这一步跳过并说明。
 //
 // 量法：函数按起止行（中间的注释与空行都算），文件按代码行（空行与纯注释行不算）——两样量法不同。
 // 重名的超长函数（多半是匿名回调）在预算里按先后编号（`<匿名> #2`）；只给超长的编号，短的不占号，
@@ -74,7 +76,7 @@ const RULES = [
   { id: 'actor-key', what: '表态的人怎么拼成一个键', pattern: /\b(?:const|function)\s+actorKey\b/g },
   {
     // 认的是「键: '/小写路径'」这种写法，一行一个键或同一行写完的对象都算，三种引号都算；
-    // 不是某个键的值、直接当字符串用的路径（如缺省的挂载前缀）不归这条管。
+    // 不是某个键的值、直接当字符串写的，由下面的 rawRouteSites 按路由表里的值找；不在表里的路径（如缺省的挂载前缀）不归这条管。
     id: 'route-paths', what: '读口路径的字面量', pattern: /\w+:[ \t]*(['"`])\/[a-z][a-z/_-]*\1/g, per: 'file',
     only: 'src/routes.ts',
   },
@@ -237,6 +239,18 @@ for (const rule of RULES) {
   if (sites.length > 1) actual.rules[rule.id] = sites.length
 }
 
+/**
+ * 路由表之外，直接当字符串写了某条读口路径的文件。路径的值从路由表那个文件里读出来，找「整段就是这条路径」的字符串：
+ * 引号开头，前面最多一个 `${…}`（挂载前缀），后面紧接引号或问号。说明文字里顺带提到的、更长的路径里含有的不算。
+ */
+const rawRouteSites = (() => {
+  const { only, pattern } = RULES.find(r => r.id === 'route-paths')
+  const paths = [...(measured.get(only)?.code ?? '').matchAll(pattern)].map(m => m[0].slice(m[0].indexOf(m[1]) + 1, -1))
+  if (paths.length === 0) return []
+  const raw = new RegExp(`['"\`](?:\\$\\{[^{}]*\\})?(?:${paths.join('|')})(?=['"\`?])`)
+  return [...measured].filter(([file, m]) => file !== only && raw.test(m.code)).map(([file]) => file)
+})()
+
 // ── 预算 ─────────────────────────────────────────────────────────────
 const budgetPath = join(root, BUDGET)
 const NOTE = '结构闸的预算：今天超标的函数、文件、超宽行、还没拆的门面（还有几条别的语句）、不止一处的规则。只许变短变小；'
@@ -326,6 +340,7 @@ for (const rule of RULES) {
   if (sites.length > (b ?? 1)) over.push(`规则「${rule.what}」（${rule.id}）只许定义一处，现在有 ${where}${b ? `（预算 ${b}）` : ''}：${sites.join('、')}`)
   else if (b !== undefined && sites.length < b) slack.push(`规则「${rule.what}」（${rule.id}）现在 ${where}，预算还写着 ${b}；${sites.length > 1 ? `把预算改成 ${sites.length}` : '把这一条删掉'}（${RATCHET}）`)
   const elsewhere = rule.only ? sites.filter(site => site !== rule.only && !site.startsWith(`${rule.only}:`)) : []
+  if (rule.id === 'route-paths') elsewhere.push(...rawRouteSites.filter(file => !elsewhere.includes(file)))
   if (elsewhere.length) over.push(`规则「${rule.what}」（${rule.id}）只许写在 ${rule.only}，现在还出现在：${elsewhere.join('、')}（这一条没有预算）`)
 }
 for (const id of Object.keys(budget.rules)) {

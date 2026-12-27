@@ -37,11 +37,13 @@ const run = (root: string, ...flags: string[]) => {
   const r = spawnSync('node', [gate, root, ...flags], { encoding: 'utf8' })
   return { status: r.status, out: `${r.stdout}${r.stderr}` }
 }
-/** 同 run，但拿样本仓自己的上一个提交当基线 */
-const runAgainstHead = (root: string, ...flags: string[]) => {
-  const r = spawnSync('node', [gate, root, ...flags], { encoding: 'utf8', env: { ...process.env, STRUCTURE_BASE: 'HEAD' } })
+/** 同 run，但指定拿样本仓自己的哪个提交当基线 */
+const runAgainst = (root: string, base: string, ...flags: string[]) => {
+  const r = spawnSync('node', [gate, root, ...flags], { encoding: 'utf8', env: { ...process.env, STRUCTURE_BASE: base } })
   return { status: r.status, out: `${r.stdout}${r.stderr}` }
 }
+/** 拿上一个提交当基线 */
+const runAgainstHead = (root: string, ...flags: string[]) => runAgainst(root, 'HEAD', ...flags)
 /** 把样本目录变成一个 git 仓并提交现状：之后的改动就有「上一版」可比 */
 const commit = (root: string) => {
   const git = (...a: string[]) => {
@@ -359,6 +361,30 @@ describe('结构闸：喂违规样本，闸失败', () => {
     })
   })
 
+  describe('推上主干之后也拦得住', () => {
+    const git = (root: string, ...a: string[]) => spawnSync('git', ['-C', root, ...a], { encoding: 'utf8' }).stdout.trim()
+
+    // @spec SMV-READABILITY-024
+    it('一次推送把预算改大：与刚推上去的提交比看不出来，与推送前的提交比就失败', () => {
+      const root = commit(sample({ 'src/w.ts': wide('x', 170) }, { wideLines: { 'src/w.ts': 1 } }))
+      const before = git(root, 'rev-parse', 'HEAD')
+      put(root, 'src/w.ts', wide('x', 170).repeat(2))
+      putBudget(root, { wideLines: { 'src/w.ts': 2 } })
+      commit(root)
+      expectPasses(runAgainst(root, 'HEAD'))
+      expectFails(runAgainst(root, before), '超宽行合计 2 行', '预算不许放宽')
+      // 新建分支的第一次推送没有「推送前」（一串 0）：跳过并说明，不当成失败
+      expect(runAgainst(root, '0'.repeat(40)).out).toContain('预算没有与基线比（取不到基线提交')
+    })
+
+    // @spec SMV-READABILITY-024
+    it('工作流检出全部历史，并把推送前的提交（PR 则是它的基线）交给闸', () => {
+      const workflow = readFileSync(join(repo, '.github', 'workflows', 'check.yml'), 'utf8').replace(/^\s*#.*$/gm, '')
+      expect(workflow).toMatch(/uses: actions\/checkout@\S+\s+with:\s+fetch-depth: 0\s/)
+      expect(workflow).toMatch(/- run: pnpm check\s+env:\s+STRUCTURE_BASE: \$\{\{ github\.event_name == 'pull_request' && github\.event\.pull_request\.base\.sha \|\| github\.event\.before \}\}/)
+    })
+  })
+
   describe('同一规则只定义一处', () => {
     // @spec SMV-READABILITY-007
     it.each<[string, Record<string, string>, string[]]>([
@@ -417,6 +443,25 @@ describe('结构闸：喂违规样本，闸失败', () => {
     ])('别的文件里换一种写法（%s）：一样失败', (_name, source) => {
       expectFails(check({ 'src/routes.ts': table, 'src/guards.ts': source }), '只许写在 src/routes.ts，现在还出现在：src/guards.ts（这一条没有预算）')
       expectFails(check({ 'src/guards.ts': source }), '（route-paths）只许写在 src/routes.ts，现在还出现在：src/guards.ts')
+    })
+
+    // @spec SMV-READABILITY-016
+    it.each([
+      ['单引号', "export const isMap = (p: string) => p === '/map'\n"],
+      ['双引号', 'export const paths = ["/counts"]\n'],
+      ['反引号，前面接着挂载前缀', 'export const url = (base: string) => `${base}/map`\n'],
+      ['后面跟着查询参数', 'export const url = (base: string, q: string) => `${base}/map?${q}`\n'],
+      ['引号里直接跟查询参数', "export const url = (q: string) => '/counts?' + q\n"],
+    ])('不是某个键的值、直接当字符串写（%s）：失败并点出文件', (_name, source) => {
+      expectFails(check({ 'src/routes.ts': table, 'src/guards.ts': source }), '（route-paths）只许写在 src/routes.ts，现在还出现在：src/guards.ts（这一条没有预算）')
+    })
+
+    // @spec SMV-READABILITY-016
+    it('说明文字里顺带提到、更长的路径里含有它、注释里写着：都不算', () => {
+      expectPasses(check({
+        'src/routes.ts': table,
+        'src/a.ts': "// 读口是 '/map'\nexport const help = '图谱走 /map 这条读口'\nexport const other = ['/map/tiles', '/api/map', `${help}/x/map`, '/mapping']\n",
+      }))
     })
 
     // @spec SMV-READABILITY-016

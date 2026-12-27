@@ -12,7 +12,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
+      # 结构闸要拿推送前的预算来比，所以取全部历史
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -38,3 +41,6 @@ jobs:
           fi
       # 类型 + 边界闸 + 私有词闸 + 测试 + 打包与产物闸 + 演示页
       - run: pnpm check
+        env:
+          # 推主干时 origin/main 就是刚推的提交，自己比自己拦不住放宽：改拿推送前的提交比，PR 拿它的基线提交比
+          STRUCTURE_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}

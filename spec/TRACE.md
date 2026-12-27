@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 174 个：已实现 173，计划 1。
+场景 175 个：已实现 174，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -153,11 +153,12 @@
 | SMV-READABILITY-006 | 已经达标的项还留在欠账清单里，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
 | SMV-READABILITY-009 | 欠账清单比上一版放宽，检查失败 | 已实现 | `test/structure-gate.test.ts` ×7 |
 | SMV-READABILITY-020 | 因为性能不拆的函数没写明原因与基准数据，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
+| SMV-READABILITY-024 | 一次推送把欠账清单放宽，推上主干之后的检查也会失败 | 已实现 | `test/structure-gate.test.ts` ×2 |
 | SMV-READABILITY-021 | 要改账本的裁决或研究框架的分圈，打开规则那一处就能改 | 已实现 | `test/frames.test.ts`、`test/ledger-frames-structure.test.ts` ×2 |
 | SMV-READABILITY-007 | 登记过的规则出现第二处定义，检查失败 | 已实现 | `test/structure-gate.test.ts` ×3 |
 | SMV-READABILITY-010 | 契约加了一种效应量却没填它的内部性质，类型检查失败 | 已实现 | `test/effects.test.ts` |
 | SMV-READABILITY-015 | 路由表加了一条读口，却没写它怎么分发、回来的东西怎么验形，类型检查失败 | 已实现 | `test/routes.test.ts` ×5 |
-| SMV-READABILITY-016 | 读口路径的字面量写在路由表文件之外，检查失败 | 已实现 | `test/structure-gate.test.ts` ×5 |
+| SMV-READABILITY-016 | 读口路径的字面量写在路由表文件之外，检查失败 | 已实现 | `test/structure-gate.test.ts` ×7 |
 | SMV-READABILITY-017 | 给社区导出的类型加了一个字段，却没写它怎么读，类型检查失败 | 已实现 | `test/community-structure.test.ts` ×4 |
 | SMV-READABILITY-018 | 要改裁决里的一个门槛，打开裁决文件就找得到是哪一段 | 已实现 | `test/community-structure.test.ts` ×2 |
 | SMV-READABILITY-019 | 宿主文章要多收一个字段，不用改别的字段的检查函数 | 已实现 | `test/onsite-structure.test.ts` |

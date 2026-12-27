@@ -6073,8 +6073,8 @@
           "needle": "const MAX_FUNCTION_LINES",
           "role": "declaration",
           "reason": "三个上限（函数行数、文件代码行数、列宽）与不计入的契约文件都在这一段",
-          "line": 54,
-          "sha256": "74012df163dd38eb91d2301a52fc8fdc41ad57afec3bca75d3f3a0ebc88b15cb"
+          "line": 56,
+          "sha256": "993376b2786648d8cf131e94969cb4ecaaf31511d3010462cc09082987118575"
         },
         {
           "id": "rules",
@@ -6082,8 +6082,8 @@
           "needle": "const RULES = [",
           "role": "declaration",
           "reason": "只许定义一处的规则按这里登记的写法认；加一条规则就加一行",
-          "line": 70,
-          "sha256": "74012df163dd38eb91d2301a52fc8fdc41ad57afec3bca75d3f3a0ebc88b15cb"
+          "line": 72,
+          "sha256": "993376b2786648d8cf131e94969cb4ecaaf31511d3010462cc09082987118575"
         },
         {
           "id": "measure",
@@ -6091,8 +6091,8 @@
           "needle": "function measure(file)",
           "role": "implementation",
           "reason": "一个文件怎么量：函数从哪行算到哪行、哪些行算代码、怎么去掉注释",
-          "line": 170,
-          "sha256": "74012df163dd38eb91d2301a52fc8fdc41ad57afec3bca75d3f3a0ebc88b15cb"
+          "line": 172,
+          "sha256": "993376b2786648d8cf131e94969cb4ecaaf31511d3010462cc09082987118575"
         },
         {
           "id": "ratchet",
@@ -6100,8 +6100,8 @@
           "needle": "function compare(",
           "role": "implementation",
           "reason": "预算与实测逐条比：超了失败，比预算小了也失败",
-          "line": 298,
-          "sha256": "74012df163dd38eb91d2301a52fc8fdc41ad57afec3bca75d3f3a0ebc88b15cb"
+          "line": 312,
+          "sha256": "993376b2786648d8cf131e94969cb4ecaaf31511d3010462cc09082987118575"
         },
         {
           "id": "baseline",
@@ -6109,8 +6109,8 @@
           "needle": "const BASE_REF",
           "role": "implementation",
           "reason": "预算与基线提交里的那一份逐项比：变大、多出条目、删了重量都失败；搬家的项按 moved 登记找旧条目",
-          "line": 264,
-          "sha256": "74012df163dd38eb91d2301a52fc8fdc41ad57afec3bca75d3f3a0ebc88b15cb"
+          "line": 278,
+          "sha256": "993376b2786648d8cf131e94969cb4ecaaf31511d3010462cc09082987118575"
         },
         {
           "id": "budget",
@@ -6127,8 +6127,8 @@
           "needle": "describe('结构闸：喂违规样本，闸失败'",
           "role": "consumer",
           "reason": "喂样本目录确认闸会失败；改闸的规则时这里跟着改",
-          "line": 76,
-          "sha256": "5a9a69afb136694e12988ce6bf5e8a008ae80463ae70d860845df762ed1a64ce"
+          "line": 78,
+          "sha256": "9627b0ebcafce7ee634bd76d78b240dff11d776219ffa0fb54f22a77a8e1608c"
         },
         {
           "id": "rule-small-corpus",
@@ -6163,8 +6163,8 @@
           "needle": "function sliceProblem(sf)",
           "role": "implementation",
           "reason": "词典的一片怎么才算合规矩：导出的每个常量都是中文在上、英文紧跟在下的一对；词典目录每个文件的行数上限在它上面那几个常量里",
-          "line": 116,
-          "sha256": "74012df163dd38eb91d2301a52fc8fdc41ad57afec3bca75d3f3a0ebc88b15cb"
+          "line": 118,
+          "sha256": "993376b2786648d8cf131e94969cb4ecaaf31511d3010462cc09082987118575"
         },
         {
           "id": "dictionary-assembly",
