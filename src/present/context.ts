@@ -83,4 +83,11 @@ export function formatProvenance(p: EvidenceProvenance, opts: PresentOptions = {
   return formatMessage(c.m.text.footnote, { source: p.source_label, license: p.license, date: isoDate(p.retrieved_at) })
 }
 
+/**
+ * 词典里查一个代码的说法；不认识的（新版平台的代码、宿主自己拼的值）印代码原文，不印空白。
+ * 只认词典自己的键：`constructor` 这类对象自带的名字也算不认识。
+ */
+export const labelOf = (dict: Readonly<Record<string, string>>, code: string): string =>
+  (Object.prototype.hasOwnProperty.call(dict, code) ? dict[code]! : String(code))
+
 export const joinList = (items: readonly string[], c: Ctx) => items.join(c.locale.startsWith('zh') ? '、' : ', ')

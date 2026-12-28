@@ -94,16 +94,22 @@ export function intakeOutcomeRows(article: unknown, outcomes: readonly unknown[]
   return { records, contexts, issues }
 }
 
+/** 分格用的写法：去首尾空白、连续空白合成一个空格。大小写不动——`mPa` 与 `MPa` 是两个单位。只用来分格，原文照存照显。 */
+const squash = (v: string) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : v)
+const lower = (v: string) => (typeof v === 'string' ? v.toLowerCase() : v)
+
 /**
  * 分面键（0.6.0 抽出来导出）：结局、人群、比较、时点、单位、分析口径、数据类型、研究设计、度量、方向。
- * 语境解析到概念时（`concept_ids`）用概念 id 代替那一项的原文，其余照原文；没有语境的行各自成组。
+ * 语境解析到概念时（`concept_ids`）用概念 id 代替那一项的原文，其余用原文去掉多余空白之后的写法，分析口径再不分大小写；不猜同义词。
+ * 没有语境的行各自成组。
  */
 export function synthesisFrameKey(context: SynthesisContext | null, record: EvidenceRecord): string {
   if (!context) return JSON.stringify(['unclassified', record.id])
   const c = context.concept_ids ?? {}
   return JSON.stringify([
-    c.outcome ?? context.outcome, c.population ?? context.population, c.comparison ?? context.comparison, c.timepoint ?? context.timepoint,
-    context.unit, context.analysis, context.kind, record.study_type, record.effect?.metric, record.effect?.higher_is_better,
+    c.outcome ?? squash(context.outcome), c.population ?? squash(context.population),
+    c.comparison ?? squash(context.comparison), c.timepoint ?? squash(context.timepoint),
+    squash(context.unit), lower(squash(context.analysis)), context.kind, record.study_type, record.effect?.metric, record.effect?.higher_is_better,
   ])
 }
 

@@ -52,6 +52,16 @@ describe('特征：communityRecordsFromRows', () => {
 })
 
 describe('特征：dropExternalDuplicates', () => {
+  // @spec SMV-HOST-022
+  it('社区记录的主键就是 DOI、doi 一栏空着：从编号里认，写法不同也认', () => {
+    const outside = (id: string, doi: string) => record({ id: `openalex:${id}`, external_id: id, doi })
+    const external = [outside('W1', 'https://doi.org/10.1000/A'), outside('W2', '10.1000/b'), outside('W3', '10.1000/ab')]
+    const ours = (id: string) => record({ id: `community:${id}`, source: 'community', external_id: id, doi: null })
+    expect(dropExternalDuplicates(external, [ours('doi:10.1000/a')]).map((r) => r.id)).toEqual(['openalex:W2', 'openalex:W3'])
+    expect(dropExternalDuplicates(external, [ours('DOI:https://doi.org/10.1000/B')]).map((r) => r.id)).toEqual(['openalex:W1', 'openalex:W3'])
+    expect(dropExternalDuplicates(external, [ours('doi:nope'), ours('pmid:1')])).toHaveLength(3)
+  })
+
   const ext = (id: string, doi: string | null = null) => record({ id, external_id: id.replace(/^openalex:/, ''), doi })
   const com = (id: string, doi: string | null = null) => record({ id: `community:${id}`, source: 'community', external_id: id, doi })
 
@@ -71,10 +81,9 @@ describe('特征：dropExternalDuplicates', () => {
     expect(dropExternalDuplicates(external, community, ['doi:10.1000/e', 'openalex:w6']).map((r) => r.id)).toEqual([])
   })
 
-  it('比的是什么：社区记录的 DOI 字段与主键开头的 openalex 编号；主键里的 doi 不比；别名要已经归一', () => {
+  it('比的是什么：社区记录的 DOI 字段、主键里的 openalex 编号或 DOI；别名要已经归一', () => {
     const external = [ext('openalex:W1', '10.1000/a'), ext('openalex:W2')]
-    // 社区记录主键是 doi:… 但 DOI 字段空着 ⇒ 认不出同一篇
-    expect(dropExternalDuplicates(external, [com('doi:10.1000/a')]).map((r) => r.id)).toEqual(['openalex:W1', 'openalex:W2'])
+    expect(dropExternalDuplicates(external, [com('doi:10.1000/a')]).map((r) => r.id)).toEqual(['openalex:W2'])
     // 别名没归一（大写的 W、带前缀的 DOI）⇒ 对不上
     expect(dropExternalDuplicates(external, [com('x')], ['openalex:W2', 'doi:https://doi.org/10.1000/a']).map((r) => r.id)).toEqual(['openalex:W1', 'openalex:W2'])
     expect(dropExternalDuplicates(external, [com('x')], ['openalex:w2', 'doi:10.1000/a'])).toEqual([])

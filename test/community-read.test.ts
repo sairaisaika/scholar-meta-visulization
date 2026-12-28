@@ -187,15 +187,16 @@ describe('特征：作品 readWork', () => {
     expect(c.topics[1]).toEqual({ id: 'T10', display_name: 'n0' })
   })
 
-  it('数值字段只查「是不是数」：年份带小数、被引数为负、不确定人数为负都原样读回', () => {
-    // 现状：这几处没有范围与整数检查
+  // @spec SMV-HOST-020
+  it('数值字段查范围：年份带小数、被引数为负当没有，不确定人数为负当 0，不报问题', () => {
     const r = work({ work_id: W, unsure: -3, card: { title: 'T', year: 2020.5, cited_by_count: -1 } })
     expect(r.issues).toEqual([])
-    expect(r.work).toMatchObject({ unsure: -3, card: { year: 2020.5, cited_by_count: -1 } })
+    expect(r.work).toMatchObject({ unsure: 0, card: { year: null, cited_by_count: null } })
     expect(work({ work_id: W, unsure: '3' }).work!.unsure).toBe(0)
   })
 
-  it('标签：缺键、状态或层级认不出 ⇒ 那一条跳过并报 bad_state（缺键也是这个代码）；其余字段落回缺省', () => {
+  // @spec SMV-HOST-020
+  it('标签：缺键 ⇒ 报 bad_work，状态或层级认不出 ⇒ 报 bad_state，那一条都跳过；其余字段落回缺省', () => {
     const r = work({
       work_id: W,
       tags: [
@@ -205,7 +206,7 @@ describe('特征：作品 readWork', () => {
         { tag_key: 'x', label: 7, state: 'disputed', decided_by: 'model', support: 'x', last_changed: 7, request_id: 7, quorum: 'x' },
       ],
     })
-    expect(r.issues).toEqual([0, 1, 2, 3, 4].map((i) => ({ code: 'bad_state', path: at(`.tags[${i}]`) })))
+    expect(r.issues).toEqual([0, 1, 2, 3, 4].map((i) => ({ code: i < 2 ? 'bad_work' : 'bad_state', path: at(`.tags[${i}]`) })))
     expect(r.work!.tags).toEqual([
       { tag_key: 'adhd', label: 'adhd', state: 'present', decided_by: 'editor', support: {}, last_changed: '', request_id: null },
       {
@@ -255,7 +256,7 @@ describe('特征：作品 readWork', () => {
   it('一篇里各样都错：问题的先后是 名片摘要 → 标签 → 待定 → 分面 → 结果行', () => {
     const r = work({ work_id: W, rows: ['x'], facets: { a: 'x' }, pending: ['x'], tags: ['x'], card: { title: 'T', abstract: 'text' }, aliases: ['openalex:W1', 7, '', ...Array.from({ length: 12 }, (_, i) => `pmid:${i}`)], updated_at: 7 })
     expect(r.issues).toEqual([
-      { code: 'abstract_not_allowed', path: at('.card.abstract') }, { code: 'bad_state', path: at('.tags[0]') }, { code: 'bad_work', path: at('.pending[0]') },
+      { code: 'abstract_not_allowed', path: at('.card.abstract') }, { code: 'bad_work', path: at('.tags[0]') }, { code: 'bad_work', path: at('.pending[0]') },
       { code: 'bad_work', path: at('.facets.a') }, { code: 'bad_work', path: at('.rows[0]') },
     ])
     expect(r.work).toMatchObject({ tags: [], pending: [], facets: {}, rows: [], updated_at: '' })
@@ -303,6 +304,7 @@ describe('特征：裁决 readDecision', () => {
     })
   })
 
+  // @spec SMV-HOST-018
   it('可选字段类型不对：逐个落回缺省值，不报问题', () => {
     const r = read1(decision({
       decided_by: 'boss', support: ['x'], quorum: 'x', verification: 'triple', re_extractions: '2', effective_id: 7, value: 7, issues: 'missing_locator', alternatives: 'x', independence: 'x',
@@ -320,25 +322,35 @@ describe('特征：裁决 readDecision', () => {
     expect(lists.issues).toEqual(['a', 'missing_locator']) // 问题代码不对词表，是字符串就收
     expect(lists.reasons).toEqual(Array.from({ length: 10 }, (_, i) => `r${i}`))
     expect(lists.quorum).toEqual({ n: 0, add: 0, remove: 0, unsure: 0, challengers: 0, challenged: false, share: null, ci_low: null, ci_high: null, z: 0, threshold: 0.5, confidence: 0.8, min_independent: 2 })
-    // 现状：备选值与独立性的编号一律转成字符串——没写的值读成字面的 'undefined'，数字读成数字的写法
-    expect(lists.alternatives).toEqual([{ value: 'rct', votes: 0 }, { value: 'undefined', votes: 1 }, { value: '7', votes: 3 }])
+    // 备选值没写或不是字符串的不读回；独立性的编号没写读成空串，数字转成字符串
+    expect(lists.alternatives).toEqual([{ value: 'rct', votes: 0 }])
     expect(lists.independence).toEqual({ study_id: '7', dependence_id: '', independence_verified: false })
   })
 
-  it('种类不对词表；核验档用「对象上有没有这个名字」判，所以对象自带的方法名也被当成核验档收下', () => {
-    // 现状：kind 只要是非空字符串就收
+  // @spec SMV-HOST-018, SMV-HOST-019
+  it('种类不对词表，照收；核验档只收词表里的三种，对象自带的名字读成没有', () => {
+    // kind 只要是非空字符串就收
     expect(read1(decision({ kind: 'whatever' })).decision!.kind).toBe('whatever')
     for (const v of ['single', 'double', 'editor']) expect(read1(decision({ verification: v })).decision!.verification).toBe(v)
     expect(read1(decision({ verification: 'Single' })).decision!.verification).toBeNull()
-    // 现状：'constructor'、'toString' 这类名字通过了检查，原样读回
-    expect(read1(decision({ verification: 'constructor' })).decision!.verification).toBe('constructor')
-    expect(read1(decision({ verification: 'toString' })).decision!.verification).toBe('toString')
+    for (const v of ['constructor', 'toString', '__proto__']) expect([v, read1(decision({ verification: v })).decision!.verification]).toEqual([v, null])
   })
 })
 
 describe('特征：附带文件 readExtras', () => {
-  it('不是数组 ⇒ 当没有、不报；绑定：缺键、种类认不出、机器绑定都不收', () => {
-    for (const x of [undefined, null, 'x', { 0: {} }]) expect(read(MIN, [], { bindings: x, concepts: x, frames: x })).toMatchObject({ value: { bindings: [], concepts: [], frames: [] }, issues: [] })
+  // @spec SMV-HOST-021
+  it('给了但不是数组 ⇒ 逐个点名；没给（undefined 或 null）⇒ 当没有、不报', () => {
+    const none = { bindings: [], concepts: [], frames: [] }
+    for (const x of [undefined, null]) expect(read(MIN, [], { bindings: x, concepts: x, frames: x })).toMatchObject({ value: none, issues: [] })
+    for (const x of ['x', {}, { 0: {} }, 0, false, '']) {
+      const r = read(MIN, [], { bindings: x, concepts: x, frames: x })
+      expect(r.value).toMatchObject(none)
+      expect(r.issues).toEqual(['bindings', 'concepts', 'frames'].map((path) => ({ code: 'not_an_object', path })))
+    }
+    expect(read(MIN, [], { bindings: {}, concepts: [] }).issues).toEqual([{ code: 'not_an_object', path: 'bindings' }])
+  })
+
+  it('绑定：缺键、种类认不出、机器绑定都不收', () => {
     const r = read(MIN, [], {
       bindings: [
         'x', { kind: 'curated' }, { tag_key: 'a', kind: 'nope' }, { tag_key: 'a', kind: 'machine', topic_id: 'T1' }, { tag_key: 'a' },

@@ -41,6 +41,9 @@ export interface EvidenceMessageTemplates {
   external_unavailable_community?: string
   /** 外部文献库里没有对应的主题、但图上有社区记录时，代替 `external.no_match` 的那一句 */
   external_no_match_community?: string
+  /** 标签绑定着一个主题、外部文献库里却查不到它时，代替 `external.no_match` 的那一句；下一句是图上有社区记录时的说法 */
+  external_binding_gone?: string
+  external_binding_gone_community?: string
   scope_primary: string
   scope_topics: string
   scope_other: string

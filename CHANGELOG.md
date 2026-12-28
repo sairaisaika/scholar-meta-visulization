@@ -6,7 +6,7 @@
 
 ## 未发布
 
-裁决规则改了一批（`resolveAnnotations`、`reconcileRows`、`matchReExtraction`）。契约（`src/types.ts`）与五个入口导出的名字没变。
+裁决规则改了一批（`resolveAnnotations`、`reconcileRows`、`matchReExtraction`），读回、外部源、服务与分格也修了一批。契约（`src/types.ts`）与五个入口导出的名字没变。
 账本里有结果行、分面或绑定的接入方，升级后要把裁决重算一遍再导出；只有标签的，结论的状态不变，变的是 `effective_id` 与 `value` 指到哪一条。
 行为快照（`test/__snapshots__/regression.test.ts.snap`）变了三处，都是标签：一处 `effective_id` 从认可改指到提出的那条，两处 `value` 从空变成标签的写法。
 
@@ -24,6 +24,22 @@
 - 【稳定】**同一层给一个标签绑了不同的主题，算 `disputed`**（`SMV-QUORUM-014`），原先后绑的那个以「已确认」顶掉前一个。
 - 【稳定】**数字缺键与写成 null 算一回事**（`matchReExtraction`）。原先缺键的一边会比成不一致。
 - 【稳定】**两句问题文字跟着改**：`competing_value` 说「这一条先不计入」，`extraction_conflict` 说「有人抄出或提交的数值与这里的不一致」（中英两本）。
+- 【稳定】**一条效应量度量不认识，不再让整张合成表出不来**（`SMV-SYNTH-009`）。原先 `assessPooling` 抛 `TypeError`；现在那一行标 `unsupported_kind_metric`，它那一组按 `mixed_metrics` 不能汇总，其余各组照常。
+- 【稳定】**分格前去掉多余空白**（`SMV-SYNTH-010`）。`synthesisFrameKey` 对单位、分析方式和没解析到概念的结局、人群、对照、时点去首尾空白、把连续空白合成一个空格；分析方式再不分大小写，其余仍分大小写。原文照存照显。
+  键的写法因此会变：自己存了分格键、拿来跨版本比对的接入方，升级后重算一遍。
+- 【稳定】**读回社区导出时不再造出假内容**（`SMV-HOST-018`、`SMV-HOST-020`、`SMV-HOST-021`）。备选值没写或不是字符串的那一项不收（原先读成字面的 `undefined`）；核验档只收词表里的三种；年份不是整数、被引数不是非负整数的读成 null，「不确定」人数不是非负整数的读成 0；
+  标签没有键时报 `bad_work`（原先报 `bad_state`）；附带的绑定、概念、框架文件给了但不是数组时报 `not_an_object` 并点名是哪一个（原先不报），仍回 `ok: true`。
+- 【稳定】**不认识的问题码、种类、核验档、度量，显示时印代码原文**（`SMV-HOST-019`），不再印空白或 `undefined`。读回照旧保留它们。
+- 【稳定】**社区作品的主键就是 DOI、`doi` 一栏空着时，也认得出外部示例里的同一篇**（`SMV-HOST-022`）。
+- 【稳定】**端口大于 65535 的链接按无效处理**（`SMV-INTAKE-007`），原先会原样交给界面，拿去 `new URL()` 就抛。
+- 【稳定】**外部索引交回的总数是负数、小数或过大时算「没问成」**（`SMV-SOURCE-016`），不拿来当分母；**按 DOI 批量取主主题交回的 DOI 与发出去的同一套归一**（`SMV-SOURCE-017`）。
+- 【稳定】**节点本身没问成，`getNodeMap` 直接回 `unavailable`**（`SMV-SOURCE-018`），不再为它取示例与往里一层。
+- 【稳定】**绑定的主题在外部文献库里查不到时，页面换一句话**（`SMV-SOURCE-019`）：说「绑定的主题查不到了，等编辑改绑」，不再说「没有与这个标签对应的主题」。下发的数据不变，`external_match` 仍是 `no_match`；自己写页面的按三个字段分辨，见 `docs/integration.md`。
+- 【稳定】**改了账本怎么套、站内来源名或许可，下一次读共现图就生效**（`SMV-SOURCE-020`），原先要等进程内缓存过期。
+- 【稳定】**缓存时长大于 0 但不到半天的，设置里显示 1 天**（`SMV-SOURCE-021`），原先显示 0 天，看着像没开缓存；实际用的时长不变。
+
+### 加了什么（都是可选的）
+- 词典的 `text` 多两句可选文案：`external_binding_gone`、`external_binding_gone_community`（中英都有）；自带整份词典、没补这两句的，用引擎自带的同语言说法。
 
 ### 仓内
 - 裁决里结果行生效的是哪一份、认可算给哪个值，各成一个内部文件 `src/community-row.ts`、`src/community-claim.ts`；拷 `src/` 的接入方要一起拷。

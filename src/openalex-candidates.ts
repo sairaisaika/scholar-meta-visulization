@@ -60,7 +60,8 @@ export async function fetchPrimaryTopicsForDois(
       if (!r || typeof r !== 'object') continue
       const doiRaw = (r as { doi?: unknown }).doi
       if (typeof doiRaw !== 'string') continue
-      const doi = doiRaw.toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '')
+      // 与发出去的同一套归一，调用方才对得上；归一不了的照旧交回，不丢
+      const doi = normalizeDoi(doiRaw) ?? doiRaw.toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '')
       const pt = named((r as { primary_topic?: unknown }).primary_topic)
       out.push({ doi, topic: pt ? { external_id: pt.id, display_name: pt.name, works_count: null } : null })
     }

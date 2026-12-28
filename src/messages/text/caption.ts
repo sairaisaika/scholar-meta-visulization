@@ -7,7 +7,7 @@ import type { LocalizedText } from '../catalog'
 type CaptionTextKey =
   | 'footnote' | 'query' | 'unknown' | 'usable' | 'multi_label_sum' | 'graph_threshold' | 'graph_collapsed' | 'pooled' | 'sample'
   | 'onsite_only' | 'onsite_count' | 'community_count' | 'onsite_only_community' | 'external_unavailable_community'
-  | 'external_no_match_community' | 'scope_primary' | 'scope_topics' | 'scope_other'
+  | 'external_no_match_community' | 'external_binding_gone' | 'external_binding_gone_community' | 'scope_primary' | 'scope_topics' | 'scope_other'
 export const captionText: LocalizedText<CaptionTextKey> = {
   zh: {
     footnote: '来源：{source}（{license}），取数于 {date}',
@@ -25,6 +25,8 @@ export const captionText: LocalizedText<CaptionTextKey> = {
     onsite_only_community: '只有站内文章和社区标注的记录，没有外部文献库的示例，不是这个话题的全部研究。',
     external_unavailable_community: '这次没能连上外部文献库，下面只有站内文章和社区标注的记录；稍后再试。',
     external_no_match_community: '外部文献库里没有与这个标签对应的主题，下面只有站内文章和社区标注的记录。',
+    external_binding_gone: '这个标签绑定的主题在外部文献库里查不到了，等编辑改绑；下面只有站内文章。',
+    external_binding_gone_community: '这个标签绑定的主题在外部文献库里查不到了，等编辑改绑；下面只有站内文章和社区标注的记录。',
     scope_primary: '口径：以它为主主题的作品，共 {total} 篇',
     scope_topics: '口径：沾到这个主题的作品，共 {total} 篇',
     scope_other: '换一个口径是 {n} 篇（百分比随口径变）',
@@ -45,6 +47,11 @@ export const captionText: LocalizedText<CaptionTextKey> = {
     onsite_only_community: 'On-site articles and community-annotated records only, with no sample from the external database; this is not all research on the topic.',
     external_unavailable_community: 'The external database could not be reached this time; only on-site articles and community-annotated records are shown. Try again later.',
     external_no_match_community: 'The external database has no topic for this tag; only on-site articles and community-annotated records are shown.',
+    external_binding_gone:
+      'The topic this tag is bound to cannot be found in the external database; an editor needs to rebind it. Only on-site articles are shown.',
+    external_binding_gone_community:
+      'The topic this tag is bound to cannot be found in the external database; an editor needs to rebind it. '
+      + 'Only on-site articles and community-annotated records are shown.',
     scope_primary: 'Scope: works with this as their primary topic, {total} in total',
     scope_topics: 'Scope: works tagged with this topic at all, {total} in total',
     scope_other: 'Works in the other scope: {n} (percentages depend on the scope)',

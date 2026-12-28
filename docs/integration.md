@@ -27,7 +27,7 @@
 | `tags` | 作者打的标签，原文 | 归一后去重；空的、过长的丢掉；最多 30 个 |
 | `year` / `published_at` | 发表年份 / 时间 | 年份 1000 至明年 |
 | `authors` | 公开署名 | 别放邮箱等联系方式 |
-| `url` · `doi` | 公开地址、DOI | 只收 http(s)；DOI 各种写法归一 |
+| `url` · `doi` | 公开地址、DOI | 只收 http(s)，端口不超过 65535，主机写域名或 IPv4（`https://[::1]/` 这种 IPv6 写法不收）；DOI 各种写法归一 |
 | `study_design` | 研究设计 | 封闭词表 `EVIDENCE_STUDY_DESIGNS`（rct / cohort / cross_sectional / qualitative / systematic_review / meta_analysis …） |
 | `publication_type` | 出版物形态（article / review / commentary …） | 自由文本；**不是**研究设计 |
 | `claim` | 作者自报结果类型 | significant / non_significant / mixed / not_applicable；只当标注，不进合成 |
@@ -166,6 +166,9 @@ export const HEAD = GET
 随包的适配器只看状态码，不看响应体：`baseUrl` 配错了，或者中间的网关、反向代理自己回了 404，也会被当成「没有这个节点」——读者看到 404 而不是 503，这个进程十分钟内不再为这个编号出网，十分钟后会再问、自己恢复。自己架代理转发外部索引的，要保证代理出错时回的不是 404（回 502 / 503 即可）。
 成功响应与读者无关，缺省 `Cache-Control: public, max-age=300, stale-while-revalidate=86400`，可以走 CDN。
 例外：图谱读口的成功响应里带着「这次没取到」的部分时，一律 `Cache-Control: no-store`（自己传了 `cacheControl` 也一样）——外部那一层没问成（`external_match: 'unavailable'`）、往里一层没取到或没取全（`children: null`、`children_partial: true`）、确定性评级没取到（`certainty: null`）。这样「没问成」不会被 CDN 或浏览器留给下一位读者。问到了、确实没有的（`no_match`、空数组）与防滥用闸挡下的（`not_queried`）是确定的结果，照常可缓存；标签对应的主题被外部源明确回答「没有」时（比如绑定指着的主题后来被对方撤掉了）也算这一种，标成 `no_match`，不为它取示例。
+
+自己写图谱页面的，`external_match: 'no_match'` 有两种来历，要分开说：`binding` 不为空、`binding.kind` 不是 `rejected`、`binding.topic_id` 有值 ⇒ 这个标签绑着一个主题，但外部索引里查不到它了，等编辑改绑；
+其余（没有绑定，或编辑判了没有对应的主题）⇒ 外部索引里没有与这个标签对应的主题。`presentEvidenceMap` 与 `presentBinding` 已经这样分。
 代价要知道：外部源出事期间，接了外部源的图谱响应都不带公共缓存头，CDN 挡不住，读者的每个请求都会到源站。为了不让这些请求再逐个打到正在出事的外部源，服务层对「刚刚没问成」的请求退避 30 秒：同一个标签或节点在这 30 秒里不再出网，直接照「这次没取到」回，过后再问。这是不去问，不是把「没问成」存成结果——只记在进程里，不进宿主缓存；每个进程各记各的，所以多实例部署时每个实例每 30 秒每个键最多问一次。没接外部源的站点不受影响。有一种残缺目前标不出来：兄弟列表没取全时，响应里没有标记，仍带公共缓存头（服务层自己不长期缓存这种残缺包，过了 `max-age` 会再取）。
 这个缺省只在读口不读读者身份时成立：接入方若让响应按读者或按权限有所不同（个性化的内容、只给部分人看的数据），就不能再用公共缓存，要在 `createEvidenceHandler(service, { cacheControl })` 里换成自己的头（例如 `private, no-store`）。
 
@@ -497,7 +500,7 @@ if (parsed.ok) {
 | `community.tagStates` | `present_only` | 只把「有」交给账本合并——merge 模式下任何非「有」的结论都会去掉作者原标签 |
 
 规则：pending 不是立场，不进统计；`reviewed` 只有编辑层核验的行才为 true，`independence_verified` 只由编辑层的独立性断言置 true——社区抄录本身不出汇总菱形；
-`ok: true` 不等于数据可用：`issues` 里有 `not_an_object` / `too_many_works`，或读到的作品数不等于清单各分片 `works` 之和，都应当当成这次刷新失败、保留上一份。引擎不校 sha256，宿主拉文件时按清单核。
+`ok: true` 不等于数据可用：`issues` 里有 `not_an_object`（分片，或附带的 `bindings` / `concepts` / `frames` 给了却不是数组）/ `too_many_works`，或读到的作品数不等于清单各分片 `works` 之和，都应当当成这次刷新失败、保留上一份。引擎不校 sha256，宿主拉文件时按清单核。
 
 **自己装配图谱的宿主：两个函数（0.6.1）。** 不走服务层的宿主不必自己写拉取与合并：
 
@@ -802,7 +805,7 @@ console.log('对方出错时', await down.resolveTopicForTag('sleep'), await dow
 | `external.sampleSize` | 25（1–50） |
 | `external.maxReferenceDois` | 200 |
 | `cache.resolveDays` / `cache.bundleDays` | 30 / 30（天） |
-| `cache.sampleDays` / `cache.countsDays` | 7 / 7（天） |
+| `cache.sampleDays` / `cache.countsDays` | 7 / 7（天）。设置里只显示整天：代码选项按秒给、不到半天的显示 1 天，实际仍按给的秒数算；0 天是不缓存 |
 | `onsite.label` / `onsite.license` | `On-site articles` / `unspecified` |
 | `onsite.reviewGate` | `off`（另有 `reviewed_only`） |
 | `graph.minSupport` / `graph.maxNodes` | 2 / 60 |

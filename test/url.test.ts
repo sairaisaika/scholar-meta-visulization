@@ -29,8 +29,15 @@ describe('特征：safeHttpUrl', () => {
     expect(safeHttpUrl(`${base}a${' '.repeat(2048)}`)).toBeNull()
   })
 
-  it('查的是形状，不查端口范围、不拆主机名：端口 99999、查询串里的 @ 都收', () => {
-    expect(safeHttpUrl('https://example.org:99999/')).toBe('https://example.org:99999/')
+  // @spec SMV-INTAKE-007
+  it('端口大于 65535 的不收：拿去 new URL() 会抛', () => {
+    for (const port of ['65536', '99999']) {
+      for (const rest of ['', '/', '?x=1', '#a']) expect([port, rest, safeHttpUrl(`https://example.org:${port}${rest}`)]).toEqual([port, rest, null])
+    }
+    for (const u of ['https://example.org:65535/', 'https://example.org/a:99999', 'https://example.org/?p=:99999', 'https://example.org:00080/']) expect(safeHttpUrl(u)).toBe(u)
+  })
+
+  it('不拆主机名：查询串里的 @ 照收', () => {
     expect(safeHttpUrl('https://example.org/?to=a@b.example')).toBe('https://example.org/?to=a@b.example')
     expect(safeHttpUrl('https://example.org/path@x')).toBe('https://example.org/path@x')
   })

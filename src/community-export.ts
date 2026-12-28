@@ -9,12 +9,13 @@ import type {
   EvidenceTrustTier, EvidenceVerification, EvidenceWorkCard, EvidenceWorkTag,
 } from './types'
 import {
-  EVIDENCE_COMMUNITY_STATES, EVIDENCE_CONTRACT_VERSION, EVIDENCE_FACET_IDS, EVIDENCE_TAG_BINDING_KINDS, EVIDENCE_TRUST_TIERS, EVIDENCE_WORK_TAG_STATES,
+  EVIDENCE_COMMUNITY_STATES, EVIDENCE_CONTRACT_VERSION, EVIDENCE_FACET_IDS, EVIDENCE_TAG_BINDING_KINDS, EVIDENCE_TRUST_TIERS, EVIDENCE_VERIFICATIONS,
+  EVIDENCE_WORK_TAG_STATES,
 } from './types'
 import { normalizeWorkId } from './tagging'
 import { workRefOfKey } from './workref'
 import { DEFAULT_COMMUNITY_POLICY } from './community-decide'
-import { isRecord, text, VERIFICATION_RANK } from './community-shared'
+import { isRecord, text } from './community-shared'
 
 /** 名片进仓 / 进导出之前把摘要置空：摘要不是 CC0 的一部分，只在浏览器里现取现显。 */
 export function publicWorkCard(card: EvidenceWorkCard): EvidenceWorkCard {
@@ -145,8 +146,11 @@ export function readManifest(raw: unknown, issues: EvidenceCommunityExportIssue[
 const TIERS = EVIDENCE_TRUST_TIERS as readonly string[]
 const STATES = EVIDENCE_COMMUNITY_STATES as readonly string[]
 const TAG_STATES = EVIDENCE_WORK_TAG_STATES as readonly string[]
+const VERIFICATIONS = EVIDENCE_VERIFICATIONS as readonly string[]
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+/** 条数、人数：非负整数，别的（负数、小数、无穷大、不是数字）当没有 */
+const count = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null)
 function readQuorum(raw: unknown): EvidenceCommunityDecision['quorum'] {
   if (!isRecord(raw)) return null
   return {
@@ -168,13 +172,14 @@ const DECISION_FIELDS: FieldReaders<EvidenceCommunityDecision, EntryCtx> = {
   decided_by: (raw) => (text(raw.decided_by) && TIERS.includes(raw.decided_by) ? (raw.decided_by as EvidenceTrustTier) : 'contributor'),
   support: (raw) => (isRecord(raw.support) ? (raw.support as EvidenceCommunityDecision['support']) : {}),
   quorum: (raw) => readQuorum(raw.quorum),
-  verification: (raw) => (text(raw.verification) && raw.verification in VERIFICATION_RANK ? (raw.verification as EvidenceVerification) : null),
+  verification: (raw) => (text(raw.verification) && VERIFICATIONS.includes(raw.verification) ? (raw.verification as EvidenceVerification) : null),
   re_extractions: (raw) => num(raw.re_extractions) ?? 0,
   effective_id: (raw) => (text(raw.effective_id) ? raw.effective_id : null),
   value: (raw) => (text(raw.value) ? raw.value : null),
   issues: (raw) => (Array.isArray(raw.issues) ? (raw.issues.filter(text) as EvidenceCommunityDecision['issues']) : []),
+  // 值没写或不是字符串的那一项不收：转成字符串的话，读者会看到字面的 undefined
   alternatives: (raw) => (Array.isArray(raw.alternatives)
-    ? raw.alternatives.filter(isRecord).map((a) => ({ value: String(a.value), votes: num(a.votes) ?? 0 }))
+    ? raw.alternatives.filter(isRecord).flatMap((a) => (text(a.value) ? [{ value: a.value, votes: num(a.votes) ?? 0 }] : []))
     : undefined),
   independence: (raw) => (isRecord(raw.independence) ? {
     study_id: String(raw.independence.study_id ?? ''), dependence_id: String(raw.independence.dependence_id ?? ''),
@@ -203,7 +208,7 @@ function readCard(raw: Record<string, unknown>, { path, issues }: EntryCtx): Evi
     const strs = (v: unknown, max: number) => (Array.isArray(v) ? v.filter(text).slice(0, max) : [])
     card = {
       id: text(c.id) ? c.id : null, doi: text(c.doi) ? c.doi : null, pmid: text(c.pmid) ? c.pmid : null, title: title.trim(),
-      year: typeof c.year === 'number' ? c.year : null, authors: strs(c.authors, 20),
+      year: Number.isInteger(c.year) ? (c.year as number) : null, authors: strs(c.authors, 20),
       venue: isRecord(c.venue) && text(c.venue.id) && text(c.venue.name) ? {
         id: c.venue.id, name: c.venue.name, type: text(c.venue.type) ? c.venue.type : null, is_oa: typeof c.venue.is_oa === 'boolean' ? c.venue.is_oa : null,
         issn_l: text(c.venue.issn_l) ? c.venue.issn_l : null, publisher: text(c.venue.publisher) ? c.venue.publisher : null,
@@ -214,7 +219,7 @@ function readCard(raw: Record<string, unknown>, { path, issues }: EntryCtx): Evi
           .map((t) => ({ id: t.id, display_name: t.display_name }))
         : [],
       keywords: strs(c.keywords, 20), mesh: strs(c.mesh, 50), abstract: null, language: text(c.language) ? c.language : null,
-      cited_by_count: typeof c.cited_by_count === 'number' ? c.cited_by_count : null,
+      cited_by_count: count(c.cited_by_count),
       is_open_access: typeof c.is_open_access === 'boolean' ? c.is_open_access : null,
       oa_url: text(c.oa_url) && /^https?:\/\//i.test(c.oa_url) ? c.oa_url : null, is_retracted: c.is_retracted === true,
     }
@@ -222,11 +227,12 @@ function readCard(raw: Record<string, unknown>, { path, issues }: EntryCtx): Evi
   return card
 }
 
-/** 标签结论：键、状态、裁决层级有一样不对 ⇒ 这一条不要（报一条），其余照读。 */
+/** 标签结论：没有键（或整条不成形）报 bad_work，状态或裁决层级不对报 bad_state；都是这一条不要，其余照读。 */
 function readTags(raw: Record<string, unknown>, { path, issues }: EntryCtx): EvidenceWorkTag[] {
   const tags: EvidenceWorkTag[] = []
   for (const [i, t] of (Array.isArray(raw.tags) ? raw.tags : []).entries()) {
-    if (!isRecord(t) || !text(t.tag_key) || !text(t.state) || !TAG_STATES.includes(t.state) || !text(t.decided_by) || !TIERS.includes(t.decided_by)) {
+    if (!isRecord(t) || !text(t.tag_key)) { issues.push({ code: 'bad_work', path: `${path}.tags[${i}]` }); continue }
+    if (!text(t.state) || !TAG_STATES.includes(t.state) || !text(t.decided_by) || !TIERS.includes(t.decided_by)) {
       issues.push({ code: 'bad_state', path: `${path}.tags[${i}]` }); continue
     }
     tags.push({
@@ -289,7 +295,7 @@ const WORK_FIELDS: FieldReaders<EvidenceCommunityWork, EntryCtx> = {
   pending: readPending,
   facets: readFacets,
   rows: readRows,
-  unsure: (raw) => (typeof raw.unsure === 'number' ? raw.unsure : 0),
+  unsure: (raw) => count(raw.unsure) ?? 0,
   updated_at: (raw) => (text(raw.updated_at) ? raw.updated_at : ''),
 }
 const readWorkFields = fieldReader(WORK_FIELDS)
@@ -338,10 +344,13 @@ export function readWorkShards(shards: readonly unknown[], issues: EvidenceCommu
   return works
 }
 
-/** 附带文件（绑定 / 概念 / frame）→ 验过形的值；不是数组的当没有，坏条目逐条报并跳过。 */
+/** 附带文件（绑定 / 概念 / frame）→ 验过形的值；没给（undefined 或 null）当没有，给了但不是数组报 `not_an_object`，坏条目逐条报并跳过。 */
 export function readExtras(
   extras: { bindings?: unknown; concepts?: unknown; frames?: unknown }, issues: EvidenceCommunityExportIssue[],
 ): Pick<EvidenceCommunityExport, 'bindings' | 'concepts' | 'frames'> {
+  for (const name of ['bindings', 'concepts', 'frames'] as const) {
+    if (extras[name] != null && !Array.isArray(extras[name])) issues.push({ code: 'not_an_object', path: name })
+  }
   const bindings: EvidenceTagBinding[] = []
   for (const [i, b] of (Array.isArray(extras.bindings) ? extras.bindings : []).entries()) {
     if (!isRecord(b) || !text(b.tag_key) || !text(b.kind) || !(EVIDENCE_TAG_BINDING_KINDS as readonly string[]).includes(b.kind) || b.kind === 'machine') {

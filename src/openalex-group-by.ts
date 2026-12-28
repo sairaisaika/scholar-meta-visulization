@@ -77,9 +77,10 @@ export async function countWorks({ getJson, log }: OpenAlexTransport, filter: st
   const out = await getJson(query)
   if (!out) return null
   const total = (out.json as { meta?: { count?: unknown } }).meta?.count
-  if (typeof total !== 'number') {
+  // 负数、小数、无穷大当分母会算出没有意义的百分比：当作这次没问成
+  if (!Number.isSafeInteger(total) || (total as number) < 0) {
     log('[evidence.openalex] malformed count', { route: routeOf(query) })
     return null
   }
-  return { total, query, credits: out.credits, retrieved_at: new Date().toISOString() }
+  return { total: total as number, query, credits: out.credits, retrieved_at: new Date().toISOString() }
 }

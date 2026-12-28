@@ -11,7 +11,7 @@ import { presentView } from './view'
 import type { RiskOfBiasSummaryView, CertaintyView } from './appraisal'
 import { presentRiskOfBiasSummary, presentCertainty } from './appraisal'
 import type { BindingView } from './binding'
-import { presentBinding } from './binding'
+import { externalStatusText, presentBinding } from './binding'
 
 export interface EvidenceMapView {
   title: string
@@ -45,12 +45,7 @@ export function presentEvidenceMap(map: EvidenceMapData, opts: PresentOptions = 
   const community = map.records.filter((r) => r.source === 'community').length
   const external = map.records.length - onsite - community
   const own = getMessages(c.locale).text
-  // 外部层状态的那一句：图上有社区记录时，「下面只有站内文章」的两句（没问成、没有对应主题）各换成带社区记录的说法
-  const statusText = (match: EvidenceExternalMatch): string => {
-    if (community > 0 && match === 'unavailable') return c.m.text.external_unavailable_community ?? own.external_unavailable_community ?? c.m.external.unavailable
-    if (community > 0 && match === 'no_match') return c.m.text.external_no_match_community ?? own.external_no_match_community ?? c.m.external.no_match
-    return c.m.external[match]
-  }
+  const statusText = (match: EvidenceExternalMatch): string => externalStatusText(match, map.binding, community > 0, c)
   const plainBinding = map.level === 'tag' ? presentBinding(map.binding ?? null, map.external_match, opts) : null
   // 绑定卡上的状态句与提示里的是同一句，不能一处说「只有站内文章」、一处说还有社区记录
   const binding = plainBinding && map.external_match ? { ...plainBinding, status_text: statusText(map.external_match) } : plainBinding

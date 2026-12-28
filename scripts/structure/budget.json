@@ -23,7 +23,6 @@
     "src/present/community.ts": 8,
     "src/present/frames.ts": 5,
     "src/present/ledger.ts": 2,
-    "src/present/map.ts": 1,
     "src/present/quality.ts": 2,
     "src/present/view.ts": 4,
     "src/settings.ts": 10,
@@ -49,7 +48,6 @@
     "src/present/community.ts": "src/present.ts",
     "src/present/frames.ts": "src/present.ts",
     "src/present/ledger.ts": "src/present.ts",
-    "src/present/map.ts": "src/present.ts",
     "src/present/quality.ts": "src/present.ts",
     "src/present/view.ts": "src/present.ts"
   }

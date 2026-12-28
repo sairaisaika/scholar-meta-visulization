@@ -158,9 +158,9 @@ describe('特征：每种度量的小数位下限与适用的结局类型', () =
     expect(accepted).toEqual(ALL_KINDS.filter((kind) => OUTCOME_KINDS[metric].includes(kind)))
   })
 
-  it('适用结局：不认识的度量（接入方自己拼的记录）现状是在后面的汇总判断里抛错，走不到出表', () => {
-    // 只钉现状：这一行先被判了 unsupported_kind_metric，随后「能不能汇总」去查度量注册表时抛 TypeError。是不是该改成不抛，由维护者定。
-    expect(() => issuesFor(withMetric('zzz'), 'continuous')).toThrow(TypeError)
+  // @spec SMV-SYNTH-009
+  it.each(['zzz', 'constructor', 'toString', '__proto__', ''])('适用结局：不认识的度量 %j（接入方自己拼的记录）⇒ 标成不支持，不抛', (metric) => {
+    expect(issuesFor(withMetric(metric), 'continuous')).toEqual(['unsupported_kind_metric'])
   })
 
   it('适用结局：没有效应量的行不判这一条', () => {

@@ -59,10 +59,10 @@ describe('服务配置：三层优先级', () => {
 
 describe('服务配置：缓存时长', () => {
   // @spec SMV-READABILITY-013
-  it('代码里按秒给；后台按天给，给了的那几项盖过代码；生效设置里的天数是合成之后四舍五入的', () => {
+  it('代码里按秒给；后台按天给，给了的那几项盖过代码；生效设置里的天数是合成之后四舍五入的，不到半天显示 1', () => {
     const viaCode = createServiceConfig({ onsite, ttl: { resolve: 111, bundle: 2 * DAY, sample: 333, onsite: 5 } }).cfgNow()
     expect(viaCode.ttl).toEqual({ ...DEFAULT_TTL, resolve: 111, bundle: 2 * DAY, sample: 333, onsite: 5 })
-    expect(viaCode.settings['cache.resolveDays']).toBe(0)
+    expect(viaCode.settings['cache.resolveDays']).toBe(1)
     expect(viaCode.settings['cache.bundleDays']).toBe(2)
     expect(viaCode.settings['cache.countsDays']).toBe(7)
 

@@ -35,7 +35,7 @@ import type {
   EvidenceViewKind,
 } from './types'
 import { EVIDENCE_VIEW_LADDER } from './types'
-import { EFFECT_METRICS, pointEstimate } from './effects'
+import { EFFECT_METRICS, isEffectMetric, pointEstimate } from './effects'
 import { isHighRiskOfBias } from './appraisal'
 import { poolRandomEffects, Z_95 } from './stats'
 
@@ -107,8 +107,9 @@ export function assessPooling(records: readonly EvidenceRecord[]): EvidencePooli
   const withEffect = records.filter(hasEffect)
   if (withEffect.length === 0) return { allowed: false, reason: 'not_applicable', studies: 0 }
   const metrics = new Set(withEffect.map((r) => r.effect!.metric))
-  // 度量不一致，或者度量未知（other：不知道它的分析尺度，无从合并）
-  if (metrics.size > 1 || EFFECT_METRICS[withEffect[0].effect!.metric].toAnalysis === null) {
+  // 度量不一致，或者度量未知（other，或接入方自己拼的、注册表里没有的：不知道它的分析尺度，无从合并）
+  const metric: unknown = withEffect[0].effect!.metric
+  if (metrics.size > 1 || !isEffectMetric(metric) || EFFECT_METRICS[metric].toAnalysis === null) {
     return { allowed: false, reason: 'mixed_metrics', studies: withEffect.length }
   }
   // 同一结局方向：每条都申报了「数值大＝好还是坏」且一致，否则同一根轴上左右的意思会互相抵消

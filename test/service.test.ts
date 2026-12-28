@@ -628,7 +628,7 @@ describe('黑盒核实后补的规则', () => {
       expect(await service.getNodeMap('topic', 'T200')).toEqual({ ok: false, error: 'unavailable' })
       at += 1000
     }
-    expect(ext.calls).toEqual(['suggest:Sleep', 'bundle:T200', 'sample:T200']) // 20 轮只各出网一次
+    expect(ext.calls).toEqual(['suggest:Sleep', 'bundle:T200']) // 20 轮只各出网一次；节点没问成就不去取示例
     // 别的键不受这一次失败连累
     await service.getTagMap('adhd')
     expect(ext.calls.filter((c) => c === 'suggest:ADHD')).toHaveLength(1)

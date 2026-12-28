@@ -43,7 +43,8 @@ export function communityRecordsFromRows(
 
 /**
  * 外部示例里与社区记录同一篇的丢掉：同 DOI（两边都归一）或同 OpenAlex 编号——编号可以是社区记录的主键
- * （id 形如 `community:openalex:W…`），也可以记在那篇作品的别名里（`aliases`，由 `communityRecordsFromRows` 收来）。
+ * （id 形如 `community:openalex:W…` 或 `community:doi:…`，后一种在 doi 一栏空着时用得上），也可以记在那篇作品的别名里。
+ * `aliases` 必须是归一过的键（`openalex:w…` 小写、`doi:<归一后的 DOI>`）；`communityRecordsFromRows` 交回的就是，这里不再归一。
  * 同一篇只出现一次，留社区那条——它带着人抄的字段。
  */
 export function dropExternalDuplicates(external: readonly EvidenceRecord[], community: readonly EvidenceRecord[], aliases: readonly string[] = []): EvidenceRecord[] {
@@ -52,8 +53,9 @@ export function dropExternalDuplicates(external: readonly EvidenceRecord[], comm
   for (const r of community) {
     const d = normalizeDoi(r.doi)
     if (d) keys.add(`doi:${d}`)
-    const m = /^community:(openalex:w\d+)/i.exec(r.id)
-    if (m) keys.add(m[1]!.toLowerCase())
+    const m = /^community:(openalex:w\d+|doi:.+)/i.exec(r.id)
+    const own = m && sameWorkKey(m[1])
+    if (own) keys.add(own)
   }
   return external.filter((r) => {
     const d = normalizeDoi(r.doi)

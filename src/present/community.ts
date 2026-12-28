@@ -6,7 +6,7 @@ import { pointEstimate } from '../effects'
 import { effectDecimals } from '../effect-traits'
 import { formatMessage } from '../messages'
 import type { PresentOptions, Ctx } from './context'
-import { context, joinList } from './context'
+import { context, joinList, labelOf } from './context'
 import { viewShortName } from './view'
 import type { WorkTagRowView } from './ledger'
 import { quorumText, presentWorkTags } from './ledger'
@@ -76,15 +76,15 @@ export function presentCommunityDecision(d: EvidenceCommunityDecision, opts: Pre
   return {
     subject: d.subject,
     kind: d.kind,
-    kind_text: c.m.annotationKind[d.kind],
+    kind_text: labelOf(c.m.annotationKind, d.kind),
     state: d.state,
     state_text: c.m.communityState[d.state],
     counted: d.state === 'accepted' || d.state === 'confirmed',
     text: formatMessage(c.m.text.community_decided, { state: c.m.communityState[d.state], tier: c.m.trustTier[d.decided_by] }),
     quorum_text: d.quorum ? quorumText(d.quorum, c) : null,
-    verification_text: d.verification ? formatMessage(c.m.text.community_verification, { verification: c.m.verification[d.verification] }) : null,
+    verification_text: d.verification ? formatMessage(c.m.text.community_verification, { verification: labelOf(c.m.verification, d.verification) }) : null,
     re_extractions_text: d.kind === 'row' ? formatMessage(c.m.text.community_re_extractions, { n: c.int(d.re_extractions) }) : null,
-    issues_text: d.issues.map((i) => c.m.communityIssue[i]),
+    issues_text: d.issues.map((i) => labelOf(c.m.communityIssue, i)),
     reasons_text: d.reasons.length > 0 ? formatMessage(c.m.text.community_reasons, { list: joinList(d.reasons, c) }) : null,
     value: d.value,
     alternatives_text: d.alternatives && d.alternatives.length > 1 ? joinList(d.alternatives.map((a) => `${a.value} ×${c.int(a.votes)}`), c) : null,
@@ -111,10 +111,10 @@ export function presentCommunityWork(work: EvidenceCommunityWork, opts: PresentO
     const e = r.input.effect
     const base = { outcome: ctx.outcome, comparison: ctx.comparison, timepoint: ctx.timepoint, locator: ctx.locator }
     const v = e ? pointEstimate(e as never) : null
-    if (!e || v === null) return formatMessage(c.m.text.row_no_effect, { ...base, direction: r.input.direction ? c.m.direction[r.input.direction] : '—' })
+    if (!e || v === null) return formatMessage(c.m.text.row_no_effect, { ...base, direction: r.input.direction ? labelOf(c.m.direction, r.input.direction) : '—' })
     const decimals = e.ci_low !== null && e.ci_high !== null ? effectDecimals(e.metric, e.ci_low, e.ci_high) : 2
     const interval = e.ci_low !== null && e.ci_high !== null ? ` [${c.fixed(e.ci_low, decimals)}, ${c.fixed(e.ci_high, decimals)}]` : ''
-    return formatMessage(c.m.text.row_summary, { ...base, metric: c.m.metric[e.metric], value: c.fixed(v, decimals), interval, n: e.n !== null ? `${c.m.text.parts_sep}n = ${c.int(e.n)}` : '' })
+    return formatMessage(c.m.text.row_summary, { ...base, metric: labelOf(c.m.metric, e.metric), value: c.fixed(v, decimals), interval, n: e.n !== null ? `${c.m.text.parts_sep}n = ${c.int(e.n)}` : '' })
   }
   return {
     work_id: work.work_id,
@@ -123,7 +123,7 @@ export function presentCommunityWork(work: EvidenceCommunityWork, opts: PresentO
     pending: work.pending.map((p) => presentCommunityDecision(p.decision, opts)),
     facets: Object.entries(work.facets).sort(([a], [b]) => (a < b ? -1 : 1)).map(([facet, f]) => ({
       facet,
-      text: formatMessage(c.m.text.facet_value, { facet, value: facet === 'design' ? (c.m.studyDesign[f.value as keyof typeof c.m.studyDesign] ?? f.value) : f.value }),
+      text: formatMessage(c.m.text.facet_value, { facet, value: facet === 'design' ? labelOf(c.m.studyDesign, f.value) : f.value }),
       decision: presentCommunityDecision(f.decision, opts),
       locators: f.locators,
     })),
@@ -158,7 +158,7 @@ export function presentFrames(frames: readonly EvidenceFrame[], opts: PresentOpt
 const frameTitle = (f: EvidenceFrame, c: Ctx) => formatMessage(c.m.text.frame_title, {
   outcome: f.concept_labels?.outcome ?? f.facets.outcome ?? '—', comparison: f.concept_labels?.comparison ?? f.facets.comparison ?? '—',
   timepoint: f.concept_labels?.timepoint ?? f.facets.timepoint ?? '—',
-  design: f.study_type ? (c.m.studyDesign[f.study_type as keyof typeof c.m.studyDesign] ?? f.study_type) : '—', metric: f.metric ? c.m.metric[f.metric] : '—',
+  design: f.study_type ? labelOf(c.m.studyDesign, f.study_type) : '—', metric: f.metric ? labelOf(c.m.metric, f.metric) : '—',
 })
 
 /** 「加上这篇之后」：每个 frame 一句——新 frame、级别变了、不变。 */

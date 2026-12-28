@@ -96,10 +96,10 @@ export function getNodeMap(ctx: ServiceContext, level: ExternalLevel, externalId
     // 先问节点本身：外部源明说没有这个节点，就不再为它取示例与往里一层
     const b = await lookup(ctx, c, ext, level, externalId)
     if (b === 'not_found') return fail('not_found')
+    if (!b) return fail('unavailable') // 整张图注定不可用，不再为它多花两次请求
     const [s, kids] = await Promise.all([
       sample(ctx, c, ext, level, externalId), level === 'topic' ? undefined : childrenOf(ctx, c, ext, level, externalId),
     ])
-    if (!b) return fail('unavailable')
     const topicId = `${ext.id}:${externalId}`
     let onsite: EvidenceRecord[] = []
     let references: ReadonlyMap<string, readonly string[]> = new Map()
@@ -208,8 +208,10 @@ export function getTagGraph(ctx: ServiceContext, query: TagGraphQuery = {}): Pro
     const graphOpts: TagGraphOptions = {
       focus, minSupport: query.minSupport ?? c.graph.minSupport, maxNodes: query.maxNodes ?? c.graph.maxNodes, ...c.onsiteMeta,
     }
-    // 键带审阅门槛：后台切换门槛后不会读到另一种口径下算的图
-    const graphKey = ck('graph', c.reviewGate, focus ?? '*', graphOpts.minSupport ?? '-', graphOpts.maxNodes ?? '-')
+    // 键带上所有会改变结果的设置（审阅门槛、账本怎么套、来源名与许可）：后台一改，下一次就不读旧口径下算的图。
+    // 来源名与许可是宿主写的自由文字，整段转成 JSON 再拼，里面带竖线也不会撞键
+    const meta = JSON.stringify([c.ledgerApply, c.onsiteMeta.source_label, c.onsiteMeta.license])
+    const graphKey = ck('graph', c.reviewGate, focus ?? '*', graphOpts.minSupport ?? '-', graphOpts.maxNodes ?? '-', meta)
     const graph = await cached<EvidenceTagGraph>(graphKey, c.ttl.onsite, async () => {
       const { records, tagCaveats, pending } = await onsiteRecords(ctx, c, focus ? [focus] : undefined)
       const built = buildTagGraph(records, { ...graphOpts, retrieved_at: now().toISOString() })

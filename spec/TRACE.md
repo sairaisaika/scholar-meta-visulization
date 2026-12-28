@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 187 个：已实现 186，计划 1。
+场景 201 个：已实现 200，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -44,11 +44,16 @@
 |---|---|---|---|
 | SMV-HOST-001 | 导出里带了摘要会被清掉并报出来 | 已实现 | `test/community.test.ts` |
 | SMV-HOST-002 | 契约版本对不上就不读 | 已实现 | `test/community.test.ts` |
+| SMV-HOST-018 | 读回不造出读者会看到的假内容 | 已实现 | `test/community-read.test.ts` ×2 |
+| SMV-HOST-019 | 不认识的问题码与种类照样保留，显示时印代码原文 | 已实现 | `test/community-read.test.ts`、`test/read-back-and-source.test.ts` ×2 |
+| SMV-HOST-020 | 数值超出范围的当没有，标签缺键的报对问题码 | 已实现 | `test/community-read.test.ts` ×2、`test/read-back-and-source.test.ts` ×3 |
+| SMV-HOST-021 | 附带文件不是数组要点出来 | 已实现 | `test/community-read.test.ts` |
 | SMV-HOST-003 | 任何一步不成，原样交回上一份 | 已实现 | `test/community-plugin.test.ts`、`test/community-shards.test.ts` |
 | SMV-HOST-004 | 没变就不下载 | 已实现 | `test/community-plugin.test.ts`、`test/community-shards.test.ts` |
 | SMV-HOST-005 | 改了一篇，只下载它所在的那一片 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-006 | 写到一半出错，读的人看到的仍是上一版完整数据 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-007 | 按分片存与整份快照，装配出的记录逐字段相同 | 已实现 | `test/community-shards.test.ts` ×2 |
+| SMV-HOST-022 | 社区作品的主键就是 DOI、DOI 那一栏空着时，也认得出同一篇 | 已实现 | `test/community-records.test.ts` |
 | SMV-HOST-016 | 社区作品用别的编号记着外部索引里的同一篇时，也只留社区那条 | 已实现 | `test/community-plugin.test.ts`、`test/community-service.test.ts` |
 | SMV-HOST-017 | 并进图谱的社区记录不算进外部示例，也不说成只有站内文章 | 已实现 | `test/community-service.test.ts` |
 | SMV-HOST-008 | 读不到社区数据时，外部示例原样返回，函数从不抛异常 | 已实现 | `test/community-shards.test.ts` ×2 |
@@ -92,6 +97,7 @@
 | SMV-INTAKE-003 | 自报的显著性或 p 值与区间矛盾时只标记，不改原值 | 已实现 | `test/onsite.test.ts` ×2 |
 | SMV-INTAKE-004 | 词表之外的研究设计、结果类型、方向被指出 | 已实现 | `test/onsite.test.ts` |
 | SMV-INTAKE-005 | 链接只收 http 与 https | 已实现 | `test/onsite.test.ts` ×2 |
+| SMV-INTAKE-007 | 端口超出范围的链接按无效处理 | 已实现 | `test/url.test.ts` |
 | SMV-INTAKE-006 | 开了审阅门槛，没审阅过的文章不进统计，但数得出有几篇在等 | 已实现 | `test/onsite.test.ts`、`test/service.test.ts` |
 
 ## 图种阶梯：数据够到哪一级，就画哪一级（`spec/ladder.feature`）
@@ -222,6 +228,12 @@
 | SMV-SOURCE-012 | 日志里没有读者在看的话题 | 已实现 | `test/openalex.test.ts` |
 | SMV-SOURCE-011 | 同一层的兄弟按篇数从多到少，没有篇数的排最后 | 已实现 | `test/service.test.ts` |
 | SMV-SOURCE-013 | 接入指南里的假响应例子原样能跑通 | 已实现 | `test/doc-examples.test.ts` |
+| SMV-SOURCE-016 | 总数是负数、小数或无穷大时，当作这次没问成 | 已实现 | `test/read-back-and-source.test.ts` ×2 |
+| SMV-SOURCE-017 | 按 DOI 取主主题，交回来的写法与发出去的相同 | 已实现 | `test/read-back-and-source.test.ts` |
+| SMV-SOURCE-018 | 节点本身没问成，就不再为它多花请求 | 已实现 | `test/read-back-and-source.test.ts` |
+| SMV-SOURCE-019 | 绑定的主题在外部索引里查不到了，照实说，不说成没有对应主题 | 已实现 | `test/read-back-and-source.test.ts` ×2 |
+| SMV-SOURCE-020 | 改了账本怎么套、站内来源名或许可，下一次读共现图就按新设置算 | 已实现 | `test/read-back-and-source.test.ts` |
+| SMV-SOURCE-021 | 缓存时长不到半天，设置里显示 1 天，不显示 0 天 | 已实现 | `test/read-back-and-source.test.ts` ×2 |
 
 ## 规格追溯闸（`spec/spec.feature`）
 
@@ -252,6 +264,8 @@
 | SMV-SYNTH-006 | 结局「越高越好还是越低越好」没申报齐，不汇总 | 已实现 | `test/ladder.test.ts` |
 | SMV-SYNTH-007 | 比值在对数尺度上汇总，结果与独立参考实现一致 | 已实现 | `test/ladder.test.ts`、`test/stats.test.ts` |
 | SMV-SYNTH-008 | 文献计量永不进效应量轴 | 已实现 | `test/ladder.test.ts` |
+| SMV-SYNTH-009 | 效应量度量不认识，只有那一行标成不支持，合成表照样出 | 已实现 | `test/effects.test.ts`、`test/read-back-and-source.test.ts` |
+| SMV-SYNTH-010 | 分格前去掉多余空格，只有分析方式不分大小写 | 已实现 | `test/read-back-and-source.test.ts` ×2 |
 
 ## 标签键与作品键（`spec/tag.feature`）
 
@@ -278,14 +292,12 @@
 
 ## 还没挂到任何场景的测试文件
 
-这些文件里的测试照常在跑，只是还没有对应的场景（25 个）——补场景时从这里挑：
+这些文件里的测试照常在跑，只是还没有对应的场景（22 个）——补场景时从这里挑：
 
 - `test/appraisal.test.ts`
 - `test/charts.test.ts`
 - `test/community-decide.test.ts`
 - `test/community-ports.test.ts`
-- `test/community-read.test.ts`
-- `test/community-records.test.ts`
 - `test/contract-tables.test.ts`
 - `test/demo.test.ts`
 - `test/docs.test.ts`
@@ -304,4 +316,3 @@
 - `test/service-gaps.test.ts`
 - `test/settings.test.ts`
 - `test/sync.test.ts`
-- `test/url.test.ts`

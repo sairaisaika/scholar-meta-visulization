@@ -39,6 +39,8 @@ function codeDefaultsOf(opts: EvidenceServiceOptions): Partial<EvidenceSettings>
 }
 
 const DAY = 86_400
+/** 设置里显示的天数（整数）：不到半天的显示 1 天，不显示 0 天——0 天的意思是不缓存。实际用的时长不变。 */
+const shownDays = (seconds: number) => (seconds > 0 ? Math.max(1, Math.round(seconds / DAY)) : Math.round(seconds / DAY))
 /** 三层合成：`v` 是这一次读到的后台设置（没配 ⇒ null） */
 function toCfg(opts: EvidenceServiceOptions, codeDefaults: Partial<EvidenceSettings>, v: ValidatedSettings | null): ServiceConfig {
   const provided = v?.provided ?? {}
@@ -53,10 +55,10 @@ function toCfg(opts: EvidenceServiceOptions, codeDefaults: Partial<EvidenceSetti
     sample: days('cache.sampleDays', base.sample),
     counts: days('cache.countsDays', base.counts),
   }
-  eff['cache.resolveDays'] = Math.round(ttl.resolve / DAY)
-  eff['cache.bundleDays'] = Math.round(ttl.bundle / DAY)
-  eff['cache.sampleDays'] = Math.round(ttl.sample / DAY)
-  eff['cache.countsDays'] = Math.round(ttl.counts / DAY)
+  eff['cache.resolveDays'] = shownDays(ttl.resolve)
+  eff['cache.bundleDays'] = shownDays(ttl.bundle)
+  eff['cache.sampleDays'] = shownDays(ttl.sample)
+  eff['cache.countsDays'] = shownDays(ttl.counts)
   return {
     settings: eff,
     policy: eff['binding.machinePolicy'],
