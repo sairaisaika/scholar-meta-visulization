@@ -1,9 +1,9 @@
 /**
  * 宿主分片存储（0.6.3）：
  *   refreshCommunityShards —— ① 首次全量，索引可原样存成 JSON；② 没变 ⇒ unchanged、零下载、零写入；③ 改一篇 ⇒ 只下载那一片，
- *     旧键进 retired、再下一次刷新才删；④ 删一片 / 加一片；⑤ 只换附带文件或清单元信息 ⇒ updated、不下载分片；
+ *     旧键进 retired、再下一次刷新才删（清理在新的一版全部验过之后）；④ 删一片 / 加一片；⑤ 只换附带文件或清单元信息 ⇒ updated、不下载分片；
  *     ⑥ 任何一步不成（哈希不符 / 坏 JSON / 作品数不符 / counts 不符 / 路径不安全 / 附带文件 500 …）⇒ failed，读到的仍是上一版完整数据；
- *     ⑦ 写分片中途端口抛错 ⇒ store_error，读到的仍是上一版，下次刷新清掉 pending 并成功；⑧ 内容改回旧哈希（A→B→A）不丢数据；
+ *     ⑦ 写分片中途端口抛错 ⇒ store_error，读到的仍是上一版，下次刷新重写并成功；⑧ 内容改回旧哈希（A→B→A）不丢数据；
  *     ⑨ 清理不删生效键，删不掉不致命；⑩ 同次下载的跨片重复 ⇒ incomplete；⑪ 宿主函数抛错 ⇒ host_error；⑫ 残缺索引当没有。
  *   readCommunityShards —— ⑬ 按标签只读相关分片；读不到如实报；与没变的分片重复时去重并记数。
  *   checkCommunityShards —— ⑲ 缺一片 ⇒ 写明是哪一片（刷新照旧报没变 / 已更新，不替它发现）；⑳ 与索引对不上（篇数 / 标签 / 形状 / 键）⇒ 写明哪一片、哪里对不上；
@@ -305,7 +305,7 @@ describe('refreshCommunityShards', () => {
   })
 
   // @spec SMV-HOST-006
-  it('⑦ 写分片中途端口抛错 ⇒ store_error；读到的仍是上一版；下次刷新清掉 pending 并成功', async () => {
+  it('⑦ 写分片中途端口抛错 ⇒ store_error；读到的仍是上一版；下次刷新重写并成功，不留残留', async () => {
     const s = site(v1())
     const w = watched()
     await refresh(s, w.store)
@@ -323,12 +323,12 @@ describe('refreshCommunityShards', () => {
     expect(stuck.fetched_at).toBe(new Date(AT).toISOString())
     expect(await ids(w.store)).toEqual([1, 2, 3, 4, 5].map(id))
     expect(w.inner.keys()).toContain(s.key(B)) // 写到一半留下的
-    // 存储好了：开头先把写到一半的删掉，再整个做完
+    // 存储好了：写到一半的两个键正是这一版要用的，不删，原地重写
     w.failWhen = null
     w.calls.length = 0
     const again = await refresh(s, w.store, LATER)
-    expect(again).toMatchObject({ status: 'updated', reason: null, cleaned: 2, cleanup_failed: 0, shards: { downloaded: 2, reused: 1, removed: 0 } })
-    expect(w.calls.slice(0, 4)).toEqual(['readIndex', `deleteShard ${s.key(B)}`, `deleteShard ${s.key(C)}`, 'writeIndex'])
+    expect(again).toMatchObject({ status: 'updated', reason: null, cleaned: 0, cleanup_failed: 0, shards: { downloaded: 2, reused: 1, removed: 0 } })
+    expect(w.calls).toEqual(['readIndex', 'readIndex', 'writeIndex', `writeShard ${s.key(B)}`, `writeShard ${s.key(C)}`, 'writeIndex'])
     const done = (await w.inner.readIndex())!
     expect(done.pending).toEqual([])
     expect(done.retired.sort()).toEqual([oldB, oldC].sort())
@@ -345,11 +345,11 @@ describe('refreshCommunityShards', () => {
     expect(await readCommunityShards(w.store, { tags: ALL })).toEqual({ ok: false, reason: 'no_index', path: null })
     expect(w.inner.keys()).toEqual([s.key(A)])
     w.failWhen = null
-    expect(await refresh(s, w.store)).toMatchObject({ status: 'updated', cleaned: 3, shards: { downloaded: 3 } })
+    expect(await refresh(s, w.store)).toMatchObject({ status: 'updated', cleaned: 0, shards: { downloaded: 3 } })
     expect(await ids(w.store)).toEqual([1, 2, 3, 4, 5].map(id))
     expect((await w.inner.readIndex())!.pending).toEqual([])
 
-    // 最后换索引那一下抛错：上一版原样；新写的键记在 pending 里，下次清掉重来
+    // 最后换索引那一下抛错：上一版原样；新写的键记在 pending 里，下次原地重写
     s.publish({ ...v1(), [B]: [mk(3, ['Diet'])] })
     let indexWrites = 0
     w.failWhen = (op) => op === 'writeIndex' && ++indexWrites === 2
@@ -364,10 +364,11 @@ describe('refreshCommunityShards', () => {
     expect(w.calls).toEqual(['readIndex'])
     expect(s.hits).toEqual(hitsBeforeReadFailure) // 没去拉任何文件
     w.failWhen = null
-    expect(await refresh(s, w.store, LATER)).toMatchObject({ status: 'updated', cleaned: 1 })
+    expect(await refresh(s, w.store, LATER)).toMatchObject({ status: 'updated', cleaned: 0 })
     expect(await ids(w.store)).toEqual([1, 2, 3, 4, 5].map(id))
   })
 
+  // @spec SMV-HOST-025
   it('⑧ 内容改回旧哈希（A→B→A）不丢数据', async () => {
     const s = site(v1())
     const w = watched()
@@ -382,9 +383,10 @@ describe('refreshCommunityShards', () => {
     s.hits.length = 0
     w.calls.length = 0
     const r = await refresh(s, w.store, LATER)
-    // 旧键还在 retired 里：开头先删，之后重新下载、重新写一遍
-    expect(r).toMatchObject({ status: 'updated', cleaned: 1, shards: { downloaded: 1, reused: 2 } })
-    expect(w.calls.indexOf(`deleteShard ${keyA}`)).toBeLessThan(w.calls.indexOf(`writeShard ${keyA}`))
+    // 旧键还在 retired 里，而这一版正要用它：不删，重新下载、原地重写一遍
+    expect(r).toMatchObject({ status: 'updated', cleaned: 0, shards: { downloaded: 1, reused: 2 } })
+    expect(w.calls.filter((c) => c.startsWith('deleteShard'))).toEqual([])
+    expect(w.calls).toContain(`writeShard ${keyA}`)
     expect(s.shardHits()).toEqual([B])
     const index = (await w.inner.readIndex())!
     expect(index.shards[B]!.key).toBe(keyA)
@@ -816,12 +818,12 @@ describe('checkCommunityShards', () => {
 describe('特征：refreshCommunityShards 各段的先后与没走到的分支', () => {
   const patchShard = (i: number, f: (sh: Record<string, unknown>) => void) => (m: Record<string, unknown>) => f((m.shards as Array<Record<string, unknown>>)[i]!)
 
-  it('取文件的先后：清单 → 三个附带文件 → 各分片（照清单的次序）；存储调用的先后：读索引 → 记 pending → 写分片 → 换索引', async () => {
+  it('取文件的先后：清单 → 三个附带文件 → 各分片（照清单的次序）；存储调用的先后：读索引 → 动手前重读 → 记 pending → 写分片 → 换索引', async () => {
     const s = site(v1())
     const w = watched()
     await refresh(s, w.store)
     expect(s.hits).toEqual(['manifest.json', 'bindings.json', 'concepts.json', 'frames.json', A, B, C])
-    expect(w.calls).toEqual(['readIndex', 'writeIndex', `writeShard ${s.key(A)}`, `writeShard ${s.key(B)}`, `writeShard ${s.key(C)}`, 'writeIndex'])
+    expect(w.calls).toEqual(['readIndex', 'readIndex', 'writeIndex', `writeShard ${s.key(A)}`, `writeShard ${s.key(B)}`, `writeShard ${s.key(C)}`, 'writeIndex'])
   })
 
   it('清单读得出 JSON 但没有分片清单 ⇒ bad_export，不取别的文件', async () => {
@@ -919,12 +921,12 @@ describe('特征：refreshCommunityShards 各段的先后与没走到的分支',
     const w = watched()
     w.failWhen = (op) => op === 'writeIndex'
     expect(await refresh(s, w.store)).toEqual({ status: 'failed', reason: 'store_error', path: null, issues: [], shards: { downloaded: 3, reused: 0, removed: 0 }, cleaned: 0, cleanup_failed: 0 })
-    expect(w.calls).toEqual(['readIndex', 'writeIndex'])
+    expect(w.calls).toEqual(['readIndex', 'readIndex', 'writeIndex'])
     expect(w.inner.keys()).toEqual([])
     expect(await w.inner.readIndex()).toBeNull()
   })
 
-  it('开头清理完、把清理后的索引写回去时抛错：不致命，记一次 cleanup_failed；索引里还列着已经删掉的键，下次再删一遍', async () => {
+  it('内容没变、只清理：清完把索引写回去时抛错：不致命，记一次 cleanup_failed；索引里还列着已经删掉的键，下次再删一遍', async () => {
     const s = site(v1())
     const w = watched()
     await refresh(s, w.store)
@@ -935,7 +937,7 @@ describe('特征：refreshCommunityShards 各段的先后与没走到的分支',
     w.failWhen = (op) => op === 'writeIndex'
     w.calls.length = 0
     expect(await refresh(s, w.store, LATER)).toMatchObject({ status: 'unchanged', reason: null, cleaned: 1, cleanup_failed: 1 })
-    expect(w.calls).toEqual(['readIndex', `deleteShard ${oldKey}`, 'writeIndex'])
+    expect(w.calls).toEqual(['readIndex', 'readIndex', `deleteShard ${oldKey}`, 'writeIndex'])
     expect(await w.inner.readShard(oldKey)).toBeNull()
     expect((await w.inner.readIndex())!.retired).toEqual([oldKey])
     w.failWhen = null
@@ -957,9 +959,9 @@ describe('特征：refreshCommunityShards 各段的先后与没走到的分支',
     w.failWhen = (op) => op === 'deleteShard'
     w.calls.length = 0
     expect(await refresh(s, w.store, LATER)).toMatchObject({ status: 'updated', cleaned: 0, cleanup_failed: 1, shards: { downloaded: 1, reused: 2, removed: 0 } })
-    // 三次写索引：清理之后写回（还留着没删掉的）、动手写分片之前（再加上要写的新键）、最后换索引（新键生效了，从 pending 里出去）
-    expect(seen).toEqual([[ghost], [ghost, s.key(B)], [ghost]])
-    expect(w.writes()).toEqual([`deleteShard ${ghost}`, 'writeIndex', 'writeIndex', `writeShard ${s.key(B)}`, 'writeIndex'])
+    // 两次写索引：动手写分片之前（没删掉的，加上要写的新键）、最后换索引（新键生效了，从 pending 里出去）
+    expect(seen).toEqual([[ghost, s.key(B)], [ghost]])
+    expect(w.writes()).toEqual([`deleteShard ${ghost}`, 'writeIndex', `writeShard ${s.key(B)}`, 'writeIndex'])
     expect((await w.inner.readIndex())!.pending).toEqual([ghost])
   })
 

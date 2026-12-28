@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 201 个：已实现 200，计划 1。
+场景 204 个：已实现 203，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -52,6 +52,9 @@
 | SMV-HOST-004 | 没变就不下载 | 已实现 | `test/community-plugin.test.ts`、`test/community-shards.test.ts` |
 | SMV-HOST-005 | 改了一篇，只下载它所在的那一片 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-006 | 写到一半出错，读的人看到的仍是上一版完整数据 | 已实现 | `test/community-shards.test.ts` |
+| SMV-HOST-023 | 一次没成的刷新，存储一个字不写、一个键不删 | 已实现 | `test/community-shards-concurrency.test.ts` ×2 |
+| SMV-HOST-024 | 刷新期间别的刷新已换成新版，后动手的停手，不写回旧版 | 已实现 | `test/community-shards-concurrency.test.ts` ×4 |
+| SMV-HOST-025 | 清理旧键时，不删这一版马上要用的键，也不删别的刷新刚记下的键 | 已实现 | `test/community-shards-concurrency.test.ts` ×2、`test/community-shards.test.ts` |
 | SMV-HOST-007 | 按分片存与整份快照，装配出的记录逐字段相同 | 已实现 | `test/community-shards.test.ts` ×2 |
 | SMV-HOST-022 | 社区作品的主键就是 DOI、DOI 那一栏空着时，也认得出同一篇 | 已实现 | `test/community-records.test.ts` |
 | SMV-HOST-016 | 社区作品用别的编号记着外部索引里的同一篇时，也只留社区那条 | 已实现 | `test/community-plugin.test.ts`、`test/community-service.test.ts` |

@@ -21,8 +21,9 @@ import { isRecord, text } from './community-shared'
 // 宿主实现一个五个动作的存储端口（读 / 写索引，读 / 写 / 删一个分片），引擎负责刷新与读取：
 //   · 分片按内容寻址（键 = 清单里的路径 + `@` + sha256），哈希没变的分片不下载、不重写；
 //   · 生效的分片清单在索引里，**最后才换**：读的人看到的总是完整的一版，任何一步不成索引都不动；
-//   · 写到一半被杀：动手写分片之前先把要写的键记进索引的 `pending`；下次刷新开头把其中没生效的删掉（端口不需要「列出所有键」）；
-//   · 有人正在读旧版：换索引时旧键不马上删，记进 `retired`，下一次刷新开头才删——正在读的请求有一个刷新周期的时间读完。
+//   · 写到一半被杀：动手写分片之前先把要写的键记进索引的 `pending`；下一次成功的刷新把其中没生效的删掉（端口不需要「列出所有键」）；
+//   · 有人正在读旧版：换索引时旧键不马上删，记进 `retired`，下一次刷新才删——正在读的请求有一个刷新周期的时间读完。
+//   · 一次没成的刷新不动存储：清理也排在新的一版全部验过之后；动手之前重读一次索引，别的刷新已换成新版就停手（只缩小窗口，互斥仍要宿主做）；
 //   · 存储自己丢了分片：刷新看不到（没变的分片它不读）；宿主定期调体检入口 `checkCommunityShards`，它按索引逐片读一遍、报缺哪片，只读不写。
 // 整份快照的两个函数（`refreshCommunityExport` / `mergeCommunityRecords`）照旧保留，小站照旧能用。
 
@@ -52,9 +53,9 @@ export interface CommunityShardIndex {
     concepts: { sha256: string | null; value: EvidenceConcept[] }
     frames: { sha256: string | null; value: EvidenceCommunityExport['frames'] }
   }
-  /** 写到一半的键（动手写分片之前先记在这里；下次刷新开头删掉其中没生效的） */
+  /** 写到一半的键（动手写分片之前先记在这里；下一次成功的刷新删掉其中没生效的） */
   pending: string[]
-  /** 上一版退下来的键（下一次刷新开头才删，给正在读的请求留一个刷新周期） */
+  /** 上一版退下来的键（下一次刷新才删，给正在读的请求留一个刷新周期） */
   retired: string[]
 }
 
@@ -83,17 +84,20 @@ export interface CommunityShardRefreshOptions {
 }
 
 export interface CommunityShardRefreshResult {
-  /** `updated` 内容变了，索引已换成新的一版；`unchanged` 没变，什么都没写（开头的清理除外）；`failed` 这次没成，生效的那一版原样还在 */
+  /** `updated` 内容变了，索引已换成新的一版；`unchanged` 没变，除了清掉上次留下的键，什么都没写；`failed` 这次没成，生效的那一版原样还在 */
   status: 'updated' | 'unchanged' | 'failed'
-  /** 失败原因：整份快照的那几种，再加 `store_error`（存储端口抛了） */
-  reason: CommunityRefreshFailure | 'store_error' | null
+  /**
+   * 失败原因：整份快照的那几种，再加 `store_error`（存储端口抛了）与 `superseded`（这次刷新期间，别的刷新已经把生效的一版换掉了：
+   * 这一次停手、什么都没写，读到的是那一版新的；下次刷新照常）
+   */
+  reason: CommunityRefreshFailure | 'store_error' | 'superseded' | null
   /** 出问题的文件（相对导出根）；没有为 null */
   path: string | null
   /** 引擎读回时的逐条问题（只含这次下载的分片与附带文件；成功时也可能有不致命的） */
   issues: EvidenceCommunityExportIssue[]
   /** `downloaded` 这次下载并验过的分片数；`reused` 哈希没变、没下载的分片数；`removed` 上一版有、这一版清单里没有的路径数 */
   shards: { downloaded: number; reused: number; removed: number }
-  /** 开头清理掉的键数（上次写到一半的、上一版退下来的） */
+  /** 清理掉的键数（上次写到一半的、上一版退下来的） */
   cleaned: number
   /** 没清成的次数（端口抛了：没删掉的键留到下次；清理后的索引没写回也算一次）。不致命 */
   cleanup_failed: number
@@ -132,17 +136,18 @@ function usableShardIndex(x: unknown): x is CommunityShardIndex {
 }
 
 /**
- * 增量刷新分片存储：清掉上次留下的待清理键 → 拉清单与附带文件 → 哈希没变的分片不下载 → 变了的逐片下载、核 sha256、验形
- * → **全部验过之后**才动存储：先把要写的键记进 `pending`，再逐片写到新键 → 最后换索引（旧键记进 `retired`）。
+ * 增量刷新分片存储：读索引 → 拉清单与附带文件 → 哈希没变的分片不下载 → 变了的逐片下载、核 sha256、验形
+ * → **全部验过之后**才动存储：重读一次索引（生效的一版变了就停手，报 `superseded`）→ 清掉上次留下的待清理键
+ * → 把要写的键记进 `pending`，再逐片写到新键 → 最后换索引（旧键记进 `retired`）。
  * 任何一步不成：返回 `failed` 与原因，索引里生效的分片清单不动，读到的还是上一版完整数据——失败不等于没有数据。从不抛。
- * 同一时刻只应有一个刷新在跑（宿主的定时任务自己保证）；清理与写入绝不删除生效清单里的键。
+ * 同一时刻只应有一个刷新在跑（宿主的定时任务自己保证）：重读只缩小两次刷新撞上的窗口，代替不了互斥。清理绝不删生效清单里的键，也不删这一版要用的键。
  */
 export async function refreshCommunityShards(opts: CommunityShardRefreshOptions): Promise<CommunityShardRefreshResult> {
   const progress: ShardProgress = { shards: { downloaded: 0, reused: 0, removed: 0 }, cleaned: 0, cleanup_failed: 0, issues: [] }
   try {
     return await refreshShardsOnce(opts, progress)
   } catch {
-    // 存储端口的抛错都在里面接住了；到这里的只会是宿主传进来的函数（sha256 / now）抛了。它们都在写 pending 与分片之前调用，所以没有留下写到一半的东西
+    // 存储端口的抛错都在里面接住了；到这里的只会是宿主传进来的函数（sha256 / now）抛了。它们都在动存储之前调用，所以存储一个字都没写
     return shardResult(progress, 'failed', 'host_error', null)
   }
 }
@@ -162,10 +167,10 @@ async function port<T>(call: () => Promise<T>): Promise<{ ok: true; value: T } |
 // ── 增量刷新的四段：每段把自己算出来的东西交回来，下一段接着用；哪一段不成就回 Failed ──────────────
 
 /** 这一段没成：原因与出问题的文件 */
-interface Failed { failed: CommunityRefreshFailure | 'store_error'; path: string | null }
+interface Failed { failed: Exclude<CommunityShardRefreshResult['reason'], null>; path: string | null }
 const failed = (reason: Failed['failed'], path: string | null = null): Failed => ({ failed: reason, path })
 
-/** ① 的结果：上一版生效的索引（形状不可用就是 null）、它引用的键、清理之后还留着的待清理键 */
+/** ① 的结果：上一版生效的索引（形状不可用就是 null）、它引用的键、还没清的待清理键 */
 interface Leftovers { prev: CommunityShardIndex | null; active: Set<string>; pending: string[]; retired: string[] }
 /** ② 的结果：清单里各片的路径、哈希、作品数（按清单的次序），与读回的清单 */
 interface ShardPlan { plan: Array<{ path: string; sha256: string; works: number }>; paths: Set<string>; manifest: EvidenceCommunityExportManifest }
@@ -186,12 +191,12 @@ async function refreshShardsOnce(opts: CommunityShardRefreshOptions, progress: S
   const base = opts.base.replace(/\/+$/, '')
   const store = opts.store
   const issues = progress.issues
-  const fail = (reason: CommunityRefreshFailure | 'store_error', path: string | null = null) => shardResult(progress, 'failed', reason, path)
+  const fail = (reason: Failed['failed'], path: string | null = null) => shardResult(progress, 'failed', reason, path)
   const load = makeLoader(base, opts.get)
 
-  const left = await cleanLeftovers(store, progress)
-  if ('failed' in left) return fail(left.failed, left.path)
-  const { prev } = left
+  const start = await readStored(store)
+  if ('failed' in start) return fail(start.failed, start.path)
+  const { prev } = start
 
   const planned = await readShardPlan(load, issues)
   if ('failed' in planned) return fail(planned.failed, planned.path)
@@ -210,48 +215,75 @@ async function refreshShardsOnce(opts: CommunityShardRefreshOptions, progress: S
   const { fresh } = gathered
   progress.shards.removed = prev ? Object.keys(prev.shards).filter((p) => !paths.has(p)).length : 0
 
-  // 都没变（分片集合与次序、每个哈希、附带文件哈希、清单元信息）⇒ unchanged，什么都不写
-  if (reusable && fresh.length === 0 && progress.shards.removed === 0
+  // 都没变（分片集合与次序、每个哈希、附带文件哈希、清单元信息）⇒ unchanged；再没有要清的，就一个字都不写
+  const unchanged = reusable !== null && fresh.length === 0 && progress.shards.removed === 0
     && reusable.manifest.shards.length === plan.length && reusable.manifest.shards.every((sh, i) => sh.path === plan[i]!.path)
     && manifestMeta(reusable.manifest) === manifestMeta(manifest)
-    && EXTRA_FILES.every((n) => reusable.extras[n].sha256 === extraHashes[n])) {
+    && EXTRA_FILES.every((n) => reusable.extras[n].sha256 === extraHashes[n])
+  if (unchanged && start.pending.length + start.retired.length === 0) return shardResult(progress, 'unchanged', null, null)
+  // 宿主的时钟在动存储之前问：它抛了也不会留下写到一半的东西
+  const at = unchanged ? '' : (opts.now ?? (() => new Date()))().toISOString()
+
+  // 从这里起才动存储。先重读一次索引：取文件这段时间里别的刷新可能已经换成了新版
+  const again = await readStored(store)
+  if ('failed' in again) return fail(again.failed, again.path)
+  if (versionOf(again.prev) !== versionOf(prev)) return fail('superseded')
+  const left = await cleanLeftovers(store, start, again, new Set([...gathered.entries.values()].map((e) => e.key)), progress)
+  if (unchanged) {
+    // 清单变了才写回一次；没写成不致命，下次再删一遍
+    const same = left.pending.length === again.pending.length && left.retired.length === again.retired.length
+    if (left.prev && !same) {
+      const index = { ...left.prev, pending: left.pending, retired: left.retired }
+      if (!(await port(() => store.writeIndex(index))).ok) progress.cleanup_failed++
+    }
     return shardResult(progress, 'unchanged', null, null)
   }
-  // 宿主的时钟在动存储之前问：它抛了也不会留下写到一半的东西
-  const at = (opts.now ?? (() => new Date()))().toISOString()
-
   const wrote = await commitShards(store, { base, at, left, planned, gathered, extraHashes, extraValues })
   if (wrote) return fail(wrote.failed, wrote.path)
   return shardResult(progress, 'updated', null, null)
 }
 
-/** ① 读索引（形状不可用就当没有），清掉上次留下的：写到一半的、上一版退下来的——生效清单里的键不删 */
-async function cleanLeftovers(store: CommunityShardStore, progress: ShardProgress): Promise<Leftovers | Failed> {
+/** ① 读索引（形状不可用就当没有），只读不写：生效的一版、它引用的键、上次留下的待清理键（写到一半的、上一版退下来的） */
+async function readStored(store: CommunityShardStore): Promise<Leftovers | Failed> {
   const got = await port<unknown>(() => store.readIndex())
   if (!got.ok) return failed('store_error')
   const raw = got.value
   const prev = usableShardIndex(raw) ? raw : null
   const active = new Set(prev ? shardEntries(prev).map((e) => e.key) : [])
-  let pending = isRecord(raw) ? keyList(raw.pending) : []
+  const pending = isRecord(raw) ? keyList(raw.pending) : []
   let retired = isRecord(raw) ? keyList(raw.retired) : []
   // 索引在但形状不可用（当没有来刷）：它里面还认得出的分片键也算退下来的，免得那些分片永远留在存储里
   if (!prev && isRecord(raw) && isRecord(raw.shards)) {
-    const stale = Object.keys(raw.shards).map((p) => { const e = (raw.shards as Record<string, unknown>)[p]; return isRecord(e) && text(e.key) ? e.key : '' })
-    retired = [...new Set([...retired, ...stale.filter((k) => k.length > 0)])]
-  }
-  if (pending.length + retired.length > 0) {
-    const kept = new Set<string>()
-    for (const key of new Set([...pending, ...retired])) {
-      if (active.has(key)) continue
-      if ((await port(() => store.deleteShard(key))).ok) progress.cleaned++
-      else { progress.cleanup_failed++; kept.add(key) }
-    }
-    pending = pending.filter((k) => kept.has(k))
-    retired = retired.filter((k) => kept.has(k) && !pending.includes(k))
-    // 残缺的索引不写回（后面写新索引时会整个换掉；这次没走到那一步，下次再删一遍也无妨）
-    if (prev && !(await port(() => store.writeIndex({ ...prev, pending, retired }))).ok) progress.cleanup_failed++
+    const stale = Object.values(raw.shards).flatMap((e) => (isRecord(e) && text(e.key) ? [e.key] : []))
+    retired = [...new Set([...retired, ...stale])]
   }
   return { prev, active, pending, retired }
+}
+
+/** 生效的是哪一版：导出根、取回的时刻、每个路径用哪一片、附带文件与清单元信息。没有可用的一版一律算同一种。 */
+function versionOf(index: CommunityShardIndex | null): string {
+  if (!index) return 'none'
+  return JSON.stringify([
+    index.base, index.fetched_at, Object.keys(index.shards).sort().map((p) => [p, index.shards[p]!.key]),
+    EXTRA_FILES.map((n) => index.extras[n].sha256), manifestMeta(index.manifest),
+  ])
+}
+
+/**
+ * 清掉上次留下的键。只删**开头与重读时都列着**的：期间才记下的是别的刷新的，不碰，原样留在清单里。
+ * 生效清单里的键不删；这一版要用的键（`using`）也不删——写到一半的、改回旧内容的，原地重写就是同样的内容。
+ */
+async function cleanLeftovers(
+  store: CommunityShardStore, start: Leftovers, again: Leftovers, using: ReadonlySet<string>, progress: ShardProgress,
+): Promise<Leftovers> {
+  const known = new Set([...start.pending, ...start.retired])
+  const gone = new Set<string>(again.active)
+  for (const key of new Set([...again.pending, ...again.retired])) {
+    if (!known.has(key) || again.active.has(key) || using.has(key)) continue
+    if ((await port(() => store.deleteShard(key))).ok) { progress.cleaned++; gone.add(key) } else progress.cleanup_failed++
+  }
+  const pending = again.pending.filter((k) => !gone.has(k))
+  return { ...again, pending, retired: again.retired.filter((k) => !gone.has(k) && !pending.includes(k)) }
 }
 
 /** ② 清单：路径只接受相对路径；清单读不回、各片作品数之和对不上 counts.works ⇒ 不往下走 */
@@ -344,7 +376,7 @@ async function commitShards(store: CommunityShardStore, run: ShardCommit): Promi
     }
   }
 
-  // ⑥ 最后换索引：生效清单换成新的；旧清单里不再被引用的键退下来，下一次刷新开头才删
+  // ⑥ 最后换索引：生效清单换成新的；旧清单里不再被引用的键退下来，下一次刷新才删
   const shards = Object.fromEntries(plan.map((sh) => [sh.path, entries.get(sh.path)!]))
   const nowActive = new Set(plan.map((sh) => entries.get(sh.path)!.key))
   const index: CommunityShardIndex = {
