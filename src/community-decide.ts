@@ -39,7 +39,8 @@ export function matchReExtraction(
   else if (x && y) {
     if (x.metric !== y.metric) diffs.push('metric')
     if ((x.higher_is_better ?? null) !== (y.higher_is_better ?? null)) diffs.push('higher_is_better')
-    const near = (p: number | null, q: number | null) => {
+    const near = (left: number | null | undefined, right: number | null | undefined) => {
+      const [p, q] = [left ?? null, right ?? null]
       if (p === null || q === null) return p === q
       if (!Number.isFinite(p) || !Number.isFinite(q)) return false
       // 恰好等于容差算一致：小数相减有舍入误差（0.425 − 0.42 比 0.005 大一点点），上限留十亿分之一的余量
@@ -199,7 +200,10 @@ function screenEligibility(group: readonly EvidenceAnnotation[], policy: Evidenc
   const voices = ordered.filter((a) => a.kind !== 'independence' && ['add', 'remove', 'endorse', 'dispute', 'unsure'].includes(a.op)
     && (a.kind === 'review' || !minTier || tierRank(a.by.tier) <= tierRank(minTier)))
   const rowRules: RowRules = {
-    quorumRank, requireReExtraction: policy.row.require_re_extraction, same: (x, y) => matchReExtraction(x, y, policy.row.tolerance).match,
+    quorumRank, requireReExtraction: policy.row.require_re_extraction,
+    // 同一份与自己总是对得上（哪怕里面有写坏的数）
+    same: (x, y) => x === y || matchReExtraction(x, y, policy.row.tolerance).match,
+    identical: (x, y) => x === y || matchReExtraction(x, y, { relative: 0, absolute: 0 }).match,
   }
   return { kind, quorumRank, voices, rowRules }
 }
@@ -362,11 +366,14 @@ export function reconcileRows(
     const allAgree = (list: typeof g) => list.every((r, i) => list.slice(i + 1).every((o) => agree(r, o)))
     if (allAgree(g)) { g.forEach((r) => corroborate(r.decision)); continue }
     const settled = g.filter((r) => r.decision.state === 'confirmed')
-    const rivals = settled.length > 0 && allAgree(settled) ? g.filter((r) => !settled.includes(r) && !settled.every((s) => agree(s, r))) : g
-    // 低层的行都与编辑定的对得上、只是彼此对不上：编辑定的不受影响，低层的都先争议
-    const contested = rivals.length > 0 ? rivals : g.filter((r) => !settled.includes(r))
-    for (const { decision } of contested) flag(decision, 'competing_value', 'disputed')
-    if (contested !== g) for (const s of settled) if (contested.some((r) => !agree(s, r))) flag(s.decision, 'extraction_conflict')
+    if (settled.length === 0 || !allAgree(settled)) { g.forEach((r) => flag(r.decision, 'competing_value', 'disputed')); continue }
+    // 先剔出对不上编辑的低层行，剩下的再照常互相比：多一条对不上的，不改变别的行之间的结论
+    const rivals = g.filter((r) => !settled.includes(r) && !settled.every((s) => agree(s, r)))
+    for (const s of settled) if (rivals.some((r) => !agree(s, r))) flag(s.decision, 'extraction_conflict')
+    const rest = g.filter((r) => !rivals.includes(r))
+    const restAgree = allAgree(rest)
+    if (restAgree && rest.length > 1) rest.forEach((r) => corroborate(r.decision))
+    for (const r of restAgree ? rivals : g.filter((x) => !settled.includes(x))) flag(r.decision, 'competing_value', 'disputed')
   }
 }
 /** 同一处的几条都对得上：互为一次独立复录，因为「还要复录」而待定的，票够了就成立。 */

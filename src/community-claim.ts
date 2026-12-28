@@ -4,7 +4,7 @@
  */
 import type { EvidenceAnnotation, EvidenceAnnotationKind } from './types'
 import { actorKey, later } from './latest-per-actor'
-import { isPerson, tierRank } from './community-shared'
+import { isPerson, text, tierRank } from './community-shared'
 
 /** 这一条自己写明的值：分面是值，绑定是主题编号（绑到「没有主题」是空串）；没写、或别的种类 ⇒ null */
 function statedValue(a: EvidenceAnnotation): string | null {
@@ -21,16 +21,20 @@ function tallyOf(values: Iterable<string>): Map<string, number> {
 
 /**
  * 每条赞成算给哪个值（`ordered` 从早到晚、都够格表态）。写明了值的就是那个值；没写明的，算给它发出之前真人里单独领先的值——
- * 每人取当时还站着的带值表态。没有真人提过值时，几个模型说法一致才算给它。说不清的，自己提过值就保住自己那一票，否则为 null（不计票）。
+ * 只看当时有人表态的最高一层（那一层说了算，页面上显示的就是它），每人取当时还站着的那一票。没有真人提过值时，几个模型说法一致才算给它。说不清的，自己提过值就保住自己那一票，否则为 null（不计票）。
  */
 export function attributeClaims(ordered: readonly EvidenceAnnotation[]): Map<EvidenceAnnotation, string | null> {
   const claims = new Map<EvidenceAnnotation, string | null>()
-  const people = new Map<string, string>()
-  const models = new Map<string, string>()
+  const people = new Map<string, { value: string; rank: number }>()
+  const models = new Map<string, { value: string; rank: number }>()
   let personStated = false
   const leading = (): string | null => {
-    if (!personStated) { const said = new Set(models.values()); return said.size === 1 ? [...said][0]! : null }
-    const [first, second] = byVotes(tallyOf(people.values()))
+    if (people.size === 0) {
+      const said = new Set([...models.values()].map((m) => m.value))
+      return !personStated && said.size === 1 ? [...said][0]! : null
+    }
+    const top = Math.min(...[...people.values()].map((p) => p.rank))
+    const [first, second] = byVotes(tallyOf([...people.values()].filter((p) => p.rank === top).map((p) => p.value)))
     return first && first[1] > (second?.[1] ?? 0) ? first[0] : null
   }
   for (const a of ordered) {
@@ -38,10 +42,10 @@ export function attributeClaims(ordered: readonly EvidenceAnnotation[]): Map<Evi
     const key = actorKey(a.by)
     if (a.op !== 'add' && a.op !== 'endorse') { standing.delete(key); continue }
     const stated = statedValue(a)
-    claims.set(a, stated ?? leading() ?? standing.get(key) ?? null)
-    if (stated === null) continue
-    standing.set(key, stated)
-    if (isPerson(a)) personStated = true
+    const claim = stated ?? leading() ?? standing.get(key)?.value ?? null
+    claims.set(a, claim)
+    if (claim !== null) standing.set(key, { value: claim, rank: tierRank(a.by.tier) })
+    if (stated !== null && isPerson(a)) personStated = true
   }
   return claims
 }
@@ -57,11 +61,13 @@ export function fallbackValue(ordered: readonly EvidenceAnnotation[], supporting
   return byVotes(votes)[0]![0]
 }
 
-/** 结论指到哪一条：内容种类与裁决种类相同（`value` 不为 null 时还要就是这个值）的提议里，支持者自己提的在前，再是别的真人，最后是模型；各取最新。 */
+/** 结论指到哪一条：内容种类与裁决种类相同（`value` 不为 null 时还要就是这个值）的提议里，支持者自己提的在前，再是别的真人，最后是模型；各取最新（别人与模型提的，写了出处的优先）。 */
 export function proposalBehind(
   ordered: readonly EvidenceAnnotation[], kind: EvidenceAnnotationKind, value: string | null, supporters: ReadonlySet<string>,
 ): EvidenceAnnotation | null {
-  const order = (a: EvidenceAnnotation) => (!isPerson(a) ? 2 : supporters.has(actorKey(a.by)) ? 0 : 1)
+  // 别人提的里，分面写了出处的在前：不然编辑认可过的值，后来有人不写出处再提一遍，就会因为缺出处退回待定
+  const sourced = (a: EvidenceAnnotation) => a.payload.kind !== 'facet' || text(a.payload.locator)
+  const order = (a: EvidenceAnnotation) => (isPerson(a) && supporters.has(actorKey(a.by)) ? 0 : (isPerson(a) ? 1 : 3) + (sourced(a) ? 0 : 1))
   return ordered.filter((a) => a.op === 'add' && a.kind === kind && a.payload.kind === kind && (value === null || statedValue(a) === value))
     .sort((x, y) => order(x) - order(y) || (later(x, y) ? -1 : 1))[0] ?? null
 }

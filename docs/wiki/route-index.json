@@ -3787,8 +3787,8 @@
           "needle": "export function resolveAnnotations",
           "role": "implementation",
           "reason": "全部断言种类的裁决（标签 / 分面单选 / 结果行整行原子）",
-          "line": 89,
-          "sha256": "a7c93f29c7feff29dfdde9e72dd7a0fe49767121425e293e811df73f06ff1a2f"
+          "line": 90,
+          "sha256": "634ae301fe9df2046448eecb168d30cd96434d2821cd80890cfae94ffd6ba64b"
         },
         {
           "id": "read",

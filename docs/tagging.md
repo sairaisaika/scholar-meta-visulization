@@ -249,8 +249,8 @@ const tags = resolveWorkTags(assertions, { ...DEFAULT_LEDGER_POLICY, quorum: DEF
 社区断言不只有标签：研究设计（分面）、从原文抄的一行数字（结果行）、对别人标注的认可 / 不认可。`resolveAnnotations` 对它们用同一套规则，再加三条：
 **结果行是整行原子**（认可必须带整行盲复录，容差内一致才算一票；不一致自动变成不认可）；行要 accepted 还得有第二个人独立复录一致（`verification: double`）或编辑层认可；
 没写原文出处的研究设计 / 数字最多到 pending。
-**编辑核过的数字换不掉**：编辑提出或认可过一行之后，贡献者再提不同的数只标 `extraction_conflict`；编辑层要改，得自己提交这一行并在 `note` 写理由。两位贡献者对同一行提出不同的数 ⇒ disputed。
-**没说认可哪个值的认可**，算给它发出之前真人里单独领先的那个值，当时并列就不计票；`effective_id` 总指到提出内容的那条断言。平台把裁决发成静态导出，宿主用 `readCommunityExport` + `createCommunityPorts` 装进端口（接入指南第 9 节）。
+**编辑核过的数字换不掉**：编辑提出或认可过一行之后，贡献者再提不同的数只标 `extraction_conflict`；编辑层要改，得自己提交这一行并在 `note` 写理由，维护者核过的只有维护者能改；核过的人自己收回了，才不再固定。两位贡献者对同一行提出不同的数 ⇒ disputed。
+**没说认可哪个值的认可**，算给它发出之前、说了算的那一层里单独领先的值，当时并列就不计票；`effective_id` 指到提出内容的那条断言，不指到认可（没有支持票时为 null）。平台把裁决发成静态导出，宿主用 `readCommunityExport` + `createCommunityPorts` 装进端口（接入指南第 9 节）。
 设计全文见 Wiki：[标签模型](wiki/Tagging-model.md)、[社区标注平台](wiki/Community-annotation.md)。
 
 ## 10. 标得对不对（0.6.2）

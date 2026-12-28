@@ -3,7 +3,7 @@
  * 不管票怎么数、状态怎么定（community-decide.ts），也不管两份数字怎样算一致——那条规则由调用方传进来。本文件不从入口导出，接入方不要依赖。
  *
  * 生效的数字：编辑层（比例裁决那一层之上）有人提出或认可过，就固定为那一份，低一层的人之后再提换不掉；
- * 同层或更高层的人要换，得自己提交这一行并在 `note` 写理由。编辑层没人表态时，取真人还在主张的最新一份，真人都没提过才取模型的。
+ * 同层或更高层的人要换（数字、或结局这类决定它归在哪一格的语境），得自己提交这一行并在 `note` 写理由；改的人又收回，就退回他改之前那份。编辑层没人表态时，取真人还在主张的最新一份，真人都没提过才取模型的。
  */
 import type { EvidenceAnnotation, EvidenceAnnotationPayload, EvidenceDirection, EvidenceRowEffectInput } from './types'
 import { actorKey, later } from './latest-per-actor'
@@ -19,6 +19,8 @@ export interface RowRules {
   requireReExtraction: boolean
   /** 第二份数字与第一份（生效的那份）对不对得上 */
   same: (effective: RowFigures, other: RowFigures) => boolean
+  /** 两份数字是不是一个不差（容差为 0） */
+  identical: (effective: RowFigures, other: RowFigures) => boolean
 }
 export interface RowHistory {
   /** 每人最后一次算数的表态（被挡下的改数不在内） */
@@ -37,8 +39,14 @@ interface Approval { rank: number; content: RowProposal; by: EvidenceAnnotation 
 
 /** 这一条里写的数字：提出的那行，或评议附的复录；没有 ⇒ null */
 const figures = ({ payload }: EvidenceAnnotation): RowFigures | null =>
-  (payload.kind === 'row' ? payload : payload.kind === 'review' ? payload.re_extraction ?? null : null)
-const isRowProposal = (a: EvidenceAnnotation): a is RowProposal => a.op === 'add' && a.payload.kind === 'row'
+  (payload?.kind === 'row' ? payload : payload?.kind === 'review' ? payload.re_extraction ?? null : null)
+const isRowProposal = (a: EvidenceAnnotation): a is RowProposal => a.op === 'add' && a.payload?.kind === 'row'
+/** 只补了原来空着的出处：数字与决定归在哪一格的语境都一个不差 */
+function onlyFillsLocator(held: RowPayload, next: RowPayload, identical: RowRules['identical']): boolean {
+  const slot = ['outcome', 'comparison', 'population', 'timepoint', 'unit', 'analysis', 'kind'] as const
+  const sameSlot = slot.every((f) => held.context?.[f] === next.context?.[f])
+  return sameSlot && !text(held.context?.locator) && text(next.context?.locator) && identical(held, next)
+}
 const newestFirst = (x: { by: EvidenceAnnotation }, y: { by: EvidenceAnnotation }) => (later(x.by, y.by) ? -1 : 1)
 
 /** 编辑层没人核过时取哪一份：真人在前、模型在后；比例裁决那一层及以上在前；提出的人还在主张的在前；都一样取最新。 */
@@ -60,33 +68,39 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const proposals: RowProposal[] = []
   const approvals = new Map<string, Approval>()
   const refused = new Map<string, EvidenceAnnotation>()
-  const superseded = new Set<EvidenceAnnotation>()
+  /** 每次写明理由的改数取代了哪些认可（后来的在末尾）；改的人收回时照此退回去 */
+  const replaced: Approval[][] = []
   const seen = new Map<EvidenceAnnotation, RowProposal | null>()
   const editorial = (a: EvidenceAnnotation) => isPerson(a) && tierRank(a.by.tier) < rules.quorumRank
-  const governing = () => [...approvals.values()].sort((x, y) => x.rank - y.rank || newestFirst(x, y))[0] ?? null
+  /** 最说了算的那条认可；给了 `from` 就只看名次不小于它的层（同层与更低） */
+  const governing = (from = 0) =>
+    [...approvals.values()].filter((x) => x.rank >= from).sort((x, y) => x.rank - y.rank || newestFirst(x, y))[0] ?? null
   const current = () => governing()?.content ?? freshest(proposals, latest, rules)
   const approve = (a: EvidenceAnnotation, content: RowProposal) => approvals.set(actorKey(a.by), { rank: tierRank(a.by.tier), content, by: a })
 
   /** 提出一份数字；编辑层改已经核过的数又没写理由 ⇒ 挡下，回 false */
   const propose = (a: RowProposal): boolean => {
-    const held = governing()
-    if (editorial(a) && held && tierRank(a.by.tier) <= held.rank && !rules.same(held.content.payload, a.payload)) {
-      if (!text(a.note)) return false
-      for (const [key, given] of approvals) {
-        if (rules.same(a.payload, given.content.payload)) continue
-        approvals.delete(key)
-        superseded.add(latest.get(key)!)
-      }
-    }
+    const rank = tierRank(a.by.tier)
+    // 与同层、更低层已核过的比：更高层的人在场时也一样，免得他一收回，没写理由的数就生效
+    const held = editorial(a) ? governing(rank)?.content ?? null : null
+    if (held && !text(a.note) && !rules.same(held.payload, a.payload)) return false
     proposals.push(a)
     latest.set(actorKey(a.by), a)
-    if (editorial(a)) approve(a, a)
+    if (!editorial(a)) return true
+    // 对得上又没写理由：算一次认可，生效的仍是原来那份——不然容差以内一次挪一点，数字就悄悄变了
+    if (held && !text(a.note) && !onlyFillsLocator(held.payload, a.payload, rules.identical)) { approve(a, held); return true }
+    const others = [...approvals].filter(([, given]) => given.rank >= rank && !rules.same(a.payload, given.content.payload))
+    for (const [key] of others) approvals.delete(key)
+    if (others.length > 0) replaced.push(others.map(([, given]) => given))
+    approve(a, a)
     return true
   }
   /** 认可、反对、不确定：反对与不确定收回自己先前的认可；编辑层的认可把当时生效的那份固定下来，附的复录对不上的不算 */
   const review = (a: EvidenceAnnotation) => {
     const at = current()
     const own = figures(a)
+    // 平台要求复录时，贡献者光点的认可不算票：也就不盖掉他自己先前提的那份
+    if (a.op === 'endorse' && !own && !editorial(a) && rules.requireReExtraction && latest.get(actorKey(a.by))?.op === 'add') return
     seen.set(a, at)
     latest.set(actorKey(a.by), a)
     if (a.op === 'endorse' && editorial(a) && at && (!own || rules.same(at.payload, own))) approve(a, at)
@@ -103,7 +117,12 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
       if (a.op !== 'endorse' || figures(a)) refused.delete(key)
     }
     if (approvals.size > 0) return
-    // 核过的人都收回了：先前被挡下的提交重新算
+    // 核过的人都收回了：先退回最近一次改数之前还没改口的那些认可
+    while (approvals.size === 0 && replaced.length > 0) {
+      for (const given of replaced.pop()!) if (latest.get(actorKey(given.by.by)) === given.by) approvals.set(actorKey(given.by.by), given)
+    }
+    if (approvals.size > 0) return
+    // 没有可退的：先前被挡下的提交重新算
     const waiting = [...refused.values()].sort((x, y) => (later(x, y) ? 1 : -1))
     refused.clear()
     waiting.forEach(take)
@@ -115,6 +134,7 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     }
   }
   ordered.forEach(take)
+  const superseded = new Set(replaced.flat().map((given) => given.by).filter((by) => approvals.get(actorKey(by.by))?.by !== by))
   return { latest, content: current(), proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen, refused: [...refused.values()] }
 }
 
@@ -134,6 +154,7 @@ export function weighRowStance(a: EvidenceAnnotation, { content, proposers, supe
   const matches = !!own && !!content && rules.same(content.payload, own)
   if (a.op === 'dispute') return own && !matches && isPerson(a) ? { ...plain, conflict: 'noted' } : plain
   if (a.op !== 'add' && a.op !== 'endorse') return plain
+  if (superseded.has(a)) return { ...plain, counted: false }
   if (!own) {
     if (a.op === 'add') return plain
     // 光点的认可只算给发出时生效的那份数字：数字后来换了，这一票不跟着走
@@ -145,6 +166,5 @@ export function weighRowStance(a: EvidenceAnnotation, { content, proposers, supe
     const unseen = a.op === 'endorse' && a.payload.kind === 'review' && !a.payload.peeked
     return { ...plain, blind: unseen && isPerson(a) && !proposers.has(actorKey(a.by)) }
   }
-  if (superseded.has(a)) return { ...plain, counted: false }
   return { ...plain, against: true, conflict: !isPerson(a) ? 'none' : tierRank(a.by.tier) <= rules.quorumRank ? 'contests' : 'noted' }
 }
