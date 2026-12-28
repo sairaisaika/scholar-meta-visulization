@@ -1,8 +1,7 @@
 /**
  * 特征测试（只钉现状，不带场景标记）：社区裁决里「一个 subject 怎么判」那一段——门槛两边各差一票、同一个人多条、
  * 分面平票、复录对不上、缺出处、只有模型表态，以及 `issues` 的先后。走公开入口 `resolveAnnotations`。
- * 要把那个长函数拆成「收立场 → 计票 → 定状态 → 核验与出处」几段，先有这一份；这里写的是**现在的行为**，
- * 其中几处看着不像本意（见各例的注），照样钉住——改它们要另走「先加场景、再写失败测试」。
+ * 拆那个长函数之前先有的这一份；0.6.17 改了裁决规则，动到的几例已按新规则改写。规则本身的场景测试在 `community-adjudication.test.ts`。
  */
 import { resolveAnnotations, DEFAULT_COMMUNITY_POLICY } from '../src/community'
 import type { EvidenceAnnotation, EvidenceCommunityPolicy, EvidenceTagActor } from '../src/types'
@@ -141,19 +140,19 @@ describe('特征：同一个人多条只算最新', () => {
 })
 
 describe('特征：标签的值与生效的那一条', () => {
-  it('值取「最先出现的那个人」的最新立场：是带标签的断言就有值，是不带标签的认可就为 null', () => {
-    expect(one([tagAdd(1, c1, 'ADHD'), tagAdd(2, c2, 'adhd')])).toMatchObject({ state: 'accepted', value: 'ADHD' })
+  it('值跟着生效的那条（最新的提议）；没有生效的，取真人最新一条带文字的；都与交进来的次序无关', () => {
+    expect(one([tagAdd(1, c1, 'ADHD'), tagAdd(2, c2, 'adhd')])).toMatchObject({ state: 'accepted', value: 'adhd' })
     expect(one([tagAdd(2, c2, 'adhd'), tagAdd(1, c1, 'ADHD')])).toMatchObject({ state: 'accepted', value: 'adhd' })
-    // 现状：c2 先提出、后来又补了一条不带值的认可 ⇒ 结论照样 accepted，值却读不出来
-    expect(one([tagAdd(1, c2), tagAdd(2, c1), endorse(3, c2)])).toMatchObject({ state: 'accepted', value: null })
-    // 全是反对时：第一个人用评议反对 ⇒ null；用「去掉标签」反对 ⇒ 有值
+    // c2 先提出、后来又补了一条不带值的认可：值照样读得出来
+    expect(one([tagAdd(1, c2), tagAdd(2, c1), endorse(3, c2)])).toMatchObject({ state: 'accepted', value: 'ADHD' })
+    // 全是反对时：用评议反对还是用「去掉标签」反对，都有值
     expect(one([tagAdd(1, c1), tagRemove(4, c1), dispute(3, c2)])).toMatchObject({ state: 'rejected', value: 'ADHD' })
-    expect(one([dispute(3, c2), tagAdd(1, c1), tagRemove(4, c1)])).toMatchObject({ state: 'rejected', value: null })
+    expect(one([dispute(3, c2), tagAdd(1, c1), tagRemove(4, c1)])).toMatchObject({ state: 'rejected', value: 'ADHD' })
   })
 
-  it('effective_id 是胜出一方里最晚的那条立场——也可以是一条不带值的认可', () => {
+  it('effective_id 是胜出一方里最晚的那条提议，不指到认可', () => {
     expect(one([tagAdd(1, c1), tagAdd(2, c2)]).effective_id).toBe('a02')
-    expect(one([tagAdd(1, c1), endorse(2, c2)]).effective_id).toBe('a02')
+    expect(one([tagAdd(1, c1), endorse(2, c2)]).effective_id).toBe('a01')
     expect(one([tagAdd(3, c1), endorse(2, c2)]).effective_id).toBe('a03')
   })
 })
@@ -174,20 +173,19 @@ describe('特征：分面（单选）', () => {
     expect(one([facet(1, c1, 'rct'), facet(2, c2, 'rct'), facet(3, c3, 'cohort'), facet(4, c4, 'cohort')])).toMatchObject({ state: 'disputed', value: 'cohort', quorum: { add: 2, remove: 2 } })
   })
 
-  it('不带值的认可算给当前胜出的值——平票时也就算给了字母序靠前的那个', () => {
+  it('不带值的认可算给当时单独领先的值；平票时不算给任何一个', () => {
     const d = one([facet(1, c1, 'rct'), facet(2, c2, 'cohort'), endorse(3, c3, FACET)])
-    // 现状：1 比 1 平票，加一条没说认可哪个值的认可 ⇒ cohort 以 2 比 1 accepted
-    expect(d).toMatchObject({ state: 'accepted', value: 'cohort', effective_id: 'a02', quorum: { n: 2, add: 2, challengers: 1 }, alternatives: [{ value: 'cohort', votes: 2 }, { value: 'rct', votes: 1 }] })
+    // 1 比 1 平票，加一条没说认可哪个值的认可 ⇒ 不计票，仍是 pending
+    expect(d).toMatchObject({ state: 'pending', value: 'cohort', effective_id: 'a02', quorum: { n: 1, add: 1, challengers: 1 }, alternatives: [{ value: 'cohort', votes: 1 }, { value: 'rct', votes: 1 }] })
     expect(one([facet(1, c1, 'rct'), endorse(2, c2, FACET)])).toMatchObject({ state: 'accepted', value: 'rct', effective_id: 'a01' })
   })
 
-  it('最高层没有人带值表态 ⇒ 这条裁决整个不出现：编辑的认可、编辑的反对、贡献者全是反对都是这样', () => {
+  it('最高层没有人带值表态 ⇒ 裁决仍在，值取提过的那个：编辑的认可、编辑的反对、贡献者全是反对都是这样', () => {
     const base = [facet(1, c1, 'rct'), facet(2, c2, 'rct')]
     expect(one(base).state).toBe('accepted')
-    // 现状：贡献者已经 accepted 的研究设计，编辑一认可（或一反对）就从结果里消失；标签在同样的情形下是 confirmed / removed
-    expect(resolveAnnotations([...base, endorse(3, ed, FACET)])).toEqual([])
-    expect(resolveAnnotations([...base, dispute(3, ed, FACET)])).toEqual([])
-    expect(resolveAnnotations([facet(1, c1, 'rct'), ann(2, c1, 'facet', 'remove', FACET, { kind: 'facet', facet: 'design', value: 'rct' }), dispute(3, c2, FACET)])).toEqual([])
+    expect(one([...base, endorse(3, ed, FACET)])).toMatchObject({ state: 'confirmed', value: 'rct' })
+    expect(one([...base, dispute(3, ed, FACET)])).toMatchObject({ state: 'removed', value: 'rct' })
+    expect(one([facet(1, c1, 'rct'), ann(2, c1, 'facet', 'remove', FACET, { kind: 'facet', facet: 'design', value: 'rct' }), dispute(3, c2, FACET)])).toMatchObject({ state: 'rejected', value: 'rct' })
     // 编辑自己带值提出 ⇒ confirmed；两个编辑提了不同的值 ⇒ disputed
     expect(one([...base, facet(3, ed, 'cohort')])).toMatchObject({ state: 'confirmed', decided_by: 'editor', value: 'cohort', quorum: null })
     expect(one([facet(1, ed, 'rct'), facet(2, ed2, 'cohort')])).toMatchObject({ state: 'disputed', decided_by: 'editor', value: 'cohort' })
@@ -254,12 +252,11 @@ describe('特征：结果行——复录、核验档、issues 的先后', () => 
     expect(one([row(1, c1, -0.42, ''), endorse(2, ed, ROW)])).toMatchObject({ state: 'pending', issues: ['missing_locator'] })
   })
 
-  it('同一行两个人各提一份、数不一样：都算认可票，内容以最晚提的那份为准', () => {
-    // 现状：两份数字不同的提交互相算作支持（没有人复录）⇒ 2 票、要复录
+  it('同一行两个人各提一份、数不一样：有争议，内容以最晚提的那份为准', () => {
     const d = one([row(1, c1, -0.42), row(2, c2, -0.24)])
-    expect(d).toMatchObject({ state: 'pending', verification: 'single', issues: ['needs_re_extraction'], effective_id: 'a02', quorum: { n: 2, add: 2, challengers: 0 } })
-    // 第三个人照最晚那份复录一致 ⇒ accepted
-    expect(one([row(1, c1, -0.42), row(2, c2, -0.24), reExtract(3, c3, -0.24)])).toMatchObject({ state: 'accepted', verification: 'double', effective_id: 'a02', quorum: { n: 3, add: 3 } })
+    expect(d).toMatchObject({ state: 'disputed', verification: 'single', issues: ['extraction_conflict'], effective_id: 'a02', quorum: { n: 1, add: 1, challengers: 1 } })
+    // 第三个人照最晚那份复录一致 ⇒ 分歧还在，仍是有争议
+    expect(one([row(1, c1, -0.42), row(2, c2, -0.24), reExtract(3, c3, -0.24)])).toMatchObject({ state: 'disputed', verification: 'double', effective_id: 'a02', quorum: { n: 2, add: 2, challengers: 1 } })
   })
 
   it('只有一条「去掉这一行」：没有提出的内容可比，带复录的认可一律算对不上', () => {

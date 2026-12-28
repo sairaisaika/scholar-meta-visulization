@@ -178,6 +178,11 @@ describe('④ 复录比对、概念解析、竞争值', () => {
     const ok = resolveAnnotations([ann(c1, 'row', 'add', 'row:o1', base), ann(c2, 'review', 'endorse', 'row:o1', re({ ...base.effect, ci_low: base.effect.ci_low + 0.004 }))])
     expect(ok[0]).toMatchObject({ state: 'accepted', verification: 'double', issues: [] })
   })
+  // @spec SMV-ROW-015
+  it('两条行的差恰好等于按较小的数算的容差（20 与 20.1）⇒ 算一致，互为复录', () => {
+    const at = (value: number) => ({ effect: rowInput(value, { ci_low: -1000, ci_high: 1000 }).effect, direction: null })
+    expect([matchReExtraction(at(20), at(20.1)).match, matchReExtraction(at(20.1), at(20)).match]).toEqual([true, true])
+  })
   it('概念解析按别名归一；只认 active；解析不到的分面不出现', () => {
     const concepts: EvidenceConcept[] = [
       { id: 'c:outcome/adhd-symptoms', facet: 'outcome', label: { zh: 'ADHD 症状', en: 'ADHD symptoms' }, aliases: ['ADHD-RS total score', 'SNAP-IV total'], broader: [], status: 'active' },
@@ -246,8 +251,8 @@ describe('④ 复录比对、概念解析、竞争值', () => {
       return [...rows].sort((p, q) => p.input.effect.value - q.input.effect.value).map((r) => [r.input.effect.value, r.decision.state, r.decision.verification, r.decision.issues])
     }
     const eff = (v: number) => ({ effect: mk(v).input.effect, direction: null })
-    // 相对容差 0.5%：20 与 20.1 差 0.1，20.1 的 0.5% 是 0.1005（够），20 的 0.5% 是 0.1（浮点下差一点不够）—— 单看一个方向，谁当基准结论不同
-    for (const [lo, hi] of [[20, 20.1], [100, 100.502], [2, 2.01004], [-12.5, -12.5627]] as const) {
+    // 相对容差 0.5%：20 与 20.1004 差 0.1004，20.1004 的 0.5% 是 0.1005（够），20 的 0.5% 是 0.1（不够）—— 单看一个方向，谁当基准结论不同
+    for (const [lo, hi] of [[20, 20.1004], [100, 100.502], [2, 2.01004], [-12.5, -12.5627]] as const) {
       const small = Math.abs(lo) < Math.abs(hi) ? lo : hi, big = small === lo ? hi : lo
       expect([matchReExtraction(eff(big), eff(small)).diffs, matchReExtraction(eff(small), eff(big)).diffs]).toEqual([[], ['value']])
       const disputed = [lo, hi].sort((p, q) => p - q).map((v) => [v, 'disputed', 'single', ['competing_value']])

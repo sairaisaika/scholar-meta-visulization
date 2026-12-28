@@ -1,0 +1,338 @@
+/**
+ * 裁决规则的行为测试（走公开入口）：编辑核过的数字换不掉、改数要写理由、数字不同不算互相支持、换行号打不掉编辑核过的、
+ * 以「不认可」带复录只标冲突、容差线上算一致、模型不影响人的结论；分面与绑定的认可算给当时那个值，结论指到提出内容的那一条。
+ * 每条规则都把几种先后写出来，并把同一批断言打乱次序再裁决一遍——结论只看时刻，不看交进来的次序。
+ */
+import { DEFAULT_COMMUNITY_POLICY, matchReExtraction, reconcileRows, resolveAnnotations } from '../src/community'
+import type { EvidenceAnnotation, EvidenceCommunityDecision, EvidenceCommunityPolicy, EvidenceTagActor } from '../src/types'
+
+const W = 'doi:10.1000/w1'
+const person = (id: string, tier: EvidenceTagActor['tier']): EvidenceTagActor => ({ kind: 'person', id, tier })
+const c1 = person('gh:1', 'contributor'); const c2 = person('gh:2', 'contributor'); const c3 = person('gh:3', 'contributor'); const c4 = person('gh:4', 'contributor')
+const ed = person('gh:9', 'editor'); const ed2 = person('gh:10', 'editor'); const mt = person('gh:11', 'maintainer')
+const model = (id = 'm1'): EvidenceTagActor => ({ kind: 'model', id, tier: 'model', model_version: '1' })
+
+/** 一条断言；第 n 天发出，编号也是 n */
+const ann = (n: number, by: EvidenceTagActor, kind: EvidenceAnnotation['kind'], op: EvidenceAnnotation['op'], subject: string, payload: EvidenceAnnotation['payload'], note: string | null = null): EvidenceAnnotation =>
+  ({ id: `a${String(n).padStart(2, '0')}`, at: `2026-10-${String(n).padStart(2, '0')}T00:00:00Z`, work_id: W, kind, op, subject, by, payload, note, source: {}, supersedes: null })
+/** 裁决一条，并核对：交进来的次序倒过来、转半圈，结论逐字相同 */
+const one = (list: EvidenceAnnotation[], policy: EvidenceCommunityPolicy = DEFAULT_COMMUNITY_POLICY): EvidenceCommunityDecision => {
+  const d = resolveAnnotations(list, policy)
+  expect(d).toHaveLength(1)
+  const half = Math.ceil(list.length / 2)
+  for (const again of [[...list].reverse(), [...list.slice(half), ...list.slice(0, half)]]) {
+    const other = resolveAnnotations(again, policy)[0]!
+    expect({ ...other, reasons: [...other.reasons].sort() }).toEqual({ ...d[0]!, reasons: [...d[0]!.reasons].sort() })
+  }
+  return d[0]!
+}
+
+const ROW = 'row:o1'
+const input = (value: number, rowId = 'o1') => ({
+  kind: 'row' as const,
+  context: { row_id: rowId, outcome: 'ADHD-RS', comparison: 'mph vs placebo', population: 'adults', timepoint: '8 weeks', unit: 'points', analysis: 'unadjusted', kind: 'continuous' as const, locator: 'Table 2' },
+  effect: { metric: 'smd' as const, value, ci_low: value - 0.3, ci_high: value + 0.3, n: 212, p_value: 0.004, higher_is_better: false },
+  direction: null,
+})
+const row = (n: number, by: EvidenceTagActor, value: number, note: string | null = null) => ann(n, by, 'row', 'add', ROW, input(value), note)
+const review = (n: number, by: EvidenceTagActor, op: 'endorse' | 'dispute' | 'unsure', subject = ROW, value?: number) =>
+  ann(n, by, 'review', op, subject, { kind: 'review', reason: null, ...(value === undefined ? {} : { re_extraction: { effect: input(value).effect, direction: null }, peeked: false }) })
+
+// @spec SMV-ROW-010
+describe('编辑核过的数字，低一层的人换不掉', () => {
+  const kept = (id: string) => ({ state: 'confirmed', decided_by: 'editor', verification: 'editor', effective_id: id, issues: ['extraction_conflict'] })
+  it('贡献者提 → 编辑认可 → 另一位贡献者再提不同的数：仍是编辑认可的那份', () => {
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse'), row(3, c2, -0.24)])).toMatchObject({ ...kept('a01'), support: { editor: { add: 1, remove: 0 }, contributor: { add: 1, remove: 1 } } })
+  })
+  it('编辑带着对得上的复录认可、编辑自己提出：同样换不掉；提出的人自己改数也一样', () => {
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse', ROW, -0.42), row(3, c2, -0.24)])).toMatchObject(kept('a01'))
+    expect(one([row(1, ed, -0.42), row(2, c1, -0.24)])).toMatchObject(kept('a01'))
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse'), row(3, c1, -0.24)])).toMatchObject(kept('a01'))
+  })
+  it('后来又有人附和新数、编辑又点一次认可：都换不掉', () => {
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse'), row(3, c2, -0.24), review(4, c3, 'endorse', ROW, -0.24)])).toMatchObject(kept('a01'))
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse'), row(3, c2, -0.24), review(4, ed, 'endorse')])).toMatchObject(kept('a01'))
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse'), row(3, c2, -0.24), review(4, ed2, 'endorse')])).toMatchObject(kept('a01'))
+  })
+  it('认可时已有几份提议：核的是那一刻生效的（最新的）那份', () => {
+    expect(one([row(1, c1, -0.42), row(2, c2, -0.24), review(3, ed, 'endorse'), row(4, c3, -0.6)])).toMatchObject(kept('a02'))
+  })
+  it('认可在提出之前：那一刻没有生效的内容，不算核过', () => {
+    expect(one([review(1, ed, 'endorse'), row(2, c1, -0.42)])).toMatchObject({ state: 'pending', decided_by: 'contributor', verification: 'single', effective_id: 'a02' })
+  })
+  it('附的复录对不上的认可不算核过：之后贡献者改成他抄的那个数，才按他核过的算，再来的人换不掉', () => {
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse', ROW, -0.24)])).toMatchObject({ state: 'removed', issues: ['extraction_conflict'] })
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse', ROW, -0.24), row(3, c1, -0.24)])).toMatchObject({ state: 'confirmed', verification: 'editor', effective_id: 'a03', issues: [] })
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse', ROW, -0.24), row(3, c1, -0.24), row(4, c2, -0.6)])).toMatchObject(kept('a03'))
+  })
+  it('维护者核过的，编辑写了理由也换不掉', () => {
+    expect(one([row(1, c1, -0.42), review(2, mt, 'endorse'), row(3, ed, -0.24, 'typo in the table')])).toMatchObject({ state: 'confirmed', decided_by: 'maintainer', effective_id: 'a01', issues: ['extraction_conflict'] })
+  })
+  it('编辑收回认可（改成不确定）：回到贡献者一层，按还站得住的最新提议算', () => {
+    const d = one([row(1, c1, -0.42), review(2, ed, 'endorse'), row(3, c2, -0.24), review(4, ed, 'unsure')])
+    expect(d).toMatchObject({ state: 'disputed', decided_by: 'contributor', effective_id: 'a03', issues: ['extraction_conflict'] })
+    // 编辑收回自己提的数：没人再主张它，不拿它去比别人的
+    expect(one([row(1, c1, -0.42), row(2, ed, -0.24), review(3, ed, 'unsure')])).toMatchObject({ state: 'pending', decided_by: 'contributor', effective_id: 'a01', issues: ['needs_re_extraction'] })
+    // 另一位编辑还认可着：不受影响
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse'), review(3, ed2, 'endorse'), row(4, c2, -0.24), review(5, ed, 'unsure')])).toMatchObject(kept('a01'))
+  })
+})
+
+// @spec SMV-ROW-011
+describe('两位贡献者对同一行提出不同的数字', () => {
+  it('有争议、标抄录冲突，不算互相支持', () => {
+    expect(one([row(1, c1, -0.42), row(2, c2, -0.24)])).toMatchObject({ state: 'disputed', verification: 'single', effective_id: 'a02', issues: ['extraction_conflict'], quorum: { add: 1, challengers: 1 }, support: { contributor: { add: 1, remove: 1 } } })
+    expect(one([row(1, c1, -0.42), row(2, c2, -0.24), review(3, c3, 'endorse', ROW, -0.24)])).toMatchObject({ state: 'disputed', issues: ['extraction_conflict'] })
+  })
+  it('数字对得上：算一票，不算盲复录；提过这一行的人再「复录」也不算', () => {
+    expect(one([row(1, c1, -0.42), row(2, c2, -0.421)])).toMatchObject({ state: 'pending', verification: 'single', re_extractions: 0, issues: ['needs_re_extraction'], quorum: { n: 2, add: 2 } })
+    expect(one([row(1, c1, -0.42), row(2, c2, -0.42), review(3, c1, 'endorse', ROW, -0.42)])).toMatchObject({ state: 'pending', re_extractions: 0 })
+  })
+  it('同一个人改自己的数字不算冲突；改口去认可别人的数，自己原先那份就不再主张', () => {
+    expect(one([row(1, c1, -0.42), row(2, c1, -0.24)])).toMatchObject({ state: 'pending', effective_id: 'a02', issues: ['needs_re_extraction'], quorum: { n: 1 } })
+    expect(one([row(1, c1, -0.42), row(2, c2, -0.24), review(3, c2, 'unsure')])).toMatchObject({ state: 'pending', effective_id: 'a01', issues: ['needs_re_extraction'] })
+    expect(one([row(1, c1, -0.42), row(2, c2, -0.24), review(3, c2, 'endorse', ROW, -0.42)])).toMatchObject({ state: 'pending', effective_id: 'a01', issues: ['needs_re_extraction'], quorum: { n: 2, add: 2 } })
+  })
+  it('平台不要求复录时，光点的认可只算给他认可的那份数字，提出的人改了数就不跟着走', () => {
+    const lax: EvidenceCommunityPolicy = { ...DEFAULT_COMMUNITY_POLICY, row: { ...DEFAULT_COMMUNITY_POLICY.row, require_re_extraction: false } }
+    expect(one([row(1, c1, -0.42), review(2, c2, 'endorse')], lax)).toMatchObject({ state: 'accepted', quorum: { n: 2 } })
+    expect(one([row(1, c1, -0.42), review(2, c2, 'endorse'), row(3, c1, -0.24)], lax)).toMatchObject({ state: 'pending', effective_id: 'a03', quorum: { n: 1 } })
+  })
+})
+
+// @spec SMV-ROW-012
+describe('编辑改已经核过的数字', () => {
+  it('写了理由：换成他的数，先前编辑的认可不再计票；自己改自己的也一样', () => {
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse'), row(3, ed2, -0.24, 'Table 2 was corrected')])).toMatchObject({ state: 'confirmed', effective_id: 'a03', support: { editor: { add: 1, remove: 0 }, contributor: { add: 0, remove: 1 } } })
+    expect(one([row(1, ed, -0.42), row(2, ed2, -0.24, 'Table 2 was corrected')])).toMatchObject({ state: 'confirmed', effective_id: 'a02', issues: [], support: { editor: { add: 1, remove: 0 } } })
+    expect(one([row(1, ed, -0.42), row(2, ed, -0.24, 'my typo')])).toMatchObject({ state: 'confirmed', effective_id: 'a02', issues: [] })
+  })
+  it.each([[null], ['   ']])('没写理由（note = %j）：数字不换，标抄录冲突，编辑这一层的结论保持', (note) => {
+    for (const second of [ed, ed2, mt]) {
+      expect(one([row(1, c1, -0.42), review(2, ed, 'endorse'), row(3, second, -0.24, note)])).toMatchObject({ state: 'confirmed', decided_by: 'editor', effective_id: 'a01', issues: ['extraction_conflict'], support: { editor: { add: 1, remove: 0 } } })
+    }
+  })
+  it('没写理由的那次之后光点一下认可，冲突仍标着', () => {
+    expect(one([row(1, ed, -0.42), row(2, ed2, -0.24), review(3, ed2, 'endorse')])).toMatchObject({ state: 'confirmed', effective_id: 'a01', issues: ['extraction_conflict'] })
+  })
+  it('数字对得上、只补别的（如出处）：不用写理由就换上；之前没有编辑核过：也不用', () => {
+    const noLocator = { ...input(-0.42), context: { ...input(-0.42).context, locator: '' } }
+    expect(one([ann(1, ed, 'row', 'add', ROW, noLocator)])).toMatchObject({ state: 'pending', issues: ['missing_locator'] })
+    expect(one([ann(1, ed, 'row', 'add', ROW, noLocator), row(2, ed2, -0.42)])).toMatchObject({ state: 'confirmed', effective_id: 'a02', issues: [] })
+    expect(one([row(1, c1, -0.42), row(2, ed, -0.24)])).toMatchObject({ state: 'confirmed', effective_id: 'a02', issues: ['extraction_conflict'] })
+  })
+  it('原先核过的人收回之后，被挡下的那次提交开始算数', () => {
+    expect(one([row(1, ed, -0.42), row(2, ed2, -0.24), review(3, ed, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a02', issues: [] })
+  })
+})
+
+// @spec SMV-ROW-013
+describe('同一个结局位置上换一个行号', () => {
+  const at = (rowId: string, value: number, by: EvidenceTagActor, endorsedBy: EvidenceTagActor | null = null, blind: EvidenceTagActor | null = null) => {
+    const subject = `row:${rowId}`
+    const list = [
+      ann(1, by, 'row', 'add', subject, input(value, rowId)), ...(endorsedBy ? [review(2, endorsedBy, 'endorse', subject)] : []), ...(blind ? [review(3, blind, 'endorse', subject, value)] : []),
+    ]
+    return { input: input(value, rowId), decision: resolveAnnotations(list)[0]! }
+  }
+  const settle = (...make: Array<() => ReturnType<typeof at>>) => {
+    const read = (order: number[]) => {
+      const rows = make.map((f) => f())
+      reconcileRows(order.map((i) => rows[i]!))
+      return rows.map((r) => ({ state: r.decision.state, issues: r.decision.issues, verification: r.decision.verification }))
+    }
+    const forward = read(make.map((_, i) => i))
+    expect(read(make.map((_, i) => make.length - 1 - i))).toEqual(forward)
+    return forward
+  }
+  const edited = () => at('o1', -0.42, c1, ed)
+  it.each<[string, () => ReturnType<typeof at>]>([
+    ['一个人抄的', () => at('o2', -0.24, c2)],
+    ['两个人盲抄一致的', () => at('o2', -0.24, c2, null, c3)],
+  ])('低层的那行是%s：编辑核过的保持已确认并标抄录冲突，低层那行有争议并标竞争值', (_name, low) => {
+    const [a, b] = settle(edited, low)
+    expect(a).toEqual({ state: 'confirmed', verification: 'editor', issues: ['extraction_conflict'] })
+    expect(b!.state).toBe('disputed')
+    expect(b!.issues).toContain('competing_value')
+  })
+  it('三条：对得上编辑那份的不受牵连；对不上的才有争议', () => {
+    const [a, b, c] = settle(edited, () => at('o2', -0.42, c2, null, c3), () => at('o3', -0.24, c4))
+    expect(a).toMatchObject({ state: 'confirmed', issues: ['extraction_conflict'] })
+    expect(b).toMatchObject({ state: 'accepted', issues: [] })
+    expect(c!.state).toBe('disputed')
+  })
+  it('两位编辑各核了不同的数：两条都有争议', () => {
+    for (const r of settle(edited, () => at('o2', -0.24, c2, ed2))) expect(r).toMatchObject({ state: 'disputed', issues: ['competing_value'] })
+  })
+  it('数字对得上：不标冲突，一个人抄的那行互为复录、照常成立', () => {
+    const [a, b] = settle(edited, () => at('o2', -0.421, c2))
+    expect(a).toEqual({ state: 'confirmed', verification: 'editor', issues: [] })
+    expect(b).toMatchObject({ verification: 'double', issues: [] })
+  })
+})
+
+// @spec SMV-ROW-014
+describe('以「不认可」提交、附了复录', () => {
+  const accepted = [row(1, c1, -0.42), review(2, c2, 'endorse', ROW, -0.42)]
+  it('对不上：标抄录冲突，状态照挑战规则（一个人只算挑战，满两人才有争议）', () => {
+    expect(one([...accepted, review(3, c3, 'dispute', ROW, -0.24)])).toMatchObject({ state: 'accepted', issues: ['extraction_conflict'], quorum: { challengers: 1, challenged: true } })
+    expect(one([...accepted, review(3, c3, 'dispute', ROW, -0.24), review(4, c4, 'dispute', ROW, -0.24)])).toMatchObject({ state: 'disputed', issues: ['extraction_conflict'] })
+    // 对照：以「认可」带对不上的复录，一个人就有争议
+    expect(one([...accepted, review(3, c3, 'endorse', ROW, -0.24)])).toMatchObject({ state: 'disputed', issues: ['extraction_conflict'] })
+  })
+  it('只有一个人抄的行：仍是待定，两样都标；编辑核过的行：保持已确认', () => {
+    expect(one([row(1, c1, -0.42), review(2, c2, 'dispute', ROW, -0.24)])).toMatchObject({ state: 'pending', issues: ['extraction_conflict', 'needs_re_extraction'] })
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse'), review(3, c2, 'dispute', ROW, -0.24)])).toMatchObject({ state: 'confirmed', issues: ['extraction_conflict'] })
+  })
+  it('附的对得上、或没附复录：不标冲突', () => {
+    expect(one([...accepted, review(3, c3, 'dispute', ROW, -0.42)])).toMatchObject({ state: 'accepted', issues: [] })
+    expect(one([...accepted, review(3, c3, 'dispute')])).toMatchObject({ state: 'accepted', issues: [] })
+  })
+})
+
+// @spec SMV-ROW-015
+describe('差恰好等于容差', () => {
+  const eff = (value: number) => ({ effect: { ...input(0).effect, value }, direction: null })
+  it.each([[0.42, 0.425], [0.42, 0.415], [0.3, 0.305], [1, 1.005], [0.1, 0.105], [0.7, 0.695], [-0.42, -0.425], [200, 201], [120, 120.6], [0, 0.005]])('%d 与 %d：一致', (a, b) => {
+    expect(matchReExtraction(eff(a), eff(b))).toEqual({ match: true, diffs: [] })
+    if (Math.abs(a) <= 1) expect(matchReExtraction(eff(b), eff(a)).match).toBe(true)
+  })
+  it.each([[0.42, 0.42501], [0.42, 0.4250001], [200, 201.0001], [0, 0.0050001]])('%d 与 %d：超出一点，不一致', (a, b) => {
+    expect(matchReExtraction(eff(a), eff(b))).toEqual({ match: false, diffs: ['value'] })
+  })
+  it('容差配成 0：只有完全相同才一致', () => {
+    const zero = { relative: 0, absolute: 0 }
+    expect(matchReExtraction(eff(0.42), eff(0.42), zero).match).toBe(true)
+    expect(matchReExtraction(eff(0.42), eff(0.4200001), zero).match).toBe(false)
+  })
+})
+
+// @spec SMV-ROW-016
+describe('模型抄的数字不影响人的结论', () => {
+  it('模型后提不同的数：生效的仍是真人那份，不标冲突', () => {
+    expect(one([row(1, c1, -0.42), review(2, c2, 'endorse', ROW, -0.42), row(3, model(), -0.24)])).toMatchObject({ state: 'accepted', effective_id: 'a01', issues: [] })
+    expect(one([row(1, model(), -0.24), row(2, c1, -0.42), row(3, model(), -0.24)])).toMatchObject({ state: 'pending', effective_id: 'a02', issues: ['needs_re_extraction'] })
+  })
+  it('模型的「复录」：对得上不算有人复录过，对不上不标冲突', () => {
+    expect(one([row(1, c1, -0.42), review(2, model(), 'endorse', ROW, -0.42)])).toMatchObject({ state: 'pending', re_extractions: 0, issues: ['needs_re_extraction'] })
+    expect(one([row(1, c1, -0.42), review(2, model(), 'endorse', ROW, -0.24)])).toMatchObject({ state: 'pending', issues: ['needs_re_extraction'] })
+  })
+  it('只有模型提过、编辑认可：可以，核的是模型那份；之后真人提不同的数换不掉', () => {
+    expect(one([row(1, model(), -0.42), review(2, ed, 'endorse'), row(3, c1, -0.24)])).toMatchObject({ state: 'confirmed', effective_id: 'a01', issues: ['extraction_conflict'] })
+  })
+})
+
+const FACET = 'facet:design'
+const facet = (n: number, by: EvidenceTagActor, value: string, op: 'add' | 'remove' = 'add') => ann(n, by, 'facet', op, FACET, { kind: 'facet', facet: 'design', value, locator: 'Methods' })
+const say = (n: number, by: EvidenceTagActor, op: 'endorse' | 'dispute' | 'unsure', subject = FACET) => review(n, by, op, subject)
+
+// @spec SMV-QUORUM-011
+describe('最高一层没有人带值表态，研究设计的结论仍在', () => {
+  const base = [facet(1, c1, 'rct'), facet(2, c2, 'rct')]
+  it('编辑只点认可 ⇒ 已确认，指到最新提这个值的那条；只点反对 ⇒ 已移除，不指到任何一条', () => {
+    expect(one([...base, say(3, ed, 'endorse')])).toMatchObject({ state: 'confirmed', decided_by: 'editor', value: 'rct', effective_id: 'a02', issues: [] })
+    expect(one([...base, say(3, ed, 'dispute')])).toMatchObject({ state: 'removed', decided_by: 'editor', value: 'rct', effective_id: null })
+  })
+  it('编辑反对时有几个值：取真人里层级最高、票最多的那个', () => {
+    expect(one([facet(1, c1, 'rct'), facet(2, c2, 'cohort'), facet(3, c3, 'rct'), say(4, ed, 'dispute')])).toMatchObject({ state: 'removed', value: 'rct' })
+    expect(one([facet(1, c1, 'rct'), facet(2, c2, 'rct'), facet(3, ed, 'cohort'), say(4, mt, 'dispute')])).toMatchObject({ state: 'removed', decided_by: 'maintainer', value: 'cohort' })
+    // 提过又收回的不算票：还站着的那个值在前
+    expect(one([facet(1, c1, 'case_control'), say(2, c1, 'unsure'), facet(3, c2, 'rct'), say(4, ed, 'dispute')])).toMatchObject({ value: 'rct' })
+  })
+  it('贡献者全都反对：按比例', () => {
+    expect(one([facet(1, c1, 'rct'), facet(2, c1, 'rct', 'remove'), say(3, c2, 'dispute')])).toMatchObject({ state: 'rejected', value: 'rct', effective_id: null, quorum: { n: 2, remove: 2 } })
+    expect(one([facet(1, c1, 'rct'), facet(2, c1, 'rct', 'remove')])).toMatchObject({ state: 'pending', value: 'rct' })
+  })
+  it('只有模型提过值：借它的文字，票只算真人的；说法不同取最新一条，只作显示', () => {
+    expect(one([facet(1, model(), 'rct'), say(2, ed, 'dispute')])).toMatchObject({ state: 'removed', value: 'rct', effective_id: null })
+    expect(one([facet(1, model('m1'), 'rct'), facet(2, model('m2'), 'rct'), facet(3, model('m3'), 'cohort'), say(4, ed, 'dispute')])).toMatchObject({ state: 'removed', value: 'cohort' })
+    expect(one([facet(1, model(), 'rct'), say(2, c1, 'endorse')])).toMatchObject({ state: 'pending', value: 'rct', effective_id: 'a01', quorum: { n: 1, add: 1 } })
+  })
+  it('从来没人提过值 ⇒ 没有结论', () => {
+    expect(resolveAnnotations([facet(1, c1, ''), say(2, ed, 'endorse')])).toEqual([])
+    expect(resolveAnnotations([say(1, ed, 'endorse')])).toEqual([])
+  })
+})
+
+// @spec SMV-QUORUM-012
+describe('不带值的认可算给当时单独领先的值', () => {
+  it('当时并列：不计票，也不进各层计数，不抬高层级', () => {
+    const tie = [facet(1, c1, 'rct'), facet(2, c2, 'cohort')]
+    const before = one(tie)
+    expect(one([...tie, say(3, c3, 'endorse')])).toMatchObject({ state: 'pending', value: 'cohort', quorum: before.quorum, support: before.support, alternatives: before.alternatives })
+    expect(one([...tie, say(3, ed, 'endorse')])).toMatchObject({ state: 'pending', decided_by: 'contributor', support: { contributor: { add: 2, remove: 0 } } })
+  })
+  it('rct 单独领先时认可，之后 cohort 反超：这一票仍是 rct 的', () => {
+    const d = one([facet(1, c1, 'rct'), say(2, c2, 'endorse'), facet(3, c3, 'cohort'), facet(4, c4, 'cohort')])
+    expect(d.alternatives).toEqual([{ value: 'cohort', votes: 2 }, { value: 'rct', votes: 2 }])
+    expect(d.state).toBe('disputed')
+    // 编辑认可的是 rct：后来贡献者反超也不改
+    expect(one([facet(1, c1, 'rct'), say(2, ed, 'endorse'), facet(3, c2, 'cohort'), facet(4, c3, 'cohort')])).toMatchObject({ state: 'confirmed', value: 'rct', effective_id: 'a01' })
+  })
+  it('领先不要求只出现过一个值：二比一时认可，算给两票的那个', () => {
+    const d = one([facet(1, c1, 'rct'), facet(2, c2, 'rct'), facet(3, c3, 'cohort'), say(4, c4, 'endorse')])
+    expect(d).toMatchObject({ state: 'accepted', value: 'rct', alternatives: [{ value: 'rct', votes: 3 }, { value: 'cohort', votes: 1 }] })
+  })
+  it('自己提过值又光点认可：并列时保住自己原先那一票', () => {
+    expect(one([facet(1, c1, 'rct'), facet(2, c2, 'cohort'), say(3, c1, 'endorse')])).toMatchObject({ alternatives: [{ value: 'cohort', votes: 1 }, { value: 'rct', votes: 1 }] })
+  })
+  it('没有真人提过值：几个模型说法一致才算；不同就不计票，模型多也不行', () => {
+    expect(one([facet(1, model('m1'), 'rct'), facet(2, model('m2'), 'rct'), say(3, ed, 'endorse')])).toMatchObject({ state: 'confirmed', value: 'rct', effective_id: 'a02' })
+    expect(resolveAnnotations([facet(1, model('m1'), 'rct'), facet(2, model('m2'), 'rct'), facet(3, model('m3'), 'cohort'), say(4, ed, 'endorse')])).toEqual([])
+    // 有真人提过，就只看真人
+    expect(one([facet(1, model('m1'), 'cohort'), facet(2, model('m2'), 'cohort'), facet(3, c1, 'rct'), say(4, c2, 'endorse')])).toMatchObject({ state: 'accepted', value: 'rct' })
+  })
+})
+
+const TAG = 'tag:adhd'
+const tag = (n: number, by: EvidenceTagActor, text: string, op: 'add' | 'remove' = 'add') => ann(n, by, 'tag', op, TAG, { kind: 'tag', tag: text })
+const BIND = 'binding:adhd'
+const bind = (n: number, by: EvidenceTagActor, topic: string | null, op: 'add' | 'remove' = 'add') =>
+  ann(n, by, 'binding', op, BIND, { kind: 'binding', topic: topic === null ? null : { id: `openalex:${topic}`, display_name: topic } })
+
+// @spec SMV-QUORUM-013
+describe('结论指到提出内容的那一条', () => {
+  it('标签：一人提出、另一人认可 ⇒ 指到提出的那条，写法就是它的写法', () => {
+    expect(one([tag(1, c1, 'ADHD'), say(2, c2, 'endorse', TAG)])).toMatchObject({ state: 'accepted', effective_id: 'a01', value: 'ADHD' })
+    expect(one([tag(1, c1, 'ADHD'), tag(2, c2, 'adhd'), say(3, c3, 'endorse', TAG)])).toMatchObject({ effective_id: 'a02', value: 'adhd' })
+    expect(one([tag(1, c2, 'ADHD'), tag(2, c1, 'adhd'), say(3, c2, 'endorse', TAG)])).toMatchObject({ state: 'accepted', effective_id: 'a02', value: 'adhd' })
+  })
+  it('先取最高一层支持者自己提的，再取别的真人，最后才是模型', () => {
+    expect(one([tag(1, ed, 'ADHD'), tag(2, c1, 'adhd')])).toMatchObject({ effective_id: 'a01', value: 'ADHD' })
+    expect(one([tag(1, c1, 'ADHD'), tag(2, model(), 'adhd'), say(3, ed, 'endorse', TAG)])).toMatchObject({ state: 'confirmed', effective_id: 'a01', value: 'ADHD' })
+    expect(one([tag(1, model(), 'adhd'), say(2, ed, 'endorse', TAG)])).toMatchObject({ state: 'confirmed', effective_id: 'a01', value: 'adhd' })
+  })
+  it('最高一层没有人支持 ⇒ 不指到任何一条；写法取真人最新一条带文字的，没有真人才取模型的', () => {
+    expect(one([tag(1, c1, 'ADHD'), tag(2, model(), 'adhd'), say(3, ed, 'dispute', TAG)])).toMatchObject({ state: 'removed', effective_id: null, value: 'ADHD' })
+    expect(one([tag(1, c1, 'ADHD'), tag(2, c1, 'adhd', 'remove'), say(3, c2, 'dispute', TAG)])).toMatchObject({ state: 'rejected', effective_id: null, value: 'adhd' })
+    expect(one([tag(1, model(), 'adhd'), say(2, ed, 'dispute', TAG)])).toMatchObject({ state: 'removed', effective_id: null, value: 'adhd' })
+  })
+  it('绑定：编辑提出、另一位编辑认可 ⇒ 指到提出的那条', () => {
+    expect(one([bind(1, ed, 'T1'), say(2, ed2, 'endorse', BIND)])).toMatchObject({ kind: 'binding', state: 'confirmed', effective_id: 'a01', value: null })
+    // 层级不够的提议不算：不会指到贡献者提的那条
+    expect(one([bind(1, ed, 'T1'), bind(2, c1, 'T2'), say(3, ed2, 'endorse', BIND)])).toMatchObject({ state: 'confirmed', effective_id: 'a01' })
+    expect(one([bind(1, ed, 'T1'), say(2, mt, 'dispute', BIND)])).toMatchObject({ state: 'removed', effective_id: null })
+  })
+})
+
+// @spec SMV-QUORUM-014
+describe('同一个标签绑到不同的主题', () => {
+  it('两位编辑绑了不同主题 ⇒ 有争议，不互相算支持；同一个主题 ⇒ 已确认', () => {
+    expect(one([bind(1, ed, 'T1'), bind(2, ed2, 'T2')])).toMatchObject({ state: 'disputed', decided_by: 'editor' })
+    expect('alternatives' in one([bind(1, ed, 'T1'), bind(2, ed2, 'T2')])).toBe(false)
+    expect(one([bind(1, ed, 'T1'), bind(2, ed2, 'T1')])).toMatchObject({ state: 'confirmed', effective_id: 'a02' })
+    expect(one([bind(1, ed, 'T1'), bind(2, ed2, null)])).toMatchObject({ state: 'disputed' })
+  })
+  it('维护者定的压过编辑；编辑改主意只算最新', () => {
+    expect(one([bind(1, ed, 'T1'), bind(2, ed2, 'T2'), bind(3, mt, 'T1')])).toMatchObject({ state: 'confirmed', decided_by: 'maintainer', effective_id: 'a03' })
+    expect(one([bind(1, ed, 'T1'), bind(2, ed, 'T2')])).toMatchObject({ state: 'confirmed', effective_id: 'a02' })
+  })
+  it('只点认可的算给他认可时的主题：之后提出的人改绑，不替他改口；当时就有分歧的不计', () => {
+    expect(one([bind(1, ed, 'T1'), say(2, ed2, 'endorse', BIND), bind(3, ed, 'T2')])).toMatchObject({ state: 'disputed' })
+    expect(one([bind(1, ed, 'T1'), bind(2, ed2, 'T2'), say(3, mt, 'endorse', BIND)])).toMatchObject({ state: 'disputed', decided_by: 'editor' })
+  })
+  it('平台把绑定放给贡献者层时，三比一也算争议，不按比例', () => {
+    const open: EvidenceCommunityPolicy = { ...DEFAULT_COMMUNITY_POLICY, min_tier: { ...DEFAULT_COMMUNITY_POLICY.min_tier, binding: 'contributor' } }
+    expect(one([bind(1, c1, 'T1'), bind(2, c2, 'T1'), bind(3, c3, 'T1'), bind(4, c4, 'T2')], open)).toMatchObject({ state: 'disputed', effective_id: 'a03' })
+  })
+})

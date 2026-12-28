@@ -20,7 +20,7 @@
 
 | 入口 | 模块 | 在哪跑 | 会不会出网 |
 |---|---|---|---|
-| `scholar-meta` | types · ladder · charts · dimensions · effects · appraisal · stats · tags · onsite（只逐名转出；实现在 onsite-article · onsite-intake · onsite-counts）· filters · tagging · ledger（裁决与审核的规则）· ledger-store（存储端口与门面）· community（只逐名转出；实现在 community-decide · community-export · community-ports · community-refresh · community-shards）· frames（分组与分圈；概念词表的索引与校验在 frames-vocabulary，认研究设计的写法在 frames-design）· settings · manifest · messages · present（只逐名转出；实现按界面分在 present/ 目录）· guards · features | 任何地方 | 不会 |
+| `scholar-meta` | types · ladder · charts · dimensions · effects · appraisal · stats · tags · onsite（只逐名转出；实现在 onsite-article · onsite-intake · onsite-counts）· filters · tagging · ledger（裁决与审核的规则）· ledger-store（存储端口与门面）· community（只逐名转出；实现在 community-decide（行的来龙去脉在 community-row，认可算给哪个值在 community-claim）· community-export · community-ports · community-refresh · community-shards）· frames（分组与分圈；概念词表的索引与校验在 frames-vocabulary，认研究设计的写法在 frames-design）· settings · manifest · messages · present（只逐名转出；实现按界面分在 present/ 目录）· guards · features | 任何地方 | 不会 |
 | `scholar-meta/client` | client（+ guards · routes） | 浏览器 | 只打宿主自己的读口 |
 | `scholar-meta/service` | service（装配）· service-api · service-config · service-cache · service-context · service-records · service-external · service-read · service-bindings · ports | 服务端 | 通过外部源端口 |
 | `scholar-meta/http` | http（方法、地址、设置、缓存头）· http-routes（以路由名为键的分发表）· routes（路由表，客户端也引） | 服务端 | 不直接出网 |

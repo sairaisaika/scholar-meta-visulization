@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 176 个：已实现 175，计划 1。
+场景 187 个：已实现 186，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -140,6 +140,10 @@
 | SMV-QUORUM-008 | 参数不合法按缺省算，不抛错 | 已实现 | `test/ledger.test.ts` |
 | SMV-QUORUM-009 | 不开比例规则时，结果与以前的版本逐字相同 | 已实现 | `test/ledger.test.ts` |
 | SMV-QUORUM-010 | 方法文档与 Wiki 的算例与实际裁决一致 | 已实现 | `test/doc-examples.test.ts` ×2 |
+| SMV-QUORUM-011 | 编辑只点认可或只点反对，研究设计的结论仍在 | 已实现 | `test/community-adjudication.test.ts` |
+| SMV-QUORUM-012 | 没说认可哪个值的认可，算给它发出之前单独领先的那个值 | 已实现 | `test/community-adjudication.test.ts` |
+| SMV-QUORUM-013 | 标签与绑定的结论指到提出内容的那一条，不看交进来的先后 | 已实现 | `test/community-adjudication.test.ts` |
+| SMV-QUORUM-014 | 编辑给同一个标签绑了不同的主题，算争议 | 已实现 | `test/community-adjudication.test.ts` |
 
 ## 整理代码时公开的东西不跟着变（`spec/readability.feature`）
 
@@ -191,6 +195,13 @@
 | SMV-ROW-007 | 同一个位置上两条成立的行数字不同，两条都是争议 | 已实现 | `test/community.test.ts` ×2 |
 | SMV-ROW-008 | 同一个位置上三条数字，不论先后，冲突的结论相同 | 已实现 | `test/community.test.ts` |
 | SMV-ROW-009 | 两条数字的差落在容差边上时，谁先谁后结论都一样 | 已实现 | `test/community.test.ts` |
+| SMV-ROW-010 | 编辑核过一条结果行之后，贡献者再提不同的数字，生效的仍是编辑核过的那份 | 已实现 | `test/community-adjudication.test.ts` |
+| SMV-ROW-011 | 两位贡献者对同一行提出不同的数字，不算互相支持 | 已实现 | `test/community-adjudication.test.ts` |
+| SMV-ROW-012 | 编辑要改已经核过的数字，得自己提交这一行并写理由 | 已实现 | `test/community-adjudication.test.ts` |
+| SMV-ROW-013 | 换一个行号再提，也打不掉编辑核过的数字 | 已实现 | `test/community-adjudication.test.ts` |
+| SMV-ROW-014 | 以「不认可」提交、附的复录对不上，标出冲突，状态照挑战规则走 | 已实现 | `test/community-adjudication.test.ts` |
+| SMV-ROW-015 | 差恰好等于容差，算一致 | 已实现 | `test/community-adjudication.test.ts`、`test/community.test.ts` |
+| SMV-ROW-016 | 模型抄的数字不影响人的结论 | 已实现 | `test/community-adjudication.test.ts` |
 
 ## 外部文献源（`spec/source.feature`）
 

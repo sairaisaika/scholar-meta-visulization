@@ -3648,6 +3648,7 @@
         "test/openalex.test.ts",
         "test/ledger.test.ts",
         "test/community-decide.test.ts",
+        "test/community-adjudication.test.ts",
         "test/community-read.test.ts",
         "test/community-records.test.ts",
         "test/community-structure.test.ts",
@@ -3655,7 +3656,7 @@
       ],
       "checks": [
         {
-          "command": "pnpm exec jest --runInBand test/community.test.ts test/ledger.test.ts test/community-decide.test.ts test/community-read.test.ts test/community-records.test.ts test/community-structure.test.ts test/community-ports.test.ts test/community-service.test.ts test/regression.test.ts test/workref.test.ts",
+          "command": "pnpm exec jest --runInBand test/community.test.ts test/ledger.test.ts test/community-decide.test.ts test/community-adjudication.test.ts test/community-read.test.ts test/community-records.test.ts test/community-structure.test.ts test/community-ports.test.ts test/community-service.test.ts test/regression.test.ts test/workref.test.ts",
           "scope": "离线：比例裁决与独立参考值对表、断言裁决、导出读回、端口、服务并入；不含真实平台 Action 与页面"
         }
       ],
@@ -3732,7 +3733,7 @@
         },
         {
           "id": "row-atomic",
-          "statement": "结果行整行原子：认可即盲复录整行并在容差内一致；不一致自动争议",
+          "statement": "结果行整行原子：认可即盲复录整行并在容差内一致；编辑核过的数字低层换不掉，数字对不上标抄录冲突",
           "source_ids": [
             "resolve"
           ],
@@ -3786,8 +3787,8 @@
           "needle": "export function resolveAnnotations",
           "role": "implementation",
           "reason": "全部断言种类的裁决（标签 / 分面单选 / 结果行整行原子）",
-          "line": 88,
-          "sha256": "441b5ee3657418809f63da43a7342dc29c6f79b01971da1056b7bc45399101ad"
+          "line": 89,
+          "sha256": "a7c93f29c7feff29dfdde9e72dd7a0fe49767121425e293e811df73f06ff1a2f"
         },
         {
           "id": "read",

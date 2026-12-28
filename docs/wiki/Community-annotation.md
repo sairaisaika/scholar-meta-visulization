@@ -54,7 +54,7 @@ sequenceDiagram
 - **三种人、三种最低动作**：路人对已有标签 / 分面值点 ✓ / ✗ / ？（< 60 秒）；认真标注者答三个问题（讲什么 / 什么研究 / 主结局偏向哪边）+ 可选数字卡；编辑 / 维护者（仓库 write / maintain / admin）同一页面，提交即生效。
 - **本地 PDF 不离开浏览器**：只在浏览器里提取 DOI（找不到取最长一行当标题去自动补全）。
 - **预览三种状态分开说**：你这条先是 pending；阶梯级别（`describeLadderGap`）；能否汇总按 `buildSynthesisTable` 的 blockers（`unreviewed` / `dependence_unverified` / `too_few_studies`…）——即使凑够 5 篇，也要编辑核验独立性才出菱形。
-- **数字卡的「认可」＝盲复录**：复录表单默认不显示原值，录完比对容差（相对 0.5% 或绝对 0.005；`n` 与 `p` 精确）；一致 ⇒ 认可 + 独立复录 +1；不一致 ⇒ 自动争议并列出差异；点「显示原值」会写进 `peeked: true`，仍计一票但不算独立复录。
+- **数字卡的「认可」＝盲复录**：复录表单默认不显示原值，录完比对容差（相对 0.5% 或绝对 0.005；`n` 与 `p` 精确）；一致 ⇒ 认可 + 独立复录 +1；不一致 ⇒ 列出差异，看怎么提交（两条路分开，见「裁决」第 5 条）：页面按「不认可」带复录提交，标 `extraction_conflict`，一个人只算挑战，满 2 人才 disputed；以「认可」带着对不上的复录提交的，一个人就 disputed。点「显示原值」会写进 `peeked: true`，仍计一票但不算独立复录。
 - **修改** ＝ 对旧行争议（必填理由）+ 新行；两行并存都可见，由编辑定。
 - **模型建议**（OpenAlex keywords / topics / mesh、标题线索）只以 model 层显示、不预选、与人类选项视觉隔开、永不计票（Sen et al. 2006 的锚定效应）。
 
@@ -98,8 +98,13 @@ GitHub 硬约束（设计输入）：单文件 > 50 MB 警告、> 100 MB 拒绝�
 2. 从最高层往下找第一个有人表态的层级（SMV `resolveWorkTags` 的既有五规则）：维护者 / 编辑层有立场 ⇒ 这一级说了算；层内一致 ⇒ `confirmed` / `removed`，不一致 ⇒ `disputed`（不投票），由另一位审核定案。**维护者的「覆盖」就是它在最高层**，没有第二套规则。
 3. 只有贡献者层有立场时启用比例规则：`z = normalQuantile(0.5 + 0.8/2) ≈ 1.2816`，`[lo, hi] = wilsonInterval(k, n, z)`：`n ≥ 2 ∧ lo > 0.5` ⇒ **accepted**；`n ≥ 2 ∧ hi < 0.5` ⇒ **rejected**；跨门槛且两边都有人 ⇒ **disputed**；其余 ⇒ **pending**。两侧 80% 区间的下界 > 0.5 等价于单侧 90%。
 4. **挑战规则**：反对人数 < `min_disputers` 时这些 remove 不入 n，只标 `challenged: true` 进维护者队列——单个 7 天龄账号不能把 2:0 的 accepted 打成 disputed。
-5. **行的附加规则**：要 accepted 还需 `verification ∈ { double, editor }`（≥ 1 次独立盲复录在容差内一致，或编辑层提出 / 认可），否则停在 pending（`needs_re_extraction`）；同一 frame 槽位 ≥ 2 条 accepted 行、两两比对只要有一对超出容差 ⇒ 全部降 disputed 并标 `competing_value`（结论不随行的先后变）；缺 `locator` 的抬级字段封顶 pending（`missing_locator`）。
-6. **导出到账本立场的映射**：accepted / confirmed → `present`；rejected / removed → `absent`；disputed → `disputed`；**pending 不转成 `EvidenceWorkTag`**（账本没说），单独放在导出的 `pending` 列表里给页面与任务板。
+5. **行的附加规则**：要 accepted 还需 `verification ∈ { double, editor }`（≥ 1 次独立盲复录在容差内一致，或编辑层提出 / 认可），否则停在 pending（`needs_re_extraction`）；同一 frame 槽位 ≥ 2 条成立或只差复录的行、两两比对只要有一对超出容差 ⇒ 全部降 disputed 并标 `competing_value`（结论不随行的先后变），但编辑定的行保持 `confirmed`、只标 `extraction_conflict`，争议的是对不上的低层行（两位编辑各定了不同的数仍都 disputed）；缺 `locator` 的抬级字段封顶 pending（`missing_locator`）。生效的是哪一份数字：
+   - 编辑层提出或认可过 ⇒ 固定为那一份（光点认可，固定的是他认可那一刻生效的那份；附的复录对不上的不算）；低一层的人之后再提换不掉，数字不同就标 `extraction_conflict`。同层或更高层的人要换，得自己提交这一行并在 `note` 写理由，先前编辑的认可随之不计票；没写理由 ⇒ 不换，标冲突。核过的人改口（反对或不确定）⇒ 不再按他核过的算。
+   - 编辑层没人表态 ⇒ 真人还在主张的最新一份（模型的顶不掉真人的）。别人提出或复录的数与它对不上，那一票算反对并标 `extraction_conflict`，这一行 disputed；对得上的提出算一票，不算盲复录。
+   - 以「不认可」带复录、对不上 ⇒ 标 `extraction_conflict`，状态照挑战规则走。差恰好等于容差算一致。
+6. **分面与绑定的认可算给谁**：没说认可哪个值的认可，算给它发出之前真人里单独领先的值，之后别的值反超也不跟着走；当时并列 ⇒ 不计票，也不抬高裁决层级；没有真人提过值时，几个模型说法一致才算给它。最高一层没人支持任何值 ⇒ 结论仍在，值取提过的那个。同一层给一个标签绑了不同主题 ⇒ disputed。
+   `effective_id` 指到提出内容的那条断言（支持者自己提的在前，再是别的真人，最后是模型），不指到认可；没有支持票为 null（结果行例外：总指到生效的那份）。标签的写法跟着它走。
+7. **导出到账本立场的映射**：accepted / confirmed → `present`；rejected / removed → `absent`；disputed → `disputed`；**pending 不转成 `EvidenceWorkTag`**（账本没说），单独放在导出的 `pending` 列表里给页面与任务板。
 
 算例（下发的缺省参数，z = 1.2816；区间按入 n 的票算，反对只有 1 人时反对票不入 n）：1:0 → [0.378, 1] pending；2:0 → [0.549, 1] accepted；1:1 → [0.378, 1] pending（n = 1，标 `challenged`）；2:1 → [0.549, 1] accepted（n = 2，标 `challenged`）；3:1 → [0.646, 1] accepted（n = 3，标 `challenged`）；4:1 → [0.709, 1] accepted（n = 4，标 `challenged`）；2:2 → [0.23, 0.77] disputed；1:4 → [0.062, 0.486] rejected；7:3 → [0.497, 0.846] disputed；8:2 → [0.602, 0.914] accepted。置信度旋钮（一致同意首次 accepted 所需人数 / 有 2 人反对时所需总人数）：0.80 → 2 / 8；0.90 → 3 / 9；0.95 → 4 / 11。只有 1 人反对时，需要的支持人数与一致同意时相同（那位反对者不入 n）。
 

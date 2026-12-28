@@ -35,13 +35,13 @@ export const annotationKind: LocalizedSection<'annotationKind'> = {
 
 export const communityIssue: LocalizedSection<'communityIssue'> = {
   zh: {
-    missing_locator: '没写原文出处，先不计入', competing_value: '同一处有两个不同的数值，先都不计入', extraction_conflict: '复录的数值与原抄录不一致',
+    missing_locator: '没写原文出处，先不计入', competing_value: '同一处有两个不同的数值，这一条先不计入', extraction_conflict: '有人抄出或提交的数值与这里的不一致',
     needs_re_extraction: '还差一次独立复录', insufficient_tier: '层级不够，不能做这种断言',
   },
   en: {
     missing_locator: 'No source location given; left out for now',
-    competing_value: 'Two different values for the same slot; both left out',
-    extraction_conflict: 'Re-extracted values differ from the original',
+    competing_value: 'Two different values for the same slot; this one is left out',
+    extraction_conflict: 'Someone extracted or submitted values that differ from these',
     needs_re_extraction: 'One independent re-extraction still needed', insufficient_tier: 'Tier too low for this kind of assertion',
   },
 }

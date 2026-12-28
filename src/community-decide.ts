@@ -1,18 +1,20 @@
 /**
  * 社区标注的裁决规则（纯函数、零 IO）：一批断言怎样变成每个 (作品, subject) 的结论，两次抄录算不算同一行，同一处的竞争值怎么处理，
  * 结局语境怎样对到受控概念，裁决状态怎样换成账本立场。门槛的缺省值也在这里。
+ * 结果行生效的是哪一份数字在 community-row.ts，不带值的认可算给哪个值、结论指到哪一条在 community-claim.ts。
  * 不管导出文件怎么验形（community-export.ts）、怎么装成宿主端口（community-ports.ts）、怎么拉与怎么存（community-refresh.ts、community-shards.ts）。
  */
 import type {
   EvidenceAnnotation, EvidenceAnnotationKind, EvidenceAnnotationPayload, EvidenceCommunityDecision, EvidenceCommunityPolicy, EvidenceCommunityState,
   EvidenceConcept, EvidenceDirection, EvidenceFacetId, EvidenceRowEffectInput, EvidenceTrustTier, EvidenceVerification, EvidenceWorkTag,
 } from './types'
-import { EVIDENCE_TRUST_TIERS } from './types'
 import { assessQuorum, DEFAULT_QUORUM_RULE } from './ledger'
 import { normalizeTag } from './tags'
 import type { SynthesisContext } from './synthesis'
 import { actorKey, keepLatest, later } from './latest-per-actor'
-import { COUNTED, text } from './community-shared'
+import { attributeClaims, fallbackValue, proposalBehind, tagText } from './community-claim'
+import { followRow, weighRowStance, type RowHistory, type RowRules } from './community-row'
+import { COUNTED, isPerson, text, tierRank } from './community-shared'
 
 /** 缺省参数（平台配置随导出下发时以导出里的为准）。 */
 export const DEFAULT_COMMUNITY_POLICY: EvidenceCommunityPolicy = {
@@ -21,9 +23,6 @@ export const DEFAULT_COMMUNITY_POLICY: EvidenceCommunityPolicy = {
   min_tier: { binding: 'editor', independence: 'editor', appraisal: 'editor' },
   model_min_confidence: 0.5,
 }
-
-const tierRank = (t: EvidenceTrustTier) => { const i = EVIDENCE_TRUST_TIERS.indexOf(t); return i < 0 ? EVIDENCE_TRUST_TIERS.length : i }
-const isPerson = (a: EvidenceAnnotation) => a.by.kind === 'person'
 
 /** 两次抄录是不是同一行：度量与方向相等；点估计与区间在容差内（相对或绝对，取大者；相对容差按 `a` 的数算，所以差在边上时换个先后结果可以不同）；n 精确；p 比到 3 位有效数字。 */
 export function matchReExtraction(
@@ -43,7 +42,8 @@ export function matchReExtraction(
     const near = (p: number | null, q: number | null) => {
       if (p === null || q === null) return p === q
       if (!Number.isFinite(p) || !Number.isFinite(q)) return false
-      return Math.abs(p - q) <= Math.max(Math.abs(p) * tol.relative, tol.absolute)
+      // 恰好等于容差算一致：小数相减有舍入误差（0.425 − 0.42 比 0.005 大一点点），上限留十亿分之一的余量
+      return Math.abs(p - q) <= Math.max(Math.abs(p) * tol.relative, tol.absolute) * (1 + 1e-9)
     }
     for (const f of ['value', 'ci_low', 'ci_high'] as const) if (!near(x[f], y[f])) diffs.push(f)
     if ((x.n ?? null) !== (y.n ?? null)) diffs.push('n')
@@ -79,7 +79,8 @@ export function resolveConcepts(
   return out
 }
 
-type Stance = { op: 'add' | 'remove' | 'unsure'; a: EvidenceAnnotation; counted: boolean; conflict: boolean }
+/** 一个人最后的立场；`claim` 是赞成算给哪个值（只有分面与绑定有） */
+type Stance = { op: 'add' | 'remove' | 'unsure'; a: EvidenceAnnotation; counted: boolean; claim: string | null }
 
 /**
  * 一批断言 → 每个 (作品, subject) 的裁决（按作品键、subject 排序）。
@@ -106,14 +107,17 @@ export function resolveAnnotations(
   return out.sort((x, y) => (x.work_id < y.work_id ? -1 : x.work_id > y.work_id ? 1 : x.subject < y.subject ? -1 : x.subject > y.subject ? 1 : 0))
 }
 
-/** 裁决各段都要用的前提：这一条是哪一类、谁有资格表态、贡献者层排第几、谁提出的（行还要它的内容） */
+/** 裁决各段都要用的前提：这一条是哪一类、贡献者层排第几、哪些断言够格（从早到晚）、结果行按什么规则走 */
 interface Standing {
   kind: EvidenceAnnotationKind
-  eligible: (a: EvidenceAnnotation) => boolean
   quorumRank: number
-  proposer: EvidenceAnnotation | null
-  rowPayload: Extract<EvidenceAnnotationPayload, { kind: 'row' }> | null
+  voices: readonly EvidenceAnnotation[]
+  rowRules: RowRules
 }
+/** 每人最新立场；结果行另有它的来龙去脉，分面与绑定另有每条赞成算给哪个值 */
+interface Latest { stances: ReadonlyMap<string, EvidenceAnnotation>; row: RowHistory | null; claims: ReadonlyMap<EvidenceAnnotation, string | null> | null }
+/** 复录比对的结果；`conflict`：`noted` 只标抄录冲突，`contests` 还会让贡献者层变成有争议 */
+interface Compared { stances: Stance[]; reExtractors: Set<string>; conflict: 'none' | 'noted' | 'contests' }
 /** 最高表态层的计票结果 */
 interface Tally {
   /** 算数的人的立场（模型与不算票的认可不在内） */
@@ -123,9 +127,12 @@ interface Tally {
   unsure: number
   value: string | null
   alternatives: EvidenceCommunityDecision['alternatives']
-  winnerAdds: Stance[]
   addCount: number
   removeCount: number
+  /** 同一个标签在这一层绑了不止一个主题 */
+  rivalBindings: boolean
+  /** 结论指到的那一条 */
+  effective: EvidenceAnnotation | null
 }
 interface Verdict { state: EvidenceCommunityState; quorum: EvidenceCommunityDecision['quorum']; issues: EvidenceCommunityDecision['issues'] }
 
@@ -134,13 +141,14 @@ function decideSubject(group: readonly EvidenceAnnotation[], policy: EvidenceCom
   const standing = screenEligibility(group, policy)
   if (!standing) return null
   const { kind } = standing
-  const latest = latestStances(group, standing)
-  const { stances, reExtractors, conflicts } = compareReExtractions(latest, standing, policy)
-  const tally = countVotes(stances, kind)
+  const latest = latestStances(standing)
+  const compared = compareReExtractions(latest, standing)
+  const { stances, reExtractors } = compared
+  const tally = countVotes(stances, latest, standing)
   if (!tally) return null
-  const verdict = decideState(tally, standing.quorumRank, conflicts, policy)
+  const verdict = decideState(tally, standing.quorumRank, compared.conflict, policy)
   if (!verdict) return null
-  const { verification, effective } = attachIssues(verdict, tally, standing, reExtractors, policy)
+  const verification = attachIssues(verdict, tally, standing, reExtractors, policy)
 
   const independence = group
     .filter((a): a is EvidenceAnnotation & { payload: Extract<EvidenceAnnotationPayload, { kind: 'independence' }> } =>
@@ -160,7 +168,7 @@ function decideSubject(group: readonly EvidenceAnnotation[], policy: EvidenceCom
     quorum: verdict.quorum,
     verification,
     re_extractions: reExtractors.size,
-    effective_id: effective?.id ?? null,
+    effective_id: tally.effective?.id ?? null,
     value: tally.value,
     issues: verdict.issues,
     ...(tally.alternatives ? { alternatives: tally.alternatives } : {}),
@@ -177,61 +185,58 @@ function decideSubject(group: readonly EvidenceAnnotation[], policy: EvidenceCom
   }
 }
 
-/** ① 筛资格：这一条是哪一类（看第一条提议）、谁够格表态（按这一类的最低层级）、谁提出的。没有人提议（add / remove）⇒ null。 */
+/**
+ * ① 筛资格：这一条是哪一类（看第一条提议）、哪些断言够格表态（提议按这一类的最低层级；独立性断言与认不得的动作不参与），从早到晚排好——
+ * 之后几段都照这个次序走，所以结论只看时刻、不看交进来的次序。没有人提议（add / remove）⇒ null。
+ */
 function screenEligibility(group: readonly EvidenceAnnotation[], policy: EvidenceCommunityPolicy): Standing | null {
-  const proposals = group.filter((a) => a.kind !== 'review' && a.kind !== 'independence' && (a.op === 'add' || a.op === 'remove'))
-  if (proposals.length === 0) return null
-  const kind: EvidenceAnnotationKind = proposals[0]!.kind
+  const ordered = [...group].sort((x, y) => (later(x, y) ? 1 : later(y, x) ? -1 : 0))
+  const proposal = ordered.find((a) => a.kind !== 'review' && a.kind !== 'independence' && (a.op === 'add' || a.op === 'remove'))
+  if (!proposal) return null
+  const { kind } = proposal
   const minTier = policy.min_tier[kind as 'binding' | 'independence' | 'appraisal']
-  const eligible = (a: EvidenceAnnotation) => !minTier || tierRank(a.by.tier) <= tierRank(minTier)
   const quorumRank = tierRank(policy.quorum.tier)
-  // 行：提出它的那条（最新 add）决定它的内容；认可必须复录这整行
-  const proposer = proposals.filter((a) => a.op === 'add' && eligible(a)).sort((x, y) => (later(x, y) ? -1 : 1))[0] ?? null
-  const rowPayload = proposer && proposer.payload.kind === 'row' ? proposer.payload : null
-  return { kind, eligible, quorumRank, proposer, rowPayload }
-}
-
-/** ② 每人最新立场（人与模型分开；模型只记不算）：独立性断言、认不得的动作、不够格的提议不参与。 */
-function latestStances(group: readonly EvidenceAnnotation[], { eligible }: Standing): Map<string, EvidenceAnnotation> {
-  const latest = new Map<string, EvidenceAnnotation>()
-  for (const a of group) {
-    if (a.kind === 'independence') continue
-    if (!['add', 'remove', 'endorse', 'dispute', 'unsure'].includes(a.op)) continue
-    if (a.kind !== 'review' && !eligible(a)) continue
-    keepLatest(latest, actorKey(a.by), a)
+  const voices = ordered.filter((a) => a.kind !== 'independence' && ['add', 'remove', 'endorse', 'dispute', 'unsure'].includes(a.op)
+    && (a.kind === 'review' || !minTier || tierRank(a.by.tier) <= tierRank(minTier)))
+  const rowRules: RowRules = {
+    quorumRank, requireReExtraction: policy.row.require_re_extraction, same: (x, y) => matchReExtraction(x, y, policy.row.tolerance).match,
   }
-  return latest
+  return { kind, quorumRank, voices, rowRules }
 }
 
-/** ③ 复录比对：每条最新立场折成 赞成 / 反对 / 不确定；对行的「认可」带了复录就比，对不上变反对并记一次冲突，没带的贡献者层认可不算票。 */
-function compareReExtractions(
-  latest: ReadonlyMap<string, EvidenceAnnotation>, { kind, quorumRank, proposer, rowPayload }: Standing, policy: EvidenceCommunityPolicy,
-): { stances: Stance[]; reExtractors: Set<string>; conflicts: number } {
+/** ② 每人最新立场（人与模型分开；模型只记不算）。结果行与带值的种类要顺着先后走一遍，才知道每次认可认的是什么。 */
+function latestStances({ kind, voices, rowRules }: Standing): Latest {
+  if (kind === 'row') {
+    const row = followRow(voices, rowRules)
+    return { stances: row.latest, row, claims: null }
+  }
+  const stances = new Map<string, EvidenceAnnotation>()
+  for (const a of voices) keepLatest(stances, actorKey(a.by), a)
+  return { stances, row: null, claims: kind === 'facet' || kind === 'binding' ? attributeClaims(voices) : null }
+}
+
+/** ③ 复录比对：每条最新立场折成 赞成 / 反对 / 不确定。结果行上数字与生效的那份对不上的变反对，并记抄录冲突；说不清算给哪个值的认可不算票。 */
+function compareReExtractions({ stances: latest, row, claims }: Latest, { rowRules }: Standing): Compared {
   const reExtractors = new Set<string>()
-  let conflicts = 0
+  const found = new Set<Compared['conflict']>(row && row.refused.length > 0 ? ['noted'] : [])
   const stances: Stance[] = []
   for (const a of latest.values()) {
-    let op: Stance['op'] = a.op === 'add' || a.op === 'endorse' ? 'add' : a.op === 'remove' || a.op === 'dispute' ? 'remove' : 'unsure'
-    let counted = true
-    let conflict = false
-    if (kind === 'row' && a.op === 'endorse') {
-      const p = a.payload.kind === 'review' ? a.payload : null
-      const editorPlus = tierRank(a.by.tier) < quorumRank
-      if (p?.re_extraction) {
-        const m = matchReExtraction({ effect: rowPayload?.effect ?? null, direction: rowPayload?.direction ?? null }, p.re_extraction, policy.row.tolerance)
-        if (!m.match) { op = 'remove'; conflict = true; conflicts++ }
-        else if (!p.peeked && proposer && actorKey(a.by) !== actorKey(proposer.by)) reExtractors.add(actorKey(a.by))
-      } else if (!editorPlus && policy.row.require_re_extraction) {
-        counted = false // 贡献者层对数字的「认可」必须带复录，否则不算票
-      }
+    const op: Stance['op'] = a.op === 'add' || a.op === 'endorse' ? 'add' : a.op === 'remove' || a.op === 'dispute' ? 'remove' : 'unsure'
+    if (row) {
+      const w = weighRowStance(a, row, rowRules)
+      found.add(w.conflict)
+      if (w.blind) reExtractors.add(actorKey(a.by))
+      stances.push({ op: w.against ? 'remove' : op, a, counted: w.counted, claim: null })
+    } else {
+      const claim = claims?.get(a) ?? null
+      stances.push({ op, a, counted: !claims || op !== 'add' || claim !== null, claim })
     }
-    stances.push({ op, a, counted, conflict })
   }
-  return { stances, reExtractors, conflicts }
+  return { stances, reExtractors, conflict: found.has('contests') ? 'contests' : found.has('noted') ? 'noted' : 'none' }
 }
 
 /** ④ 计票：各层赞成 / 反对各几票；只看有人明确表态的最高一层，那一层的赞成、反对、不确定各几个。没有人明确表态 ⇒ null。 */
-function countVotes(stances: readonly Stance[], kind: EvidenceAnnotationKind): Tally | null {
+function countVotes(stances: readonly Stance[], { row }: Latest, { kind, voices }: Standing): Tally | null {
   const human = stances.filter((s) => isPerson(s.a) && s.counted)
   const support: EvidenceCommunityDecision['support'] = {}
   for (const s of stances) {
@@ -248,70 +253,65 @@ function countVotes(stances: readonly Stance[], kind: EvidenceAnnotationKind): T
   const adds = atTop.filter((s) => s.op === 'add')
   const removes = atTop.filter((s) => s.op === 'remove')
   const unsure = atTop.filter((s) => s.op === 'unsure').length
-  const picked = pickValue(kind, adds, atTop)
+  const picked = pickValue(kind, adds, human, voices)
   if (!picked) return null
-  const { value, alternatives, winnerAdds } = picked
-  const addCount = winnerAdds.length
-  const removeCount = removes.length + (adds.length - winnerAdds.length)
-  return { human, support, top, unsure, value, alternatives, winnerAdds, addCount, removeCount }
-}
-
-/** 计票里定「值」的一段。分面单选：票数最多的值胜出，其余值的票算作反对（没有人带值 ⇒ null）；标签取第一条赞成（没有就取这一层第一条）的标签。 */
-function pickValue(
-  kind: EvidenceAnnotationKind, adds: Stance[], atTop: readonly Stance[],
-): { value: string | null; alternatives: EvidenceCommunityDecision['alternatives']; winnerAdds: Stance[] } | null {
-  // 分面单选：票数最多的值胜出；其余值的票算作反对
-  let value: string | null = null
-  let alternatives: EvidenceCommunityDecision['alternatives']
-  let winnerAdds = adds
-  if (kind === 'facet') {
-    const tally = new Map<string, Stance[]>()
-    const endorsements: Stance[] = []
-    for (const s of adds) {
-      const v = s.a.payload.kind === 'facet' ? s.a.payload.value : null
-      if (!v) { endorsements.push(s); continue } // 「认可」不带值：算给当前胜出的值
-      tally.set(v, [...(tally.get(v) ?? []), s])
-    }
-    const ranked = [...tally.entries()].sort((x, y) => y[1].length - x[1].length || (x[0] < y[0] ? -1 : 1))
-    if (ranked.length === 0) return null
-    value = ranked[0]![0]
-    winnerAdds = [...ranked[0]![1], ...endorsements]
-    if (ranked.length > 1) alternatives = ranked.map(([v, ss], i) => ({ value: v, votes: ss.length + (i === 0 ? endorsements.length : 0) }))
-  } else if (kind === 'tag') {
-    const p = (adds[0] ?? atTop[0])!.a.payload
-    value = p.kind === 'tag' ? p.tag : null
+  const { value, alternatives, winnerAdds, rivalBindings } = picked
+  const effective = row ? row.content : picked.effective
+  return {
+    human, support, top, unsure, value, alternatives, rivalBindings, effective,
+    addCount: winnerAdds.length, removeCount: removes.length + (adds.length - winnerAdds.length),
   }
-  return { value, alternatives, winnerAdds }
 }
 
-/** ⑤ 定状态：最高表态层是贡献者层 ⇒ 按比例（`assessQuorum`）；在它之上 ⇒ 一致即定、分歧即争议（不投票）；在它之下（模型）⇒ null。复录对不上先记一个问题。 */
-function decideState(tally: Tally, quorumRank: number, conflicts: number, policy: EvidenceCommunityPolicy): Verdict | null {
+/**
+ * 计票里定「值」与「结论指到哪一条」的一段。分面与绑定单选：票数最多的值胜出，其余值的票算作反对；没有人支持任何值时，分面显示提过的值
+ * （从来没人提过 ⇒ null）。没有支持票就不指到任何一条。标签的写法跟着指到的那条走。
+ */
+function pickValue(
+  kind: EvidenceAnnotationKind, adds: Stance[], human: readonly Stance[], voices: readonly EvidenceAnnotation[],
+): Pick<Tally, 'value' | 'alternatives' | 'rivalBindings' | 'effective'> & { winnerAdds: Stance[] } | null {
+  const behind = (winners: readonly Stance[], value: string | null) =>
+    (winners.length > 0 ? proposalBehind(voices, kind, value, new Set(winners.map((s) => actorKey(s.a.by)))) : null)
+  if (kind !== 'facet' && kind !== 'binding') {
+    const effective = behind(adds, null)
+    return { value: kind === 'tag' ? tagText(voices, effective) : null, alternatives: undefined, rivalBindings: false, effective, winnerAdds: adds }
+  }
+  const byClaim = new Map<string, Stance[]>()
+  for (const s of adds) if (s.claim !== null) byClaim.set(s.claim, [...(byClaim.get(s.claim) ?? []), s])
+  const ranked = [...byClaim.entries()].sort((x, y) => y[1].length - x[1].length || (x[0] < y[0] ? -1 : 1))
+  const winner = ranked[0]
+  const winnerAdds = winner ? winner[1] : []
+  const effective = winner ? behind(winnerAdds, winner[0]) : null
+  if (kind === 'binding') return { value: null, alternatives: undefined, rivalBindings: ranked.length > 1, effective, winnerAdds }
+  const value = winner ? winner[0] : fallbackValue(voices, human.flatMap((s) => (s.claim === null ? [] : [{ a: s.a, claim: s.claim }])))
+  if (value === null) return null
+  const alternatives = ranked.length > 1 ? ranked.map(([v, ss]) => ({ value: v, votes: ss.length })) : undefined
+  return { value, alternatives, rivalBindings: false, effective, winnerAdds }
+}
+
+/** ⑤ 定状态：最高表态层是贡献者层 ⇒ 按比例（`assessQuorum`）；在它之上 ⇒ 一致即定、分歧即争议（不投票）；在它之下（模型）⇒ null。抄录冲突先记一个问题。 */
+function decideState(tally: Tally, quorumRank: number, conflict: Compared['conflict'], policy: EvidenceCommunityPolicy): Verdict | null {
   const { top, addCount, removeCount, unsure } = tally
   let state: EvidenceCommunityState
   let quorum: EvidenceCommunityDecision['quorum'] = null
-  const issues: EvidenceCommunityDecision['issues'] = []
   if (tierRank(top) === quorumRank) {
     const q = assessQuorum({ add: addCount, remove: removeCount, unsure }, policy.quorum)
     state = q.state
     quorum = q.quorum
+    // 抄出来的数对不上就是实打实的分歧，绑到不同主题也一样：不管反对人数够不够计票，先 disputed（编辑层已表态的除外）
+    if (conflict === 'contests' || tally.rivalBindings) state = 'disputed'
   } else if (tierRank(top) < quorumRank) {
     state = addCount > 0 && removeCount > 0 ? 'disputed' : addCount > 0 ? 'confirmed' : 'removed'
   } else {
     return null // 比贡献者还低的层（模型）不裁决
   }
-  if (conflicts > 0) {
-    issues.push('extraction_conflict')
-    // 复录对不上就是实打实的分歧：不管反对人数够不够计票，这一行先 disputed（编辑层已表态的除外）
-    if (tierRank(top) === quorumRank) state = 'disputed'
-  }
-  return { state, quorum, issues }
+  return { state, quorum, issues: conflict === 'none' ? [] : ['extraction_conflict'] }
 }
 
-/** ⑥ 挂问题（会改 `verdict` 的状态与问题清单）：行的核验档与「还要复录」，生效的是哪一条，研究设计 / 行缺出处封顶 pending。 */
+/** ⑥ 挂问题（会改 `verdict` 的状态与问题清单）：行的核验档与「还要复录」，研究设计 / 行缺出处封顶 pending。回核验档（不是行 ⇒ null）。 */
 function attachIssues(
-  verdict: Verdict, { human, winnerAdds }: Tally, { kind, quorumRank, proposer }: Standing, reExtractors: ReadonlySet<string>, policy: EvidenceCommunityPolicy,
-): { verification: EvidenceVerification | null; effective: EvidenceAnnotation | null } {
-  // 行：核验档与复录要求；研究设计 / 行缺出处封顶 pending
+  verdict: Verdict, { human, effective }: Tally, { kind, quorumRank }: Standing, reExtractors: ReadonlySet<string>, policy: EvidenceCommunityPolicy,
+): EvidenceVerification | null {
   let verification: EvidenceVerification | null = null
   if (kind === 'row') {
     const editorPlus = human.some((s) => s.op === 'add' && tierRank(s.a.by.tier) < quorumRank)
@@ -321,20 +321,18 @@ function attachIssues(
       verdict.issues.push('needs_re_extraction')
     }
   }
-  // 生效的那条：行是提出它的；分面是胜出值最新的带值断言（认可不带值）；标签是最新的 add
-  const effective = (kind === 'row' ? proposer
-    : winnerAdds.filter((s) => (kind === 'facet' ? s.a.payload.kind === 'facet' : true)).sort((x, y) => (later(x.a, y.a) ? -1 : 1))[0]?.a) ?? null
   const locatorMissing = effective
     ? (effective.payload.kind === 'facet' && effective.payload.facet === 'design' && !text(effective.payload.locator))
       || (effective.payload.kind === 'row' && !text(effective.payload.context?.locator))
     : false
   if (locatorMissing && (verdict.state === 'accepted' || verdict.state === 'confirmed')) { verdict.state = 'pending'; verdict.issues.push('missing_locator') }
-  return { verification, effective }
+  return verification
 }
 
 /**
  * 竞争值检查（导出时做，手上有原始行）：同一作品里语境相同、度量相同的 ≥ 2 条 accepted 行，
  * 两两都在容差内 ⇒ 互为一次独立复录（single 升 double）；只要有一对不在 ⇒ 这一组全部降 disputed 并标 `competing_value`。
+ * 编辑层定的行（`confirmed`）不受低层牵连：彼此一致时保持原状态，有低层的行与它对不上就标 `extraction_conflict`，对不上的低层行才 disputed 并标 `competing_value`。
  * 一对「在容差内」＝拿哪一条当基准都在容差内（相对容差等于按两个数里绝对值较小的算）。结论不随行的先后变。
  */
 export function reconcileRows(
@@ -361,21 +359,26 @@ export function reconcileRows(
     const side = (r: (typeof rows)[number]) => ({ effect: r.input.effect, direction: r.input.direction })
     const agree = (r: (typeof rows)[number], o: (typeof rows)[number]) =>
       matchReExtraction(side(r), side(o), policy.row.tolerance).match && matchReExtraction(side(o), side(r), policy.row.tolerance).match
-    const allMatch = g.every((r, i) => g.slice(i + 1).every((o) => agree(r, o)))
-    for (const r of g) {
-      const d = r.decision
-      if (allMatch) {
-        if (d.verification === 'single') { d.verification = 'double'; d.re_extractions = Math.max(d.re_extractions, 1) }
-        if (d.state === 'pending' && d.issues.includes('needs_re_extraction')) {
-          d.issues = d.issues.filter((i) => i !== 'needs_re_extraction')
-          if (d.quorum && d.quorum.ci_low !== null && d.quorum.n >= d.quorum.min_independent && d.quorum.ci_low > d.quorum.threshold) d.state = 'accepted'
-        }
-      } else {
-        d.state = 'disputed'
-        if (!d.issues.includes('competing_value')) d.issues.push('competing_value')
-      }
-    }
+    const allAgree = (list: typeof g) => list.every((r, i) => list.slice(i + 1).every((o) => agree(r, o)))
+    if (allAgree(g)) { g.forEach((r) => corroborate(r.decision)); continue }
+    const settled = g.filter((r) => r.decision.state === 'confirmed')
+    const rivals = settled.length > 0 && allAgree(settled) ? g.filter((r) => !settled.includes(r) && !settled.every((s) => agree(s, r))) : g
+    // 低层的行都与编辑定的对得上、只是彼此对不上：编辑定的不受影响，低层的都先争议
+    const contested = rivals.length > 0 ? rivals : g.filter((r) => !settled.includes(r))
+    for (const { decision } of contested) flag(decision, 'competing_value', 'disputed')
+    if (contested !== g) for (const s of settled) if (contested.some((r) => !agree(s, r))) flag(s.decision, 'extraction_conflict')
   }
+}
+/** 同一处的几条都对得上：互为一次独立复录，因为「还要复录」而待定的，票够了就成立。 */
+function corroborate(d: EvidenceCommunityDecision): void {
+  if (d.verification === 'single') { d.verification = 'double'; d.re_extractions = Math.max(d.re_extractions, 1) }
+  if (d.state !== 'pending' || !d.issues.includes('needs_re_extraction')) return
+  d.issues = d.issues.filter((i) => i !== 'needs_re_extraction')
+  if (d.quorum && d.quorum.ci_low !== null && d.quorum.n >= d.quorum.min_independent && d.quorum.ci_low > d.quorum.threshold) d.state = 'accepted'
+}
+function flag(d: EvidenceCommunityDecision, issue: EvidenceCommunityDecision['issues'][number], state = d.state): void {
+  d.state = state
+  if (!d.issues.includes(issue)) d.issues.push(issue)
 }
 
 /** 裁决 → 账本立场：accepted / confirmed ⇒ present；rejected / removed ⇒ absent；disputed ⇒ disputed；pending ⇒ null（账本没说）。 */

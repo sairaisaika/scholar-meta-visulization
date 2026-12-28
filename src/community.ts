@@ -10,6 +10,7 @@
  *   · 宿主端口 community-ports.ts：`createCommunityPorts` 把导出装成现成的端口交给 `createEvidenceService`；
  *   · 整份快照的拉取与合并 community-refresh.ts：`refreshCommunityExport`、`mergeCommunityRecords`；
  *   · 分片存储 community-shards.ts：存储端口、增量刷新、按标签读、体检。
+ * 裁决规则里结果行生效的是哪一份数字在 community-row.ts，不带值的认可算给哪个值、结论指到哪一条在 community-claim.ts；
  * 几个文件共用的小件在 community-shared.ts，社区作品变成记录与去重的规则在 community-records.ts（都不从入口导出）。
  */
 export {

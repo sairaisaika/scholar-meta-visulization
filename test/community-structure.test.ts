@@ -193,13 +193,15 @@ describe('社区模块的五件事各在一个文件里', () => {
   })
 
   it('五个文件都不回头引 community.ts；共用的小件只引契约', () => {
-    for (const file of [...PARTS, 'community-shared.ts', 'community-records.ts']) expect(importsOf(file)).not.toContain('./community')
-    expect(importsOf('community-shared.ts')).toEqual(['./types'])
+    for (const file of [...PARTS, 'community-shared.ts', 'community-records.ts', 'community-row.ts', 'community-claim.ts']) expect(importsOf(file)).not.toContain('./community')
+    expect([...new Set(importsOf('community-shared.ts'))]).toEqual(['./types'])
   })
 
   it('裁决规则不引验形、端口、拉取与存储；验形不引端口、拉取与存储', () => {
     const others = (file: string) => importsOf(file).filter((m) => m.startsWith('./community-') && m !== './community-shared')
-    expect(others('community-decide.ts')).toEqual([])
+    // 裁决自己的两个内部文件：结果行生效的是哪一份、认可算给哪个值；它们不回头引裁决
+    expect(others('community-decide.ts')).toEqual(['./community-claim', './community-row'])
+    expect([...others('community-claim.ts'), ...others('community-row.ts')]).toEqual([])
     expect(others('community-export.ts')).toEqual(['./community-decide'])
     expect(others('community-ports.ts')).toEqual([])
   })
