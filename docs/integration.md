@@ -169,7 +169,7 @@ export const HEAD = GET
 
 自己写图谱页面的，`external_match: 'no_match'` 有两种来历，要分开说：`binding` 不为空、`binding.kind` 不是 `rejected`、`binding.topic_id` 有值 ⇒ 这个标签绑着一个主题，但外部索引里查不到它了，等编辑改绑；
 其余（没有绑定，或编辑判了没有对应的主题）⇒ 外部索引里没有与这个标签对应的主题。`presentEvidenceMap` 与 `presentBinding` 已经这样分。
-代价要知道：外部源出事期间，接了外部源的图谱响应都不带公共缓存头，CDN 挡不住，读者的每个请求都会到源站。为了不让这些请求再逐个打到正在出事的外部源，服务层对「刚刚没问成」的请求退避 30 秒：同一个标签或节点在这 30 秒里不再出网，直接照「这次没取到」回，过后再问。这是不去问，不是把「没问成」存成结果——只记在进程里，不进宿主缓存；每个进程各记各的，所以多实例部署时每个实例每 30 秒每个键最多问一次。没接外部源的站点不受影响。没取全的（同级、往里一层）同样只在进程里记这 30 秒：其间照用手上这份，过后再去取，从不写进宿主缓存。每个进程最多记 500 个键，超出的先忘掉最久没用的。
+代价要知道：外部源出事期间，接了外部源的图谱响应都不带公共缓存头，CDN 挡不住，读者的每个请求都会到源站。为了不让这些请求再逐个打到正在出事的外部源，服务层对「刚刚没问成」的请求退避 30 秒：同一个标签或节点在这 30 秒里不再出网，直接照「这次没取到」回，过后再问。这是不去问，不是把「没问成」存成结果——只记在进程里，不进宿主缓存；每个 `createEvidenceService` 实例各记各的，所以每个实例每 30 秒每个键大致只问一次。没接外部源的站点不受影响。没取全的（同级、往里一层）同样只在进程里记这 30 秒：其间照用手上这份，过后再去取，从不写进宿主缓存。每个实例最多记 500 个键，超出的先忘掉最久没用的。
 这个缺省只在读口不读读者身份时成立：接入方若让响应按读者或按权限有所不同（个性化的内容、只给部分人看的数据），就不能再用公共缓存，要在 `createEvidenceHandler(service, { cacheControl })` 里换成自己的头（例如 `private, no-store`）。
 
 ## 4. 页面：拿数据、交给视图模型、画
@@ -263,7 +263,7 @@ if (r.ok) {
 
 - 点子节点：外部树上的行用 `getNodeMap(row.level, row.external_id)`，站内标签的行用 `getTagMap(row.external_id)`；作品的 `other_topics[i].id`（`openalex:T…`）同样能点进去。
 - `onsite_only` ＝ 没有外部文献库的示例，**不等于没有社区记录**：接了社区记录时它照样为 true。要分辨，数 `records` 里 `source` 为 `community` 的条数，或用 `presentEvidenceMap` 给的 `community_count`。
-  两种图谱有一处细差：标签图谱一条外部示例都没取到就为 true（按去重前算：取到了、但都与站内或社区记录是同一篇时仍为 false）；节点图谱只在外部示例没取来时为 true，取来了、恰好一条都没有时为 false。
+  两种图谱有一处细差：标签图谱一条外部示例都没取到就为 true（按去重前算：取到了、但都与社区记录是同一篇时仍为 false）；节点图谱只在外部示例没取来时为 true，取来了、恰好一条都没有时为 false。
 - `children: null` ＝ 这次没取到（`notice` 有一句）；`[]` ＝ 往里没有；`children_partial` ＝ 只列了一部分。同级没取全时 `siblings_partial` 为 true（`siblings` 为空也可能是读失败，不等于没有同级），`presentEvidenceMap` 的 `notices` 里有一句。一篇作品可以同时挂在几个子节点下，所以只给相对长度，不给占比。
 - 引用：同一批里谁引用了谁（`map.edges` 里 `kind: 'cites'`），站内文章申报的参考文献与外部作品自带的引用都算；只连同一批里的，不把整串参考文献带给浏览器。
 - 免费读：`read_url` 是开放获取的最佳版本（外部源给的），为空**不等于**读不到；`venue_text` 里的「全刊开放获取」说的是整本期刊。
@@ -502,7 +502,7 @@ if (parsed.ok) {
 | `community.tagStates` | `present_only` | 只把「有」交给账本合并——merge 模式下任何非「有」的结论都会去掉作者原标签 |
 
 规则：pending 不是立场，不进统计；`reviewed` 只有编辑层核验的行才为 true，`independence_verified` 只由编辑层的独立性断言置 true——社区抄录本身不出汇总菱形：标签图与主题图里只要有一条带数字的社区记录就不合，数值这边没有别的问题时 `pooling.reason` 是 `community_numbers`（尺子不同、缺区间等照旧先报），能不能合以合成表（`buildSynthesisTable`）为准；
-有没解决的抄录冲突的行，语境带 `extraction_conflict: true`，合成表里照常列出、所在的格不汇总（0.6.18）。自己从裁决拼语境的，照 `decision.issues` 里有没有 `extraction_conflict` 填。`verification` 为 `editor` 而 `re_extractions` 为 0，说明编辑认可了、没有第二个人独立重抄出一致的数（有没有人抄出不同的数，看 `extraction_conflict`），出图时宜照实标明；
+有没解决的抄录冲突的行，语境带 `extraction_conflict: true`，合成表里照常列出、所在的格不汇总（0.6.18）。自己从裁决拼语境的，照 `decision.issues` 里有没有 `extraction_conflict` 填。`verification` 为 `editor` 而 `re_extractions` 为 0，说明编辑认可了、眼下计入的独立复录一份也没有（历史上有没有人抄过，要看账本），出图时宜照实标明；
 `ok: true` 不等于数据可用：`issues` 里有 `not_an_object`（分片，或附带的 `bindings` / `concepts` / `frames` 给了却不是数组）/ `too_many_works`，或读到的作品数不等于清单各分片 `works` 之和，都应当当成这次刷新失败、保留上一份。引擎不校 sha256，宿主拉文件时按清单核。
 
 **自己装配图谱的宿主：两个函数（0.6.1）。** 不走服务层的宿主不必自己写拉取与合并：

@@ -13,7 +13,7 @@ import { normalizeTag } from './tags'
 import type { SynthesisContext } from './synthesis'
 import { actorKey, keepLatest, later } from './latest-per-actor'
 import { attributeClaims, fallbackValue, proposalBehind, tagText } from './community-claim'
-import { figures, followRow, slotText, weighRowStance, type RowFigures, type RowHistory, type RowRules } from './community-row'
+import { figures, followRow, rowClaims, slotText, weighRowStance, type RowClaim, type RowFigures, type RowHistory, type RowRules } from './community-row'
 import { COUNTED, isPerson, text, tierRank } from './community-shared'
 
 /** 缺省参数（平台配置随导出下发时以导出里的为准）。 */
@@ -137,12 +137,15 @@ interface Tally {
 }
 interface Verdict { state: EvidenceCommunityState; quorum: EvidenceCommunityDecision['quorum']; issues: EvidenceCommunityDecision['issues'] }
 
+/** `reconcileRows` 收的一行 */
+interface RowInput { decision: EvidenceCommunityDecision; input: Extract<EvidenceAnnotationPayload, { kind: 'row' }> }
+
 /** 一行上算数的盲抄；`none`：生效的数字没人主张（提出的人收回了，或是模型提的）、也没人盲抄过，等于一份独立抄录都没有 */
 interface Copies {
   blind: readonly RowFigures[]
   none: boolean
-  /** 真人说出的、没收回的数字（被挡下的也算），加上生效的那份：换行号的冲突按它们的先后算 */
-  said: readonly EvidenceAnnotation[]
+  /** 见 `rowClaims`：换行号的冲突逐条按它们的先后算 */
+  claims: readonly RowClaim[]
   /** 见 `RowHistory.settledBy` */
   settledBy: EvidenceAnnotation | null
 }
@@ -284,12 +287,12 @@ function compareReExtractions({ stances: latest, row, claims }: Latest, { rowRul
   }
   // 说过不同的数、之后只点了认可的：票照最后的表态算，那个数还没人回应
   for (const a of row?.said.values() ?? []) {
-    if (!row || !isPerson(a) || latest.get(actorKey(a.by)) === a || answered(a, settledBy)) continue
-    if (weighRowStance(a, row, rowRules).conflict !== 'none') { found.add('noted'); settled = false }
+    if (!row || !isPerson(a) || latest.get(actorKey(a.by)) === a || weighRowStance(a, row, rowRules).conflict === 'none') continue
+    found.add('noted')
+    if (!answered(a, settledBy)) settled = false
   }
   const blind = stances.filter((s) => reExtractors.has(actorKey(s.a.by))).map((s) => figures(s.a)!)
-  const said = row ? [...[...row.said.values(), ...row.refused].filter(isPerson), ...(row.content ? [row.content] : [])] : []
-  const copies: Copies = { blind, none: !!row && !row.vouched && blind.length === 0, said, settledBy }
+  const copies: Copies = { blind, none: !!row && !row.vouched && blind.length === 0, claims: row ? rowClaims(row, rowRules) : [], settledBy }
   if (row && !row.vouched) firstCopy(stances, reExtractors, row, rowRules, found)
   return { stances, reExtractors, copies, settled, conflict: found.has('contests') ? 'contests' : found.has('noted') ? 'noted' : 'none' }
 }
@@ -419,19 +422,8 @@ export function reconcileRows(
   const side = (r: (typeof rows)[number]) => ({ effect: r.input.effect, direction: r.input.direction })
   const agree = (r: (typeof rows)[number], o: (typeof rows)[number]) =>
     matchReExtraction(side(r), side(o), policy.row.tolerance).match && matchReExtraction(side(o), side(r), policy.row.tolerance).match
-  // 编辑在那之后重抄过这一行的不标；对方那行之后又有人说出不同的数，再标上
-  const clashes = (s: (typeof rows)[number], r: (typeof rows)[number]) => {
-    if (agree(s, r)) return false
-    const mine = COPIES.get(s.decision)?.settledBy ?? null
-    const theirs = COPIES.get(r.decision)?.said
-    return !mine || !theirs || theirs.some((a) => !answered(a, mine) && !agree(s, { ...r, input: { ...r.input, ...figures(a) } }))
-  }
-  // 自己先有争议的行不进下面的比较，但它的数字同样与编辑核过的对不上
-  const contested = new Map<string, Array<(typeof rows)[number]>>()
-  for (const r of rows) if (r.decision.state === 'disputed' && text(r.input.context.locator)) contested.set(slot(r), [...(contested.get(slot(r)) ?? []), r])
-  for (const s of rows) {
-    if (s.decision.state === 'confirmed' && contested.get(slot(s))?.some((r) => clashes(s, r))) flag(s.decision, 'extraction_conflict')
-  }
+  const claims = claimsBySlot(rows.filter((r) => settledOrWaiting(r.decision) || comparable(r)
+    || (r.decision.state === 'disputed' && !!text(r.input.context.locator))), slot)
   for (const g of groups.values()) {
     if (g.length < 2) continue
     // 两两比：容差不传递（甲乙一致、甲丙一致，乙丙可以不一致），只与第一行比的话结论会随顺序变
@@ -448,12 +440,33 @@ export function reconcileRows(
     if (settled.length === 0 || !allAgree(settled)) { g.forEach((r) => flag(r.decision, 'competing_value', 'disputed')); continue }
     // 先剔出对不上编辑的低层行，剩下的再照常互相比：多一条对不上的，不改变别的行之间的结论
     const rivals = g.filter((r) => !settled.includes(r) && !settled.every((s) => agree(s, r)))
-    for (const s of settled) if (rivals.some((r) => clashes(s, r))) flag(s.decision, 'extraction_conflict')
     const rest = g.filter((r) => !rivals.includes(r))
     const restAgree = allAgree(rest)
     if (restAgree) support(rest)
     for (const r of restAgree ? rivals : g.filter((x) => !settled.includes(x))) flag(r.decision, 'competing_value', 'disputed')
   }
+  // 编辑核过的行：别的行号上有人对同一个位置说过不同的数、两边的编辑都还没回应 ⇒ 标出来。不看对方那行眼下生效的是哪份
+  for (const s of rows) {
+    if (s.decision.state !== 'confirmed') continue
+    const mine = COPIES.get(s.decision)?.settledBy ?? null
+    const open = (c: SlotClaim) => c.row !== s.decision && !agree(s, { ...s, input: c.payload }) && !(c.by && answered(c.by, mine))
+    if (claims.get(slot(s))?.some(open)) flag(s.decision, 'extraction_conflict')
+  }
+}
+/** 一个行号上对某个结局位置的一份说法；`by` 为 null：裁决是存过再读回来的，不知道谁何时说的，一律当没回应过 */
+interface SlotClaim { row: EvidenceCommunityDecision; by: EvidenceAnnotation | null; payload: RowInput['input'] }
+/** 把各行的说法按结局位置归拢；那一行自己的编辑回应过的不算 */
+function claimsBySlot(rows: readonly RowInput[], slot: (r: RowInput) => string): Map<string, SlotClaim[]> {
+  const out = new Map<string, SlotClaim[]>()
+  for (const r of rows) {
+    const known = COPIES.get(r.decision)
+    const list = known ? known.claims.filter((c) => !answered(c.by, known.settledBy)) : [{ by: null, payload: r.input }]
+    for (const c of list) {
+      const k = slot({ ...r, input: c.payload })
+      out.set(k, [...(out.get(k) ?? []), { ...c, row: r.decision }])
+    }
+  }
+  return out
 }
 /** 同一处的几条都对得上：互为一次独立复录，因为「还要复录」而待定的，票够了就成立。 */
 function corroborate(d: EvidenceCommunityDecision): void {

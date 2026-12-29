@@ -134,6 +134,24 @@ describe('服务缓存：没问成之后的退避', () => {
     await store.delete!('sm1|a')
     expect(await read()).toEqual({ partial: true, n: 2 })
   })
+  // @spec SMV-SOURCE-022
+  it('取的途中已经读到取全的：晚回来的残缺那份不再记下', async () => {
+    const store = createMemoryCache({ now: () => 0 })
+    const cached = createCachedRead({ hostCache: store, clock: () => 0, log: () => {} })
+    let release = () => {}
+    const gate = new Promise<void>((r) => { release = r })
+    let n = 0
+    const read = () => cached('sm1|a', 60, async () => { n++; if (n === 1) await gate; return { partial: true, n } }, (x: { partial: boolean; n: number }) => !x.partial)
+    const slow = read()
+    await new Promise((r) => setTimeout(r, 0))
+    await store.set('sm1|a', { partial: false, n: 500 }, 60)
+    expect(await read()).toEqual({ partial: false, n: 500 })
+    release()
+    expect(await slow).toEqual({ partial: true, n: 1 })
+    await store.delete!('sm1|a')
+    expect(await read()).toEqual({ partial: true, n: 2 })
+    expect(await read()).toEqual({ partial: true, n: 2 }) // 之后照常记
+  })
 
   // @spec SMV-READABILITY-013
   it('取回 null 之后的一小段时间里同一个键不再取，照回 null；过了再取', async () => {

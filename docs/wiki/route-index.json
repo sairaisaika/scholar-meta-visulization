@@ -727,8 +727,8 @@
             "缓存命中、并发合并、null/partial 写回与异常降级"
           ],
           "visibility": "internal",
-          "line": 50,
-          "sha256": "9541bb3868e6fdef7d4d8fc61c377a9bf4da7425e131718d41ee7dcf33500de0"
+          "line": 52,
+          "sha256": "66df0ba2ff4c2a01ad7e2a5f4518ad4e88154085e656576be143deca2715c984"
         },
         {
           "id": "records",
@@ -2357,7 +2357,7 @@
           "role": "implementation",
           "reason": "export const EVIDENCE_CONTRACT_VERSION",
           "line": 31,
-          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
+          "sha256": "4e8f8620373980a28fb31187d5cf6eaf5ef87f448f946414de39698174404a98"
         },
         {
           "path": "src/features.ts",
@@ -2384,7 +2384,7 @@
           "role": "declaration",
           "reason": "函数公开签名或契约常量",
           "line": 31,
-          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
+          "sha256": "4e8f8620373980a28fb31187d5cf6eaf5ef87f448f946414de39698174404a98"
         },
         {
           "id": "exports",
@@ -2731,7 +2731,7 @@
           "role": "declaration",
           "reason": "六视图的当前边界和行为定位",
           "line": 828,
-          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
+          "sha256": "4e8f8620373980a28fb31187d5cf6eaf5ef87f448f946414de39698174404a98"
         },
         {
           "id": "service",
@@ -2893,7 +2893,7 @@
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
           "line": 819,
-          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
+          "sha256": "4e8f8620373980a28fb31187d5cf6eaf5ef87f448f946414de39698174404a98"
         },
         {
           "id": "request",
@@ -2902,7 +2902,7 @@
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
           "line": 869,
-          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
+          "sha256": "4e8f8620373980a28fb31187d5cf6eaf5ef87f448f946414de39698174404a98"
         },
         {
           "id": "decision",
@@ -2911,7 +2911,7 @@
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
           "line": 850,
-          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
+          "sha256": "4e8f8620373980a28fb31187d5cf6eaf5ef87f448f946414de39698174404a98"
         },
         {
           "id": "store",
@@ -3521,7 +3521,7 @@
           "role": "declaration",
           "reason": "作品名片的契约形状",
           "line": 999,
-          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
+          "sha256": "4e8f8620373980a28fb31187d5cf6eaf5ef87f448f946414de39698174404a98"
         },
         {
           "id": "ledger",
@@ -3761,7 +3761,7 @@
           "role": "declaration",
           "reason": "社区断言的契约形状（kind / op / subject / payload）",
           "line": 1155,
-          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
+          "sha256": "4e8f8620373980a28fb31187d5cf6eaf5ef87f448f946414de39698174404a98"
         },
         {
           "id": "export-type",
@@ -3770,7 +3770,7 @@
           "role": "contract",
           "reason": "平台产、宿主消费的导出形状",
           "line": 1260,
-          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
+          "sha256": "4e8f8620373980a28fb31187d5cf6eaf5ef87f448f946414de39698174404a98"
         },
         {
           "id": "quorum",
@@ -3788,7 +3788,7 @@
           "role": "implementation",
           "reason": "全部断言种类的裁决（标签 / 分面单选 / 结果行整行原子）",
           "line": 90,
-          "sha256": "cff6242def15c04ac05dc3fbb152dec330dd6a3e01e02ab151801206bd0079ac"
+          "sha256": "944f71ae9f56dfa9129b6d31ea58d012e7182276b941fff2601275a04e70405b"
         },
         {
           "id": "read",
@@ -4160,7 +4160,7 @@
           "role": "declaration",
           "reason": "质量结果的契约形状；null 表示算不出",
           "line": 928,
-          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
+          "sha256": "4e8f8620373980a28fb31187d5cf6eaf5ef87f448f946414de39698174404a98"
         },
         {
           "id": "score",
@@ -4858,7 +4858,7 @@
           "role": "contract",
           "reason": "契约加法（0.6.4）",
           "line": 1397,
-          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
+          "sha256": "4e8f8620373980a28fb31187d5cf6eaf5ef87f448f946414de39698174404a98"
         },
         {
           "id": "frame-key",
@@ -5079,7 +5079,7 @@
           "role": "declaration",
           "reason": "契约加法（0.6.4）",
           "line": 1397,
-          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
+          "sha256": "4e8f8620373980a28fb31187d5cf6eaf5ef87f448f946414de39698174404a98"
         },
         {
           "id": "frame-key",
@@ -5288,7 +5288,7 @@
           "role": "contract",
           "reason": "契约加法（0.6.4）",
           "line": 1397,
-          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
+          "sha256": "4e8f8620373980a28fb31187d5cf6eaf5ef87f448f946414de39698174404a98"
         },
         {
           "id": "frame-key",

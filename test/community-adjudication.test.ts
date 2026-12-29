@@ -830,6 +830,18 @@ describe('抄录冲突怎样算解决', () => {
       expect(one([...list, review(4, said.by, 'unsure')]).issues).toEqual([])
     }
   })
+  it('同一行里编辑之间还有争议时，说过不同数字的人再点一次认可，也抹不掉标记', () => {
+    const split = [row(1, c1, -0.42), review(2, ed, 'endorse'), review(3, c2, 'endorse', ROW, -0.72), review(4, ed, 'endorse', ROW, -0.42), review(5, ed2, 'dispute')]
+    expect(one(split)).toMatchObject({ state: 'disputed', issues: open })
+    expect(one([...split, review(6, c2, 'endorse')])).toMatchObject({ state: 'disputed', issues: open })
+  })
+  it('更高层写了理由改数之后，编辑又提交自己原来核过的那个数：是新的分歧；没再提交的不是', () => {
+    const boss = person('boss', 'maintainer')
+    const changed = [row(1, c1, -0.42), review(2, ed, 'endorse', ROW, -0.42), row(3, boss, -0.72, 'erratum')]
+    expect(one(changed)).toMatchObject({ state: 'confirmed', issues: [] })
+    expect(one([...changed, row(4, ed, -0.42)])).toMatchObject({ state: 'confirmed', effective_id: changed[2]!.id, issues: open })
+    expect(one([...changed, row(4, ed, -0.42), review(5, boss, 'endorse', ROW, -0.72)])).toMatchObject({ state: 'confirmed', issues: [] })
+  })
   it('写了理由换过结局位置之后，再来不同的数照样重新算，对着新位置重抄才解除', () => {
     const moved = (n: number, by: EvidenceTagActor, value: number, note: string | null) =>
       ann(n, by, 'row', 'add', ROW, { ...input(value), context: { ...input(value).context, outcome: 'Sleep quality' } }, note)
@@ -879,5 +891,38 @@ describe('编辑回应之后又有新的分歧', () => {
     expect(settle([review(4, ed, 'endorse', ROW, -0.42), review(5, c3, 'endorse', other, -0.6)])[0]).toEqual(['confirmed', ['extraction_conflict']])
     // 对那一行以不认可附上编辑这边的数：不是新的分歧
     expect(settle([review(4, ed, 'endorse', ROW, -0.42), review(5, c3, 'dispute', other, -0.42)])[0]).toEqual(['confirmed', []])
+  })
+  it('换行号：看的是谁对这个位置说过、没收回、没被回应的数字，不是对方那行眼下生效的那份', () => {
+    const O2 = 'row:o2'
+    const say = (n: number, by: EvidenceTagActor, value: number, outcome = 'ADHD-RS', note: string | null = null) =>
+      ann(n, by, 'row', 'add', O2, { ...input(value, 'o2'), context: { ...input(value, 'o2').context, outcome } }, note)
+    const first = (list: EvidenceAnnotation[]) => {
+      const all = [row(1, c1, -0.42), review(2, ed, 'endorse'), ...list]
+      const byId = new Map(all.map((a) => [a.id, a]))
+      const rows = resolveAnnotations(all).map((decision) => ({ decision, input: byId.get(decision.effective_id!)!.payload as ReturnType<typeof input> }))
+      reconcileRows(rows)
+      const own = rows.find((r) => r.decision.subject === ROW)!.decision
+      expect(own.state).toBe('confirmed')
+      return own.issues
+    }
+    const marked = ['extraction_conflict']
+    const answer = (n: number) => review(n, ed, 'endorse', ROW, -0.42)
+    // 对方那行后来又有人提了一致的数：先前那个不同的数还在
+    expect(first([say(3, c2, -0.72), say(4, c3, -0.42)])).toEqual(marked)
+    expect(first([say(3, c2, -0.42), review(4, c3, 'endorse', O2, -0.72)])).toEqual(marked)
+    expect(first([say(3, c2, -0.72), say(4, c3, -0.42), answer(5)])).toEqual([])
+    expect(first([say(3, c2, -0.72), answer(4), say(5, c3, -0.6), say(6, c4, -0.42)])).toEqual(marked)
+    // 那一行还没人提交时就附上的数，也算对这个位置说的
+    expect(first([review(3, c2, 'dispute', O2, -0.72), say(4, c3, -0.42)])).toEqual(marked)
+    // 提出的人收回了、或只有模型提过：没有真人还在主张不同的数
+    expect(first([say(3, c2, -0.72), review(4, c3, 'endorse', O2, -0.42), review(5, c2, 'unsure', O2)])).toEqual([])
+    expect(first([say(3, model(), -0.72), review(4, c3, 'endorse', O2, -0.42)])).toEqual([])
+    // 模型提的、有人点了认可：有真人站在那个数后面
+    expect(first([say(3, model(), -0.72), review(4, c3, 'endorse', O2, -0.72)])).toEqual(marked)
+    // 对别的结局说的数字，不算这个位置上的分歧
+    const elsewhere = [say(3, c2, -0.72), answer(4), say(5, c3, -0.6, 'sleep'), review(6, c4, 'endorse', O2, -0.6), review(7, c3, 'unsure', O2)]
+    expect(first(elsewhere)).toEqual([])
+    // 那边的编辑已经回应过的，这边不再标
+    expect(first([say(3, c2, -0.72), say(4, ed2, -0.42, 'ADHD-RS', 'checked')])).toEqual([])
   })
 })

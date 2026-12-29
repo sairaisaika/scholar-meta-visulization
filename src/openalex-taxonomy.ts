@@ -95,7 +95,7 @@ const byWorksCount = (a: EvidenceTopic, b: EvidenceTopic) =>
 /**
  * 按父过滤的一层节点列表（兄弟与往里一层共用）。第一页 URL 不带页码，第二页起显式 `&page=N`；
  * 任何一页没拿到就止步并标 `partial`，已拿到的照留；到翻页上限还没完也标 `partial`。
- * 一页恰好放满、总数却缺失或不是非负安全整数：分不清后面还有没有，标 `partial` 并停下（不为它多花额度翻页）。
+ * 一页恰好放满、总数却缺失或不是非负安全整数：分不清后面还有没有，标 `partial` 并停下（不为它多花额度翻页）。没放满、总数却说还有的，同样标。
  */
 async function listNodes(
   { getJson, log }: OpenAlexTransport, level: OpenAlexNodeLevel, listPath: string,
@@ -103,6 +103,7 @@ async function listNodes(
 ): Promise<{ nodes: EvidenceTopic[]; partial: boolean }> {
   const nodes: EvidenceTopic[] = []
   let partial = false
+  let seen = 0
   for (let page = 1; page <= SIBLING_MAX_PAGES; page++) {
     const list = await getJson(page === 1 ? listPath : `${listPath}&page=${page}`)
     const j = list ? (list.json as { meta?: { count?: unknown }; results?: unknown }) : null
@@ -117,8 +118,15 @@ async function listNodes(
       const wc = (raw as { works_count?: unknown }).works_count
       nodes.push(topicNode(level, s.id, s.name, { parent_id: opts.parentId, works_count: typeof wc === 'number' ? wc : null }))
     }
-    if (j.results.length < SIBLING_PER_PAGE) break
     const count = j.meta?.count
+    seen += j.results.length
+    if (j.results.length < SIBLING_PER_PAGE) {
+      if (typeof count === 'number' && Number.isSafeInteger(count) && count > seen) {
+        log(`[evidence.openalex] ${opts.what} ended before the stated total, partial bundle`, { route: routeOf(listPath), page, count })
+        partial = true
+      }
+      break
+    }
     if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) {
       log(`[evidence.openalex] ${opts.what} full page without a usable total, partial bundle`, { route: routeOf(listPath), page })
       partial = true

@@ -43,6 +43,8 @@ export interface RowHistory {
   settledBy: EvidenceAnnotation | null
   /** 每人最近一次说出的数字（提交、带复录的认可或不认可）；之后只点认可不算改口，改成不确定或不带数字的反对才算收回。被挡下的不在内 */
   said: ReadonlyMap<string, EvidenceAnnotation>
+  /** 说出时就与当时生效的那份对不上的数字 */
+  atOdds: ReadonlySet<EvidenceAnnotation>
 }
 /** `origin`：这份数字最早是哪一条提出的——只补出处的提交换了内容，数字仍是原来那条提的 */
 interface Approval { rank: number; content: RowProposal; by: EvidenceAnnotation; origin: RowProposal }
@@ -65,6 +67,11 @@ const sameSlot = (a: RowPayload, b: RowPayload) =>
  * 与计票同一个方向；反过来比，差在容差边上的一对会从「被取代」变成「反对」。
  */
 const agrees = (basis: RowProposal, other: RowProposal, { same }: RowRules) => same(basis.payload, other.payload) && sameSlot(basis.payload, other.payload)
+/** 这条表态带的数字与 `held` 对不上 */
+function differs(held: RowProposal | null, a: EvidenceAnnotation, { same }: RowRules): boolean {
+  const own = figures(a)
+  return !!held && !!own && !same(held.payload, own)
+}
 /** 只补了原来空着的出处：数字与决定归在哪一格的语境都一个不差 */
 function onlyFillsLocator(held: RowPayload, next: RowPayload, identical: RowRules['identical']): boolean {
   const untouched = SLOT.every((f) => held.context?.[f] === next.context?.[f])
@@ -152,7 +159,7 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const refused = new Map<string, EvidenceAnnotation>()
   const seen = new Map<EvidenceAnnotation, RowProposal | null>()
   const answers = new Map<string, Answer>()
-  const said = new Map<string, EvidenceAnnotation>()
+  const [said, atOdds] = [new Map<string, EvidenceAnnotation>(), new Set<EvidenceAnnotation>()]
   const editorial = (a: EvidenceAnnotation) => isPerson(a) && tierRank(a.by.tier) < rules.quorumRank
   const governing = (from = 0) => standing(approvals, rules, from)[0] ?? null
   const current = () => governing()?.content ?? freshest(proposals, latest, seen, rules)
@@ -202,6 +209,7 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     }
     remember(said, key, figures(a) ? a : a.op === 'endorse' ? undefined : null)
     remember(answers, key, again ? null : answerOf(a, before, current(), rules))
+    if (differs(current(), a, rules)) atOdds.add(a)
     if (approvals.size > 0) return
     // 核过的人都收回了：先前被挡下的提交重新算
     const waiting = [...refused.values()].sort((x, y) => (later(x, y) ? 1 : -1))
@@ -219,11 +227,31 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const stale = (x: Approval) => !inForce.has(x) && !(content && x.origin === originOf(content))
   const superseded = new Set([...approvals.values()].filter(stale).map((x) => x.by))
   const vouched = !!content && isPerson(content) && stillClaimed(content, latest, seen, rules)
-  const proposers = new Set(proposals.map((p) => actorKey(p.by)))
   return {
-    latest, content, vouched, verified: governing() !== null, proposers, superseded, seen, refused: [...refused.values()], said,
-    settledBy: lastAnswer(answers, content, rules),
+    latest, content, vouched, verified: governing() !== null, proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen,
+    refused: [...refused.values()], said, atOdds, settledBy: lastAnswer(answers, content, rules),
   }
+}
+
+/** 真人对某个结局位置说出的一份数字（语境加数字），`by` 是说出它的那条断言 */
+export interface RowClaim { by: EvidenceAnnotation; payload: RowPayload }
+/**
+ * 这一行里还站得住的说法：每个真人说出、没收回的数字（被挡下的也算），各按他说的那个结局位置；生效的那份另有真人光点认可着的，也算一份。
+ * 提出的人收回了、或只有模型提过，又没有真人认可的数，没人主张，不在内。
+ */
+export function rowClaims({ said, refused, seen, latest, content }: RowHistory, rules: RowRules): RowClaim[] {
+  const out: RowClaim[] = []
+  for (const by of [...said.values(), ...refused].filter(isPerson)) {
+    // 表态时这一行还没人提交过：不知道他对着哪个位置，按生效的那份算
+    const base = isRowProposal(by) ? by.payload : (seen.get(by) ?? content)?.payload
+    if (base) out.push({ by, payload: { ...base, ...figures(by) } })
+  }
+  const backs = (a: EvidenceAnnotation) => {
+    const then = isPerson(a) && a.op === 'endorse' && !figures(a) ? seen.get(a) : null
+    return !!content && !!then && agrees(content, then, rules)
+  }
+  if (content && [...latest.values()].some(backs)) out.push({ by: content, payload: content.payload })
+  return out
 }
 
 /** 一个人最后的表态对生效的那份算什么 */
@@ -236,7 +264,7 @@ export interface RowVerdict {
   /** 没看过原值、独立抄出一致的数 */
   blind: boolean
 }
-export function weighRowStance(a: EvidenceAnnotation, { content, proposers, superseded, seen }: RowHistory, rules: RowRules): RowVerdict {
+export function weighRowStance(a: EvidenceAnnotation, { content, proposers, superseded, seen, atOdds }: RowHistory, rules: RowRules): RowVerdict {
   const plain: RowVerdict = { against: false, counted: true, conflict: 'none', blind: false }
   const own = figures(a)
   const matches = !!own && !!content && rules.same(content.payload, own)
@@ -247,7 +275,8 @@ export function weighRowStance(a: EvidenceAnnotation, { content, proposers, supe
     return own && !matches && isPerson(a) ? { ...plain, conflict: 'noted' } : plain
   }
   if (a.op !== 'add' && a.op !== 'endorse') return plain
-  if (superseded.has(a)) return { ...plain, counted: false }
+  // 已被别人的改数取代：票不算。说出时就与当时生效的那份对不上的（更高层改过之后又提交旧的数），仍是没解决的分歧
+  if (superseded.has(a)) return { ...plain, counted: false, conflict: own && !matches && isPerson(a) && atOdds.has(a) ? 'noted' : 'none' }
   if (!own && a.op === 'add') return plain
   // 说的是哪一份。还没有人提就先认可的，不知道他认的是哪个结局：不算票，带着复录也一样
   const then = isRowProposal(a) ? seen.get(a) ?? a : seen.get(a)

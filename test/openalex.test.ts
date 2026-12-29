@@ -311,6 +311,20 @@ describe('OpenAlex · fetchNodeBundle（四级节点：实体 + 同父兄弟列�
     expect((await createOpenAlexClient({ fetch: asFetch(short), log: jest.fn() }).fetchNodeBundle('topic', 'T1'))?.partial).toBeUndefined()
   })
 
+  // @spec SMV-SOURCE-023
+  it('总数说还有、列表却提前断了（后一页是空的，或头一页就不够）⇒ 标 partial；总数对得上不标', async () => {
+    const page = (count: number, n: number) => res(200, { meta: { count }, results: topicPage(1, 100).results.slice(0, n) })
+    const kids = async (...pages: Array<ReturnType<typeof res>>) => {
+      const f = jest.fn(); for (const p of pages) f.mockResolvedValueOnce(p)
+      const r = await createOpenAlexClient({ fetch: asFetch(f), log: jest.fn() }).fetchNodeChildren('subfield', '3312')
+      return [f.mock.calls.length, r?.children.length, r?.partial]
+    }
+    expect(await kids(page(120, 100), page(120, 0))).toEqual([2, 100, true])
+    expect(await kids(page(2, 0))).toEqual([1, undefined, undefined]) // 一个都没拿到 ⇒ null（这次没取到），不是「没有往里的一层」
+    expect(await kids(page(40, 40))).toEqual([1, 40, undefined])
+    expect(await kids(page(0, 0))).toEqual([1, 0, undefined])
+  })
+
   it('第二页没拿到 ⇒ 第一页的兄弟照留（残缺 bundle）并记日志；不足一页时不翻页', async () => {
     const log = jest.fn()
     const f = jest.fn()

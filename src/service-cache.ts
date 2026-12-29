@@ -35,6 +35,8 @@ export interface CachedReadDeps {
 /** 造一个带自己状态的 `cached`：正在取的键（并发合并用）与刚刚没问成的键（退避用）都只在这一个实例里。 */
 export function createCachedRead({ hostCache, clock, log }: CachedReadDeps): CachedRead {
   const inflight = new Map<string, Promise<unknown>>()
+  /** 正在取、其间宿主缓存里已经读到取全的键：晚回来的残缺那份不再记下 */
+  const overtaken = new Set<string>()
   /**
    * 刚刚没问成或没取全的键。值是 'null' 或 'throw'（那一次是回了 null 还是抛了错），或 `{ value }`（没取全、不能写回的那一份）。
    * 只在进程里，最多 500 个。
@@ -57,6 +59,7 @@ export function createCachedRead({ hostCache, clock, log }: CachedReadDeps): Cac
         const hit = await cache.get(key)
         // null 也是未命中：服务层从不写 null（「没问成」不缓存），而常见的 KV 在没有这一条时回的就是 null
         if (hit !== undefined && hit !== null) {
+          if (inflight.has(key)) overtaken.add(key)
           await backoff.delete?.(key) // 宿主缓存里有了（可能是别的实例写的）：手上记着的那份作废
           return hit as T
         }
@@ -80,7 +83,7 @@ export function createCachedRead({ hostCache, clock, log }: CachedReadDeps): Cac
         }
         if (v === null && external && failed()) await backoff.set(key, 'null', RETRY_BACKOFF_SECONDS)
         if (v !== null && !storable(v)) {
-          if (external) await backoff.set(key, { value: v }, RETRY_BACKOFF_SECONDS)
+          if (external && !overtaken.has(key)) await backoff.set(key, { value: v }, RETRY_BACKOFF_SECONDS)
         } else if (v !== null && cache) {
           try { await cache.set(key, v, seconds) } catch (e) {
             log('[evidence.service] cache set failed', { kind: key.split('|')[1], error: e instanceof Error ? e.message : String(e) })
@@ -89,6 +92,7 @@ export function createCachedRead({ hostCache, clock, log }: CachedReadDeps): Cac
         return v
       } finally {
         inflight.delete(key)
+        overtaken.delete(key)
       }
     })()
     inflight.set(key, p)
