@@ -148,6 +148,25 @@ describe('别的刷新已经换成新版', () => {
   })
 
   // @spec SMV-HOST-024
+  it('宿主的时钟不走、别人只改了分片的先后：也算换过，停手', async () => {
+    const h = host()
+    const fixed = (r: Release, store: CommunityShardStore) => refreshCommunityShards({ base: BASE, get: r.get, sha256: sha, store, now: () => new Date('2026-12-01T00:00:00Z') })
+    await fixed(V1, h.store)
+    const files = { a: await (await V1.get(`${BASE}/a.jsonl`)).text(), b: await (await V1.get(`${BASE}/b.jsonl`)).text() }
+    const manifest = JSON.parse(await (await V1.get(`${BASE}/manifest.json`)).text()) as { shards: unknown[] }
+    const swapped: Release = {
+      ...V1,
+      get: async (url) => (url.endsWith('/manifest.json')
+        ? { status: 200, async text() { return JSON.stringify({ ...manifest, shards: [...manifest.shards].reverse() }) } }
+        : url.endsWith('.jsonl') ? { status: 200, async text() { return url.endsWith('a.jsonl') ? files.a : files.b } } : { status: 404, async text() { return '' } }),
+    }
+    let done = false
+    const slow: Release = { ...V3, get: async (url) => { if (!done) { done = true; await fixed(swapped, h.inner) } return V3.get(url) } }
+    expect(await fixed(slow, h.store)).toMatchObject({ status: 'failed', reason: 'superseded' })
+    expect(await h.seen()).toEqual(['b1', 'a1'])
+  })
+
+  // @spec SMV-HOST-024
   it('开头还没有索引、期间别人完成了首次刷新：停手；重读那一下存储抛错 ⇒ store_error，什么都不写', async () => {
     const h = host()
     expect(await h.refresh(overtaken(h, V1, [V2]))).toMatchObject({ status: 'failed', reason: 'superseded' })
@@ -162,6 +181,25 @@ describe('别的刷新已经换成新版', () => {
 })
 
 describe('清理不删有人要用的键', () => {
+  // @spec SMV-HOST-025
+  it('开头还在 retired 里的键，期间被别的刷新重新记进 pending 并写好了：不删，对方换上之后读得到', async () => {
+    const h = host()
+    await h.refresh(V1)
+    await h.refresh(V2) // a1 退下来
+    const a1 = V1.key('a.jsonl')
+    const mine: Release = {
+      ...V3,
+      get: async (url) => { // 别的刷新正要换回 V1：记了 pending、写好了分片，还没换索引
+        const i = await h.index()
+        if (!i.pending.includes(a1)) { await h.inner.writeIndex({ ...i, pending: [a1] }); await h.inner.writeShard(a1, [work(1, 'a1')]) }
+        return V3.get(url)
+      },
+    }
+    expect(await h.refresh(mine)).toMatchObject({ status: 'updated', cleaned: 0 })
+    expect(h.inner.keys()).toContain(a1)
+    expect((await h.index()).pending).toContain(a1)
+  })
+
   // @spec SMV-HOST-025
   it('期间别的刷新刚记下的 pending：不删，仍留在清单里；这一版照常换上', async () => {
     const h = host()

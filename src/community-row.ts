@@ -8,6 +8,7 @@
 import type { EvidenceAnnotation, EvidenceAnnotationPayload, EvidenceDirection, EvidenceRowEffectInput } from './types'
 import { actorKey, later } from './latest-per-actor'
 import { isPerson, text, tierRank } from './community-shared'
+import { normalizeTag } from './tags'
 
 export interface RowFigures { effect: EvidenceRowEffectInput | null; direction: EvidenceDirection | null }
 type RowPayload = Extract<EvidenceAnnotationPayload, { kind: 'row' }>
@@ -30,7 +31,7 @@ export interface RowHistory {
   proposers: ReadonlySet<string>
   /** 已被编辑写明理由的改数取代的认可：不再计票 */
   superseded: ReadonlySet<EvidenceAnnotation>
-  /** 光点的认可发出时，生效的是哪一份 */
+  /** 每条表态说的是哪一份：认可看发出时生效的那份（那时还没有人提 ⇒ null）；没写理由、当成认可收下的提交看它认可的那份；自己提的不在里面 */
   seen: ReadonlyMap<EvidenceAnnotation, RowProposal | null>
   /** 编辑层改数没写理由、被挡下的提交 */
   refused: readonly EvidenceAnnotation[]
@@ -41,22 +42,30 @@ interface Approval { rank: number; content: RowProposal; by: EvidenceAnnotation 
 const figures = ({ payload }: EvidenceAnnotation): RowFigures | null =>
   (payload?.kind === 'row' ? payload : payload?.kind === 'review' ? payload.re_extraction ?? null : null)
 const isRowProposal = (a: EvidenceAnnotation): a is RowProposal => a.op === 'add' && a.payload?.kind === 'row'
+const SLOT = ['outcome', 'comparison', 'population', 'timepoint', 'unit', 'analysis', 'kind'] as const
+/** 两份说的是同一个结局位置（不计大小写与空白）：给旧位置的认可，换了位置就不算 */
+const sameSlot = (a: RowPayload, b: RowPayload) =>
+  SLOT.every((f) => (normalizeTag(a.context?.[f]) ?? a.context?.[f] ?? null) === (normalizeTag(b.context?.[f]) ?? b.context?.[f] ?? null))
 /** 只补了原来空着的出处：数字与决定归在哪一格的语境都一个不差 */
 function onlyFillsLocator(held: RowPayload, next: RowPayload, identical: RowRules['identical']): boolean {
-  const slot = ['outcome', 'comparison', 'population', 'timepoint', 'unit', 'analysis', 'kind'] as const
-  const sameSlot = slot.every((f) => held.context?.[f] === next.context?.[f])
-  return sameSlot && !text(held.context?.locator) && text(next.context?.locator) && identical(held, next)
+  const untouched = SLOT.every((f) => held.context?.[f] === next.context?.[f])
+  return untouched && !text(held.context?.locator) && text(next.context?.locator) && identical(held, next)
 }
 const newestFirst = (x: { by: EvidenceAnnotation }, y: { by: EvidenceAnnotation }) => (later(x.by, y.by) ? -1 : 1)
+/** 名次高的在前，同层取最新 */
+const byRank = (x: Approval, y: Approval) => x.rank - y.rank || newestFirst(x, y)
 
 /** 编辑层没人核过时取哪一份：真人在前、模型在后；比例裁决那一层及以上在前；提出的人还在主张的在前；都一样取最新。 */
-function freshest(proposals: readonly RowProposal[], latest: ReadonlyMap<string, EvidenceAnnotation>, { quorumRank, same }: RowRules): RowProposal | null {
+function freshest(
+  proposals: readonly RowProposal[], latest: ReadonlyMap<string, EvidenceAnnotation>, seen: RowHistory['seen'], { quorumRank, same }: RowRules,
+): RowProposal | null {
   const stillClaimed = (p: RowProposal) => {
     const now = latest.get(actorKey(p.by))
     if (now === p) return true
     if (!now || now.op !== 'endorse') return false
-    const own = figures(now)
-    return !own || same(p.payload, own)
+    // 改口认可了：他那时看到的（附了复录就看复录的数）还是自己这一份，才算还在主张
+    const then = seen.get(now)
+    return !!then && sameSlot(p.payload, then.payload) && same(p.payload, figures(now) ?? then.payload)
   }
   const order = (p: RowProposal) => (isPerson(p) ? (tierRank(p.by.tier) <= quorumRank ? 0 : 2) : 4) + (stillClaimed(p) ? 0 : 1)
   return proposals.map((p) => ({ by: p, order: order(p) })).sort((x, y) => x.order - y.order || newestFirst(x, y))[0]?.by ?? null
@@ -74,22 +83,28 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const editorial = (a: EvidenceAnnotation) => isPerson(a) && tierRank(a.by.tier) < rules.quorumRank
   /** 最说了算的那条认可；给了 `from` 就只看名次不小于它的层（同层与更低） */
   const governing = (from = 0) =>
-    [...approvals.values()].filter((x) => x.rank >= from).sort((x, y) => x.rank - y.rank || newestFirst(x, y))[0] ?? null
-  const current = () => governing()?.content ?? freshest(proposals, latest, rules)
+    [...approvals.values()].filter((x) => x.rank >= from).sort(byRank)[0] ?? null
+  /** 被更高层改数取代、但本人没改口的认可：改数的人在场时不作数，仍拿来挡没写理由的改数 */
+  const displaced = (from: number) => [...replaced].reverse().flatMap((given) => given.filter(({ by }) => latest.get(actorKey(by.by)) === by).sort(byRank))
+    .find((x) => x.rank >= from) ?? null
+  const current = () => governing()?.content ?? freshest(proposals, latest, seen, rules)
   const approve = (a: EvidenceAnnotation, content: RowProposal) => approvals.set(actorKey(a.by), { rank: tierRank(a.by.tier), content, by: a })
 
   /** 提出一份数字；编辑层改已经核过的数又没写理由 ⇒ 挡下，回 false */
   const propose = (a: RowProposal): boolean => {
     const rank = tierRank(a.by.tier)
     // 与同层、更低层已核过的比：更高层的人在场时也一样，免得他一收回，没写理由的数就生效
-    const held = editorial(a) ? governing(rank)?.content ?? null : null
-    if (held && !text(a.note) && !rules.same(held.payload, a.payload)) return false
+    const bare = editorial(a) && !text(a.note)
+    const top = bare ? governing()?.content : null
+    const held = !bare ? null : top && rules.same(top.payload, a.payload) ? top : (governing(rank) ?? displaced(rank))?.content ?? null
+    if (held && !rules.same(held.payload, a.payload)) return false
     proposals.push(a)
     latest.set(actorKey(a.by), a)
     if (!editorial(a)) return true
     // 对得上又没写理由：算一次认可，生效的仍是原来那份——不然容差以内一次挪一点，数字就悄悄变了
-    if (held && !text(a.note) && !onlyFillsLocator(held.payload, a.payload, rules.identical)) { approve(a, held); return true }
-    const others = [...approvals].filter(([, given]) => given.rank >= rank && !rules.same(a.payload, given.content.payload))
+    if (held && !onlyFillsLocator(held.payload, a.payload, rules.identical)) { seen.set(a, held); approve(a, held); return true }
+    const moved = (from: RowPayload) => !rules.same(a.payload, from) || !sameSlot(a.payload, from)
+    const others = [...approvals].filter(([, given]) => given.rank >= rank && moved(given.content.payload))
     for (const [key] of others) approvals.delete(key)
     if (others.length > 0) replaced.push(others.map(([, given]) => given))
     approve(a, a)
@@ -124,13 +139,13 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     if (approvals.size > 0) return
     // 没有可退的：先前被挡下的提交重新算
     const waiting = [...refused.values()].sort((x, y) => (later(x, y) ? 1 : -1))
-    refused.clear()
-    waiting.forEach(take)
+    refused.clear(); waiting.forEach(take)
     // 编辑先前附的复录当时对不上、现在与生效的对上了：从这时起算他核过
     const content = current()
     for (const now of latest.values()) {
       const own = now.op === 'endorse' && editorial(now) ? figures(now) : null
-      if (approvals.size === 0 && content && own && rules.same(content.payload, own)) approve(now, content)
+      const then = seen.get(now)
+      if (approvals.size === 0 && content && own && then && sameSlot(content.payload, then.payload) && rules.same(content.payload, own)) approve(now, content)
     }
   }
   ordered.forEach(take)
@@ -155,14 +170,18 @@ export function weighRowStance(a: EvidenceAnnotation, { content, proposers, supe
   if (a.op === 'dispute') return own && !matches && isPerson(a) ? { ...plain, conflict: 'noted' } : plain
   if (a.op !== 'add' && a.op !== 'endorse') return plain
   if (superseded.has(a)) return { ...plain, counted: false }
+  if (!own && a.op === 'add') return plain
+  // 说的是哪一份。还没有人提就先认可的，不知道他认的是哪个结局：不算票，带着复录也一样
+  const then = isRowProposal(a) ? seen.get(a) ?? a : seen.get(a)
+  if (content ? !then : !own) return { ...plain, counted: false }
+  const samePlace = !!then && !!content && sameSlot(content.payload, then.payload)
   if (!own) {
-    if (a.op === 'add') return plain
-    // 光点的认可只算给发出时生效的那份数字：数字后来换了，这一票不跟着走
-    const then = seen.get(a)
+    // 光点的认可只算给发出时生效的那份：数字或结局后来换了，这一票不跟着走
     const mayCount = !rules.requireReExtraction || tierRank(a.by.tier) < rules.quorumRank
-    return { ...plain, counted: mayCount && !!then && !!content && rules.same(content.payload, then.payload) }
+    return { ...plain, counted: mayCount && samePlace && rules.same(content.payload, then.payload) }
   }
   if (matches) {
+    if (!samePlace) return { ...plain, counted: false }
     const unseen = a.op === 'endorse' && a.payload.kind === 'review' && !a.payload.peeked
     return { ...plain, blind: unseen && isPerson(a) && !proposers.has(actorKey(a.by)) }
   }

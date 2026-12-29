@@ -16,6 +16,7 @@ import { normalizeWorkId } from './tagging'
 import { workRefOfKey } from './workref'
 import { DEFAULT_COMMUNITY_POLICY } from './community-decide'
 import { isRecord, text } from './community-shared'
+import { safeHttpUrl } from './url'
 
 /** 名片进仓 / 进导出之前把摘要置空：摘要不是 CC0 的一部分，只在浏览器里现取现显。 */
 export function publicWorkCard(card: EvidenceWorkCard): EvidenceWorkCard {
@@ -221,7 +222,7 @@ function readCard(raw: Record<string, unknown>, { path, issues }: EntryCtx): Evi
       keywords: strs(c.keywords, 20), mesh: strs(c.mesh, 50), abstract: null, language: text(c.language) ? c.language : null,
       cited_by_count: count(c.cited_by_count),
       is_open_access: typeof c.is_open_access === 'boolean' ? c.is_open_access : null,
-      oa_url: text(c.oa_url) && /^https?:\/\//i.test(c.oa_url) ? c.oa_url : null, is_retracted: c.is_retracted === true,
+      oa_url: safeHttpUrl(c.oa_url), is_retracted: c.is_retracted === true,
     }
   }
   return card

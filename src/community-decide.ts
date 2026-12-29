@@ -203,7 +203,9 @@ function screenEligibility(group: readonly EvidenceAnnotation[], policy: Evidenc
     quorumRank, requireReExtraction: policy.row.require_re_extraction,
     // 同一份与自己总是对得上（哪怕里面有写坏的数）
     same: (x, y) => x === y || matchReExtraction(x, y, policy.row.tolerance).match,
-    identical: (x, y) => x === y || matchReExtraction(x, y, { relative: 0, absolute: 0 }).match,
+    // p 值也要逐位相同：比对规则只看它的 3 位有效数字
+    identical: (x, y) => x === y
+      || (matchReExtraction(x, y, { relative: 0, absolute: 0 }).match && (x.effect?.p_value ?? null) === (y.effect?.p_value ?? null)),
   }
   return { kind, quorumRank, voices, rowRules }
 }
@@ -352,7 +354,8 @@ export function reconcileRows(
   }
   const groups = new Map<string, Array<(typeof rows)[number]>>()
   for (const r of rows) {
-    if (!COUNTED.includes(r.decision.state) && !(r.decision.state === 'pending' && r.decision.issues.includes('needs_re_extraction'))) continue
+    // 票还不够的待定行也比；缺出处而待定的不比
+    if (!COUNTED.includes(r.decision.state) && !(r.decision.state === 'pending' && !r.decision.issues.includes('missing_locator'))) continue
     const k = slot(r)
     groups.set(k, [...(groups.get(k) ?? []), r])
   }

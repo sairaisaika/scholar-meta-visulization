@@ -260,17 +260,18 @@ async function readStored(store: CommunityShardStore): Promise<Leftovers | Faile
   return { prev, active, pending, retired }
 }
 
-/** 生效的是哪一版：导出根、取回的时刻、每个路径用哪一片、附带文件与清单元信息。没有可用的一版一律算同一种。 */
+/** 生效的是哪一版：导出根、取回的时刻、分片的次序、每个路径用哪一片、附带文件与清单元信息。没有可用的一版一律算同一种。 */
 function versionOf(index: CommunityShardIndex | null): string {
   if (!index) return 'none'
   return JSON.stringify([
-    index.base, index.fetched_at, Object.keys(index.shards).sort().map((p) => [p, index.shards[p]!.key]),
+    index.base, index.fetched_at, index.manifest.shards.map((sh) => sh.path), Object.keys(index.shards).sort().map((p) => [p, index.shards[p]!.key]),
     EXTRA_FILES.map((n) => index.extras[n].sha256), manifestMeta(index.manifest),
   ])
 }
 
 /**
- * 清掉上次留下的键。只删**开头与重读时都列着**的：期间才记下的是别的刷新的，不碰，原样留在清单里。
+ * 清掉上次留下的键。只删**开头与重读时都列着**的：期间才记下的是别的刷新的，不碰，原样留在清单里——
+ * 开头只在 `retired`、重读时进了 `pending` 的也一样：那是别的刷新正要重新用它。
  * 生效清单里的键不删；这一版要用的键（`using`）也不删——写到一半的、改回旧内容的，原地重写就是同样的内容。
  */
 async function cleanLeftovers(
@@ -279,7 +280,8 @@ async function cleanLeftovers(
   const known = new Set([...start.pending, ...start.retired])
   const gone = new Set<string>(again.active)
   for (const key of new Set([...again.pending, ...again.retired])) {
-    if (!known.has(key) || again.active.has(key) || using.has(key)) continue
+    const claimed = again.pending.includes(key) && !start.pending.includes(key)
+    if (!known.has(key) || claimed || again.active.has(key) || using.has(key)) continue
     if ((await port(() => store.deleteShard(key))).ok) { progress.cleaned++; gone.add(key) } else progress.cleanup_failed++
   }
   const pending = again.pending.filter((k) => !gone.has(k))

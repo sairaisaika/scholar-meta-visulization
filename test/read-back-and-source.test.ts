@@ -5,7 +5,7 @@
 import { readCommunityExport } from '../src/community'
 import { EVIDENCE_MESSAGES, mergeMessages } from '../src/messages'
 import { createOpenAlexClient } from '../src/openalex'
-import { presentCommunityDecision, presentCommunityWork, presentEvidenceMap, presentFrames } from '../src/present'
+import { presentCommunityDecision, presentCommunityWork, presentEvidenceMap, presentFrames, presentView } from '../src/present'
 import { createEvidenceService, createMemoryBindingStore, createMemoryOnsiteSource } from '../src/service'
 import type { ExternalEvidenceSource, ExternalLevel } from '../src/service'
 import { buildSynthesisTable, summarizeFrames, synthesisFrameKey } from '../src/synthesis'
@@ -28,6 +28,12 @@ describe('读回：数值范围与问题码', () => {
   it.each([-1, 1.5, NaN, Infinity, '3', null])('「不确定」人数、年份、被引数是 %p', (bad) => {
     const { work, issues } = readWork({ unsure: bad, card: { title: 'T', year: bad === -1 ? 2020.5 : bad, cited_by_count: bad } })
     expect([work.unsure, work.card!.year, work.card!.cited_by_count, issues]).toEqual([0, null, null, []])
+  })
+  // @spec SMV-HOST-026
+  it.each([['https://example.org:99999/'], ['https://real.org@evil.example/'], ['javascript:alert(1)']])('名片的全文链接 %s 不交给界面', (oa_url) => {
+    const { work } = readWork({ card: { title: 'T', oa_url } })
+    expect(work.card!.oa_url).toBeNull()
+    expect(readWork({ card: { title: 'T', oa_url: 'https://example.org:8443/a?b=c' } }).work.card!.oa_url).toBe('https://example.org:8443/a?b=c')
   })
   // @spec SMV-HOST-020
   it('合格的照收（0 也是数）；公元前的年份是整数，不管', () => {
@@ -57,6 +63,12 @@ describe('不认识的代码：印代码原文', () => {
     const v = presentCommunityDecision(d, { locale })
     expect(v.kind_text).toBe('constructor')
     expect(v.issues_text).toEqual([EVIDENCE_MESSAGES[locale as 'zh'].communityIssue.missing_locator, 'brand_new_issue', 'toString'])
+  })
+  // @spec SMV-HOST-019
+  it.each(['new_metric', 'constructor'])('汇总那一句遇到不认识的度量 %s：印原文', (metric) => {
+    const estimate = { metric: metric as never, estimate: 0.2, ci_low: 0.1, ci_high: 0.3, pi_low: 0, pi_high: 0.4, i2: 0.1, tau2: 0, k: 5 }
+    const v = presentView({ kind: 'forest', usable: 5, total: 5, downgrade_reason: null }, { allowed: true, reason: 'ok', studies: 5, estimate } as never, { locale: 'zh' })
+    expect(v.estimate_text).toContain(`用${metric}算`)
   })
   // @spec SMV-HOST-019
   it('宿主自己拼的裁决里带着怪核验档、怪度量、怪方向：也印原文，不印 undefined 或函数', () => {
@@ -92,7 +104,20 @@ describe('合成表：不认识的度量与分格', () => {
     expect(table.facets).toHaveLength(2)
     expect(table.facets[0]!.pooling).toMatchObject({ allowed: true })
     expect(table.facets[1]).toMatchObject({ record_ids: ['bad'], pooling: null, blockers: ['unsupported_kind_metric', 'mixed_metrics'] })
-    expect(presentFrames(summarizeFrames(table), { locale: 'en' }).map((f) => f.title).join()).not.toMatch(/undefined|native code/)
+    const titles = presentFrames(summarizeFrames(table), { locale: 'en' }).map((f) => f.title)
+    expect(titles.join()).not.toMatch(/undefined|native code/)
+    expect(titles.filter((t) => t.includes('constructor'))).toHaveLength(1)
+  })
+  // @spec SMV-SYNTH-011
+  it('解析到的干预不同：分两组，不合成一个数记在第一种干预名下；都没解析到的照旧同组、键的写法不变', () => {
+    const on = (id: string, intervention?: string, analysis = 'ITT') => ctx(id, { analysis, ...(intervention ? { concept_ids: { intervention } } : {}) })
+    const ids = ['a', 'b', 'c', 'd', 'e']
+    const table = buildSynthesisTable(ids.map((id) => rec(id)), ids.map((id, i) => on(id, i < 2 ? 'c:intervention/a' : 'c:intervention/b', i < 2 ? 'ITT' : 'itt')))
+    expect(table.facets.map((f) => [f.record_ids, f.pooling?.allowed ?? false])).toEqual([[['a', 'b'], false], [['c', 'd', 'e'], false]])
+    expect(summarizeFrames(table).map((f) => f.facets.intervention).sort()).toEqual(['c:intervention/a', 'c:intervention/b'])
+    expect(buildSynthesisTable([rec('a'), rec('b')], [on('a', 'c:intervention/a'), on('b')]).facets).toHaveLength(2)
+    expect(buildSynthesisTable([rec('a'), rec('b')], [on('a'), on('b')]).facets).toHaveLength(1)
+    expect(JSON.parse(synthesisFrameKey(on('a'), rec('a')))).toHaveLength(10)
   })
   // @spec SMV-SYNTH-010
   it('分析方式不分大小写；自由文字去首尾空格、合并连续空白；原文照显', () => {

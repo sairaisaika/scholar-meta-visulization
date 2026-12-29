@@ -3255,7 +3255,7 @@
           "role": "declaration",
           "reason": "研究/结果/时间/单位/出处的上下文",
           "line": 15,
-          "sha256": "a2ea6fcd140d67d5b7a3832e2abcc983738e12bb6964783acc50344128e233c9"
+          "sha256": "b191aa15366cc8de429a1b17bfccec9da9a9d79c9fa92007ab4addddcbe28205"
         },
         {
           "id": "producer",
@@ -3264,7 +3264,7 @@
           "role": "implementation",
           "reason": "结构化多结局收口",
           "line": 65,
-          "sha256": "a2ea6fcd140d67d5b7a3832e2abcc983738e12bb6964783acc50344128e233c9"
+          "sha256": "b191aa15366cc8de429a1b17bfccec9da9a9d79c9fa92007ab4addddcbe28205"
         },
         {
           "id": "consumer",
@@ -3272,8 +3272,8 @@
           "needle": "export function buildSynthesisTable",
           "role": "consumer",
           "reason": "分面表与独立性闸",
-          "line": 120,
-          "sha256": "a2ea6fcd140d67d5b7a3832e2abcc983738e12bb6964783acc50344128e233c9"
+          "line": 122,
+          "sha256": "b191aa15366cc8de429a1b17bfccec9da9a9d79c9fa92007ab4addddcbe28205"
         },
         {
           "id": "effect-traits",
@@ -3538,8 +3538,8 @@
           "needle": "export function buildSynthesisTable",
           "role": "consumer",
           "reason": "结果行的分面键与汇总闸——「加上这篇后」预览的依据",
-          "line": 120,
-          "sha256": "a2ea6fcd140d67d5b7a3832e2abcc983738e12bb6964783acc50344128e233c9"
+          "line": 122,
+          "sha256": "b191aa15366cc8de429a1b17bfccec9da9a9d79c9fa92007ab4addddcbe28205"
         }
       ]
     },
@@ -3788,7 +3788,7 @@
           "role": "implementation",
           "reason": "全部断言种类的裁决（标签 / 分面单选 / 结果行整行原子）",
           "line": 90,
-          "sha256": "634ae301fe9df2046448eecb168d30cd96434d2821cd80890cfae94ffd6ba64b"
+          "sha256": "5b8425ba70e81c93476e2f6b7643a2fd2a4ff80ea43786ac56eb135cea5fd5c9"
         },
         {
           "id": "read",
@@ -3796,8 +3796,8 @@
           "needle": "export function readCommunityExport",
           "role": "implementation",
           "reason": "导出验形：契约主次版本、摘要置空、坏条目逐条报",
-          "line": 315,
-          "sha256": "d97fe32ea0cd50c003cc23d94bcbe34839fa2049b7b25f32d5b397ecaaec3457"
+          "line": 316,
+          "sha256": "b4c707b435bf3d43b7872938fc1c4163fb1eb94c696ef840f49e18991a006303"
         },
         {
           "id": "ports",
@@ -4010,8 +4010,8 @@
           "needle": "export function readCommunityExport",
           "role": "contract",
           "reason": "导出读回自检与宿主读取共用的验形",
-          "line": 315,
-          "sha256": "d97fe32ea0cd50c003cc23d94bcbe34839fa2049b7b25f32d5b397ecaaec3457"
+          "line": 316,
+          "sha256": "b4c707b435bf3d43b7872938fc1c4163fb1eb94c696ef840f49e18991a006303"
         }
       ]
     },
@@ -4398,7 +4398,7 @@
           "role": "contract",
           "reason": "分片存储的增量刷新：按内容寻址、先记 pending 再写分片、最后换索引；读取、体检与分片版的合并在同一文件",
           "line": 145,
-          "sha256": "3b542040484354af6648c742f5977efd15ae36b96c5662c7eabe588c3ea368fe"
+          "sha256": "e226e7b0d64a5a37fbf1948a6db1aa5cbde1e97864092efd4dbdac86808b46e1"
         }
       ]
     },
@@ -4582,7 +4582,7 @@
           "role": "declaration",
           "reason": "宿主实现的存储端口：读 / 写索引，读 / 写 / 删一个分片",
           "line": 67,
-          "sha256": "3b542040484354af6648c742f5977efd15ae36b96c5662c7eabe588c3ea368fe"
+          "sha256": "e226e7b0d64a5a37fbf1948a6db1aa5cbde1e97864092efd4dbdac86808b46e1"
         },
         {
           "id": "index",
@@ -4591,7 +4591,7 @@
           "role": "declaration",
           "reason": "索引：生效的分片清单、附带文件、两张待清理的键清单",
           "line": 41,
-          "sha256": "3b542040484354af6648c742f5977efd15ae36b96c5662c7eabe588c3ea368fe"
+          "sha256": "e226e7b0d64a5a37fbf1948a6db1aa5cbde1e97864092efd4dbdac86808b46e1"
         },
         {
           "id": "refresh",
@@ -4601,7 +4601,7 @@
           "reason": "增量刷新：按内容寻址、先记 pending 再写分片、最后换索引",
           "visibility": "public",
           "line": 145,
-          "sha256": "3b542040484354af6648c742f5977efd15ae36b96c5662c7eabe588c3ea368fe"
+          "sha256": "e226e7b0d64a5a37fbf1948a6db1aa5cbde1e97864092efd4dbdac86808b46e1"
         },
         {
           "id": "read",
@@ -4610,8 +4610,8 @@
           "role": "implementation",
           "reason": "按标签键只读相关分片，跨片去重，读不到如实报",
           "visibility": "public",
-          "line": 401,
-          "sha256": "3b542040484354af6648c742f5977efd15ae36b96c5662c7eabe588c3ea368fe"
+          "line": 403,
+          "sha256": "e226e7b0d64a5a37fbf1948a6db1aa5cbde1e97864092efd4dbdac86808b46e1"
         },
         {
           "id": "merge",
@@ -4619,8 +4619,8 @@
           "needle": "export async function mergeCommunityRecordsFromShards",
           "role": "consumer",
           "reason": "与整份快照的合并共用同一段代码；读不成返回原因，不抛",
-          "line": 519,
-          "sha256": "3b542040484354af6648c742f5977efd15ae36b96c5662c7eabe588c3ea368fe"
+          "line": 521,
+          "sha256": "e226e7b0d64a5a37fbf1948a6db1aa5cbde1e97864092efd4dbdac86808b46e1"
         },
         {
           "id": "memory",
@@ -4629,8 +4629,8 @@
           "role": "implementation",
           "reason": "端口的内存参考实现（测试与示例）",
           "visibility": "public",
-          "line": 543,
-          "sha256": "3b542040484354af6648c742f5977efd15ae36b96c5662c7eabe588c3ea368fe"
+          "line": 545,
+          "sha256": "e226e7b0d64a5a37fbf1948a6db1aa5cbde1e97864092efd4dbdac86808b46e1"
         }
       ]
     },
@@ -4866,8 +4866,8 @@
           "needle": "export function synthesisFrameKey",
           "role": "contract",
           "reason": "结果行的同框规则；论文层框架不能比它宽",
-          "line": 106,
-          "sha256": "a2ea6fcd140d67d5b7a3832e2abcc983738e12bb6964783acc50344128e233c9"
+          "line": 107,
+          "sha256": "b191aa15366cc8de429a1b17bfccec9da9a9d79c9fa92007ab4addddcbe28205"
         }
       ]
     },
@@ -5087,8 +5087,8 @@
           "needle": "export function synthesisFrameKey",
           "role": "contract",
           "reason": "结果行的同框规则；论文层框架不能比它宽",
-          "line": 106,
-          "sha256": "a2ea6fcd140d67d5b7a3832e2abcc983738e12bb6964783acc50344128e233c9"
+          "line": 107,
+          "sha256": "b191aa15366cc8de429a1b17bfccec9da9a9d79c9fa92007ab4addddcbe28205"
         }
       ]
     },
@@ -5296,8 +5296,8 @@
           "needle": "export function synthesisFrameKey",
           "role": "contract",
           "reason": "结果行的同框规则；论文层框架不能比它宽",
-          "line": 106,
-          "sha256": "a2ea6fcd140d67d5b7a3832e2abcc983738e12bb6964783acc50344128e233c9"
+          "line": 107,
+          "sha256": "b191aa15366cc8de429a1b17bfccec9da9a9d79c9fa92007ab4addddcbe28205"
         }
       ]
     },
@@ -5486,8 +5486,8 @@
           "needle": "export function synthesisFrameKey",
           "role": "contract",
           "reason": "同框与汇总的闸：第一张真实汇总图要过的条件",
-          "line": 106,
-          "sha256": "a2ea6fcd140d67d5b7a3832e2abcc983738e12bb6964783acc50344128e233c9"
+          "line": 107,
+          "sha256": "b191aa15366cc8de429a1b17bfccec9da9a9d79c9fa92007ab4addddcbe28205"
         }
       ]
     },

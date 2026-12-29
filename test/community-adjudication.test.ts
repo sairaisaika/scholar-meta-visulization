@@ -187,6 +187,75 @@ describe('编辑改已经核过的数字', () => {
   })
 })
 
+const LAX: EvidenceCommunityPolicy = { ...DEFAULT_COMMUNITY_POLICY, row: { ...DEFAULT_COMMUNITY_POLICY.row, require_re_extraction: false } }
+const about = (n: number, by: EvidenceTagActor, outcome: string, value: number, note: string | null = null) =>
+  ann(n, by, 'row', 'add', ROW, { ...input(value), context: { ...input(value).context, outcome } }, note)
+
+// @spec SMV-ROW-010, SMV-ROW-012
+describe('维护者改过数之后', () => {
+  const start = [row(1, ed, -0.42), row(2, mt, -0.24, 'corrected')]
+  it('编辑没写理由再提别的数，不趁维护者收回时生效；写了理由的才轮到', () => {
+    expect(one([...start, row(3, ed2, -0.6), review(4, mt, 'unsure')])).toMatchObject({ state: 'confirmed', decided_by: 'editor', effective_id: 'a01', issues: ['extraction_conflict'] })
+    expect(one([...start, row(3, ed, -0.6), review(4, mt, 'unsure')])).toMatchObject({ effective_id: 'a01', issues: ['extraction_conflict'] })
+    expect(one([...start, row(3, ed2, -0.6, 'reread'), review(4, mt, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a03' })
+  })
+  it('编辑提的与维护者改成的一样：算认可维护者那份，不标冲突；维护者收回后仍按那份', () => {
+    expect(one([...start, row(3, ed2, -0.24)])).toMatchObject({ decided_by: 'maintainer', effective_id: 'a02', issues: [] })
+    expect(one([...start, row(3, ed2, -0.24), review(4, mt, 'unsure')])).toMatchObject({ state: 'confirmed', decided_by: 'editor', effective_id: 'a02', issues: [] })
+  })
+})
+
+// @spec SMV-ROW-010
+it('提出之前的认可，带着复录也不算：复录只有数字，那时还不知道这一行说的是哪个结局', () => {
+  expect(one([review(1, ed, 'endorse', ROW, -0.42), row(2, c1, -0.42)])).toMatchObject({
+    state: 'pending', decided_by: 'contributor', verification: 'single', re_extractions: 0, effective_id: 'a02', support: { contributor: { add: 1, remove: 0 } },
+  })
+  expect(one([review(1, c2, 'endorse', ROW, -0.42), row(2, c1, -0.42)])).toMatchObject({ state: 'pending', verification: 'single', re_extractions: 0, quorum: { n: 1 } })
+})
+
+// @spec SMV-ROW-011
+it('平台不要求复录时，收回了自己那份的人再光点认可，认的是当时生效的别人那份，不把自己撤回的数字带回来', () => {
+  expect(one([row(1, c1, -0.42), row(2, c2, -0.24), review(3, c2, 'unsure'), review(4, c2, 'endorse')], LAX))
+    .toMatchObject({ state: 'accepted', effective_id: 'a01', issues: [], quorum: { n: 2, add: 2 } })
+  expect(one([row(1, c1, -0.42), row(2, c2, -0.24), review(3, c2, 'endorse')], LAX)).toMatchObject({ state: 'disputed', effective_id: 'a02' })
+})
+
+// @spec SMV-ROW-012
+describe('换了结局，给旧结局的认可不跟着走', () => {
+  it('编辑写理由换了结局、数字不变：先前编辑的认可不再计票；只差大小写与空格的不算换', () => {
+    expect(one([about(1, ed, 'ADHD-RS', -0.42), about(2, ed2, 'sleep', -0.42, 'different outcome')])).toMatchObject({ state: 'confirmed', effective_id: 'a02', support: { editor: { add: 1, remove: 0 } } })
+    expect(one([about(1, ed, 'ADHD-RS', -0.42), about(2, ed2, 'adhd-rs ', -0.42, 'tidy')])).toMatchObject({ effective_id: 'a02', support: { editor: { add: 2, remove: 0 } } })
+  })
+  it('贡献者自己换了结局：别人先前盲抄的复录与光点的认可都要重来', () => {
+    const list = [about(1, c1, 'ADHD-RS', -0.42), review(2, c2, 'endorse', ROW, -0.42)]
+    expect(one(list)).toMatchObject({ state: 'accepted', verification: 'double' })
+    expect(one([...list, about(3, c1, 'sleep', -0.42)])).toMatchObject({ state: 'pending', verification: 'single', re_extractions: 0, effective_id: 'a03', quorum: { n: 1 } })
+    expect(one([about(1, c1, 'ADHD-RS', -0.42), review(2, c2, 'endorse'), about(3, c1, 'sleep', -0.42)], LAX)).toMatchObject({ state: 'pending', quorum: { n: 1 } })
+  })
+})
+
+// @spec SMV-ROW-012
+it('只补出处的例外不许顺带改数，差在第四位有效数字的 p 值也不行', () => {
+  const at = (n: number, by: EvidenceTagActor, p_value: number, locator: string) =>
+    ann(n, by, 'row', 'add', ROW, { ...input(-0.42), effect: { ...input(-0.42).effect, p_value }, context: { ...input(-0.42).context, locator } })
+  expect(one([at(1, ed, 0.004, ''), at(2, ed2, 0.004001, 'Table 2')])).toMatchObject({ effective_id: 'a01', issues: ['missing_locator'] })
+  expect(one([at(1, ed, 0.004, ''), at(2, ed2, 0.004, 'Table 2')])).toMatchObject({ effective_id: 'a02', issues: [] })
+})
+
+// @spec SMV-ROW-013
+it('平台不要求复录时，换行号提的不同数字同样标得出来；缺出处而待定的行照旧不比', () => {
+  const made = (rowId: string, value: number, by: EvidenceTagActor, locator = 'Table 2') => {
+    const i = { ...input(value, rowId), context: { ...input(value, rowId).context, locator } }
+    return { input: i, decision: resolveAnnotations([ann(1, by, 'row', 'add', `row:${rowId}`, i)], LAX)[0]! }
+  }
+  const rows = [made('o1', -0.42, ed), made('o2', -0.24, c1)]
+  reconcileRows(rows, LAX)
+  expect(rows.map((r) => [r.decision.state, r.decision.issues])).toEqual([['confirmed', ['extraction_conflict']], ['disputed', ['competing_value']]])
+  const unlocated = [made('o1', -0.42, ed), made('o2', -0.24, ed2, '')]
+  reconcileRows(unlocated, LAX)
+  expect(unlocated.map((r) => [r.decision.state, r.decision.issues])).toEqual([['confirmed', []], ['pending', ['missing_locator']]])
+})
+
 // @spec SMV-ROW-013
 describe('同一个结局位置上换一个行号', () => {
   const at = (rowId: string, value: number, by: EvidenceTagActor, endorsedBy: EvidenceTagActor | null = null, blind: EvidenceTagActor | null = null) => {

@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 204 个：已实现 203，计划 1。
+场景 206 个：已实现 205，计划 1。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -45,7 +45,8 @@
 | SMV-HOST-001 | 导出里带了摘要会被清掉并报出来 | 已实现 | `test/community.test.ts` |
 | SMV-HOST-002 | 契约版本对不上就不读 | 已实现 | `test/community.test.ts` |
 | SMV-HOST-018 | 读回不造出读者会看到的假内容 | 已实现 | `test/community-read.test.ts` ×2 |
-| SMV-HOST-019 | 不认识的问题码与种类照样保留，显示时印代码原文 | 已实现 | `test/community-read.test.ts`、`test/read-back-and-source.test.ts` ×2 |
+| SMV-HOST-019 | 不认识的问题码与种类照样保留，显示时印代码原文 | 已实现 | `test/community-read.test.ts`、`test/read-back-and-source.test.ts` ×3 |
+| SMV-HOST-026 | 社区名片里不合格的全文链接按没有处理 | 已实现 | `test/read-back-and-source.test.ts` |
 | SMV-HOST-020 | 数值超出范围的当没有，标签缺键的报对问题码 | 已实现 | `test/community-read.test.ts` ×2、`test/read-back-and-source.test.ts` ×3 |
 | SMV-HOST-021 | 附带文件不是数组要点出来 | 已实现 | `test/community-read.test.ts` |
 | SMV-HOST-003 | 任何一步不成，原样交回上一份 | 已实现 | `test/community-plugin.test.ts`、`test/community-shards.test.ts` |
@@ -53,8 +54,8 @@
 | SMV-HOST-005 | 改了一篇，只下载它所在的那一片 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-006 | 写到一半出错，读的人看到的仍是上一版完整数据 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-023 | 一次没成的刷新，存储一个字不写、一个键不删 | 已实现 | `test/community-shards-concurrency.test.ts` ×2 |
-| SMV-HOST-024 | 刷新期间别的刷新已换成新版，后动手的停手，不写回旧版 | 已实现 | `test/community-shards-concurrency.test.ts` ×4 |
-| SMV-HOST-025 | 清理旧键时，不删这一版马上要用的键，也不删别的刷新刚记下的键 | 已实现 | `test/community-shards-concurrency.test.ts` ×2、`test/community-shards.test.ts` |
+| SMV-HOST-024 | 刷新期间别的刷新已换成新版，后动手的停手，不写回旧版 | 已实现 | `test/community-shards-concurrency.test.ts` ×5 |
+| SMV-HOST-025 | 清理旧键时，不删这一版马上要用的键，也不删别的刷新刚记下的键 | 已实现 | `test/community-shards-concurrency.test.ts` ×3、`test/community-shards.test.ts` |
 | SMV-HOST-007 | 按分片存与整份快照，装配出的记录逐字段相同 | 已实现 | `test/community-shards.test.ts` ×2 |
 | SMV-HOST-022 | 社区作品的主键就是 DOI、DOI 那一栏空着时，也认得出同一篇 | 已实现 | `test/community-records.test.ts` |
 | SMV-HOST-016 | 社区作品用别的编号记着外部索引里的同一篇时，也只留社区那条 | 已实现 | `test/community-plugin.test.ts`、`test/community-service.test.ts` |
@@ -204,10 +205,10 @@
 | SMV-ROW-007 | 同一个位置上两条成立的行数字不同，两条都是争议 | 已实现 | `test/community.test.ts` ×2 |
 | SMV-ROW-008 | 同一个位置上三条数字，不论先后，冲突的结论相同 | 已实现 | `test/community.test.ts` |
 | SMV-ROW-009 | 两条数字的差落在容差边上时，谁先谁后结论都一样 | 已实现 | `test/community.test.ts` |
-| SMV-ROW-010 | 编辑核过一条结果行之后，贡献者再提不同的数字，生效的仍是编辑核过的那份 | 已实现 | `test/community-adjudication.test.ts` ×3 |
-| SMV-ROW-011 | 两位贡献者对同一行提出不同的数字，不算互相支持 | 已实现 | `test/community-adjudication.test.ts` ×2 |
-| SMV-ROW-012 | 编辑要改已经核过的数字，得自己提交这一行并写理由 | 已实现 | `test/community-adjudication.test.ts` ×3 |
-| SMV-ROW-013 | 换一个行号再提，也打不掉编辑核过的数字 | 已实现 | `test/community-adjudication.test.ts` |
+| SMV-ROW-010 | 编辑核过一条结果行之后，贡献者再提不同的数字，生效的仍是编辑核过的那份 | 已实现 | `test/community-adjudication.test.ts` ×5 |
+| SMV-ROW-011 | 两位贡献者对同一行提出不同的数字，不算互相支持 | 已实现 | `test/community-adjudication.test.ts` ×3 |
+| SMV-ROW-012 | 编辑要改已经核过的数字，得自己提交这一行并写理由 | 已实现 | `test/community-adjudication.test.ts` ×6 |
+| SMV-ROW-013 | 换一个行号再提，也打不掉编辑核过的数字 | 已实现 | `test/community-adjudication.test.ts` ×2 |
 | SMV-ROW-014 | 以「不认可」提交、附的复录对不上，标出冲突，状态照挑战规则走 | 已实现 | `test/community-adjudication.test.ts` |
 | SMV-ROW-015 | 差恰好等于容差，算一致 | 已实现 | `test/community-adjudication.test.ts`、`test/community.test.ts` |
 | SMV-ROW-016 | 模型抄的数字不影响人的结论 | 已实现 | `test/community-adjudication.test.ts` |
@@ -269,6 +270,7 @@
 | SMV-SYNTH-008 | 文献计量永不进效应量轴 | 已实现 | `test/ladder.test.ts` |
 | SMV-SYNTH-009 | 效应量度量不认识，只有那一行标成不支持，合成表照样出 | 已实现 | `test/effects.test.ts`、`test/read-back-and-source.test.ts` |
 | SMV-SYNTH-010 | 分格前去掉多余空格，只有分析方式不分大小写 | 已实现 | `test/read-back-and-source.test.ts` ×2 |
+| SMV-SYNTH-011 | 解析到的干预不同，不合成一格 | 已实现 | `test/read-back-and-source.test.ts` |
 
 ## 标签键与作品键（`spec/tag.feature`）
 

@@ -809,7 +809,7 @@ console.log('对方出错时', await down.resolveTopicForTag('sleep'), await dow
 | `external.sampleSize` | 25（1–50） |
 | `external.maxReferenceDois` | 200 |
 | `cache.resolveDays` / `cache.bundleDays` | 30 / 30（天） |
-| `cache.sampleDays` / `cache.countsDays` | 7 / 7（天）。设置里只显示整天：代码选项按秒给、不到半天的显示 1 天，实际仍按给的秒数算；0 天是不缓存 |
+| `cache.sampleDays` / `cache.countsDays` | 7 / 7（天）。设置里只显示整天：代码选项按秒给、不到半天的显示 1 天，实际仍按给的秒数算；0 天是不再写新的缓存，已经存下的到期前仍会用到（要立刻失效，清宿主的缓存） |
 | `onsite.label` / `onsite.license` | `On-site articles` / `unspecified` |
 | `onsite.reviewGate` | `off`（另有 `reviewed_only`） |
 | `graph.minSupport` / `graph.maxNodes` | 2 / 60 |

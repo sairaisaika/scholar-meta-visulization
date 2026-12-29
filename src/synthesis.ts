@@ -101,6 +101,7 @@ const lower = (v: string) => (typeof v === 'string' ? v.toLowerCase() : v)
 /**
  * 分面键（0.6.0 抽出来导出）：结局、人群、比较、时点、单位、分析口径、数据类型、研究设计、度量、方向。
  * 语境解析到概念时（`concept_ids`）用概念 id 代替那一项的原文，其余用原文去掉多余空白之后的写法，分析口径再不分大小写；不猜同义词。
+ * 解析到干预概念的，干预也进键（没有原文可退，没解析到就不加这一项）：干预不同的不合在一起，没解析到的也不与解析到的合。
  * 没有语境的行各自成组。
  */
 export function synthesisFrameKey(context: SynthesisContext | null, record: EvidenceRecord): string {
@@ -110,6 +111,7 @@ export function synthesisFrameKey(context: SynthesisContext | null, record: Evid
     c.outcome ?? squash(context.outcome), c.population ?? squash(context.population),
     c.comparison ?? squash(context.comparison), c.timepoint ?? squash(context.timepoint),
     squash(context.unit), lower(squash(context.analysis)), context.kind, record.study_type, record.effect?.metric, record.effect?.higher_is_better,
+    ...(c.intervention ? [c.intervention] : []),
   ])
 }
 

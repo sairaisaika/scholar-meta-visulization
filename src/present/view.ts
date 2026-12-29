@@ -8,7 +8,7 @@ import type {
 import { effectDecimals } from '../effect-traits'
 import { formatMessage } from '../messages'
 import type { PresentOptions, Ctx } from './context'
-import { context } from './context'
+import { context, labelOf } from './context'
 
 export interface ChartMenuItem {
   kind: EvidenceChartKind
@@ -47,7 +47,7 @@ function pooledText(c: Ctx, e: NonNullable<EvidencePooling['estimate']>): string
   const d = effectDecimals(e.metric, e.ci_low, e.ci_high)
   const f = (x: number) => c.fixed(x, d)
   return formatMessage(c.m.text.pooled, {
-    metric: c.m.metric[e.metric], k: c.int(e.k), estimate: f(e.estimate), ci_low: f(e.ci_low), ci_high: f(e.ci_high),
+    metric: labelOf(c.m.metric, e.metric), k: c.int(e.k), estimate: f(e.estimate), ci_low: f(e.ci_low), ci_high: f(e.ci_high),
     pi_low: f(e.pi_low), pi_high: f(e.pi_high), i2: c.pct(e.i2),
   })
 }
