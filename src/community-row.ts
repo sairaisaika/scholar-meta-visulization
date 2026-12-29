@@ -29,7 +29,7 @@ export interface RowHistory {
   /** 生效的那一份 */
   content: RowProposal | null
   proposers: ReadonlySet<string>
-  /** 已被编辑写明理由的改数取代的认可：不再计票 */
+  /** 已被后来的改数取代的认可：不再计票 */
   superseded: ReadonlySet<EvidenceAnnotation>
   /** 每条表态说的是哪一份：认可看发出时生效的那份（那时还没有人提 ⇒ null）；没写理由、当成认可收下的提交看它认可的那份；自己提的不在里面 */
   seen: ReadonlyMap<EvidenceAnnotation, RowProposal | null>
@@ -37,8 +37,6 @@ export interface RowHistory {
   refused: readonly EvidenceAnnotation[]
 }
 interface Approval { rank: number; content: RowProposal; by: EvidenceAnnotation }
-/** 编辑层的一次改数，与改之前在册的认可 */
-interface Correction { rank: number; by: RowProposal; before: Approval[] }
 
 /** 这一条里写的数字：提出的那行，或评议附的复录；没有 ⇒ null */
 const figures = ({ payload }: EvidenceAnnotation): RowFigures | null =>
@@ -64,34 +62,17 @@ const stands = ({ content, by }: Approval, next: RowProposal, rules: RowRules) =
   agrees(next, content, rules) && rules.same(next.payload, figures(by) ?? content.payload)
 
 /**
- * 改数的人收回了：退回他改之前的样子，期间改口的除外。改数之后有人认可过改成的那份、或与他同层以上的人另有认可，就不退；
- * 但那人的层级低于原先核过的人时挡不住——维护者核过的，编辑换不掉。退回来的认可若又被期间还算数的改数取代，就记到那次改数名下，等那个人也收回再说。
+ * `y` 认的那份取代了 `x`：那份是在 `x` 表态之后提的，两者对不上，`y` 的层级又不低于 `x`。认可改成的那份的人与改数的人一样算——
+ * 改数的人收回了，还有人认着，就仍取代着；都收回了，自然退回改之前的样子，与谁先收回无关。
  */
-function undoWithdrawn(
-  approvals: Map<string, Approval>, replaced: Correction[], latest: ReadonlyMap<string, EvidenceAnnotation>, rules: RowRules,
-): void {
-  const holds = (x: { by: EvidenceAnnotation }) => latest.get(actorKey(x.by.by)) === x.by
-  const blocked = ({ rank, by, before }: Correction) => {
-    const best = Math.min(...before.filter(holds).map((given) => given.rank))
-    return [...approvals.values()].some((x) => !before.some((given) => given.by === x.by) && x.rank <= best && (x.rank <= rank || x.content === by))
-  }
-  for (let i = replaced.length - 1; i >= 0; i--) {
-    if (holds(replaced[i]!) || blocked(replaced[i]!)) continue
-    const [gone] = replaced.splice(i, 1)
-    const since = replaced.slice(i)
-    for (const given of gone!.before.filter(holds)) {
-      const beaten = since.find((c) => holds(c) && c.rank <= given.rank && !stands(given, c.by, rules))
-      if (!beaten) approvals.set(actorKey(given.by.by), given)
-      for (const c of beaten ? [beaten] : since) c.before.push(given)
-    }
-    i = replaced.length // 退了一次，别的可能也退得了：从头再看
-  }
+const overrides = (y: Approval, x: Approval, rules: RowRules) => y.rank <= x.rank && later(y.content, x.by) && !stands(x, y.content, rules)
+/** 只看名次不小于 `from` 的层（同层与更低）时，还在册、没被取代的认可，最说了算的在前 */
+function standing(approvals: ReadonlyMap<string, Approval>, rules: RowRules, from = 0): Approval[] {
+  const all = [...approvals.values()].filter((x) => x.rank >= from)
+  return all.filter((x) => !all.some((y) => overrides(y, x, rules))).sort(byRank)
 }
 
-/**
- * 先前认可时附的复录当时对不上、现在与生效的对上了：从这时起算他核过。核过、后来被改数取代的不走这里，数字碰巧又接近也不算——
- * 不然改数的人收回时退不回去。
- */
+/** 先前认可时附的复录当时对不上、现在与生效的对上了：从这时起算他核过。 */
 function caughtUp(now: EvidenceAnnotation, content: RowProposal, seen: RowHistory['seen'], { same }: RowRules): boolean {
   const own = now.op === 'endorse' ? figures(now) : null
   const then = seen.get(now)
@@ -123,15 +104,9 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const proposals: RowProposal[] = []
   const approvals = new Map<string, Approval>()
   const refused = new Map<string, EvidenceAnnotation>()
-  /** 编辑层历次改数（后来的在末尾）；改的人收回时照此退回去 */
-  const replaced: Correction[] = []
   const seen = new Map<EvidenceAnnotation, RowProposal | null>()
   const editorial = (a: EvidenceAnnotation) => isPerson(a) && tierRank(a.by.tier) < rules.quorumRank
-  /** 最说了算的那条认可；给了 `from` 就只看名次不小于它的层（同层与更低） */
-  const governing = (from = 0) => [...approvals.values()].filter((x) => x.rank >= from).sort(byRank)[0] ?? null
-  /** 被更高层改数取代、但本人没改口的认可：改数的人在场时不作数，仍拿来挡没写理由的改数 */
-  const displaced = (from: number) => [...replaced].reverse()
-    .flatMap(({ before }) => before.filter(({ by }) => latest.get(actorKey(by.by)) === by).sort(byRank)).find((x) => x.rank >= from) ?? null
+  const governing = (from = 0) => standing(approvals, rules, from)[0] ?? null
   const current = () => governing()?.content ?? freshest(proposals, latest, seen, rules)
   const approve = (a: EvidenceAnnotation, content: RowProposal) => approvals.set(actorKey(a.by), { rank: tierRank(a.by.tier), content, by: a })
 
@@ -141,15 +116,13 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     // 与同层、更低层已核过的比：更高层的人在场时也一样，免得他一收回，没写理由的数就生效
     const bare = editorial(a) && !text(a.note)
     const top = bare ? governing()?.content : null
-    const held = !bare ? null : top && agrees(top, a, rules) ? top : (governing(rank) ?? displaced(rank))?.content ?? null
+    const held = !bare ? null : top && agrees(top, a, rules) ? top : governing(rank)?.content ?? null
     if (held && !agrees(held, a, rules)) return false
     proposals.push(a)
     latest.set(actorKey(a.by), a)
     if (!editorial(a)) return true
     // 对得上又没写理由：算一次认可，生效的仍是原来那份——不然容差以内一次挪一点，数字就悄悄变了
     if (held && !onlyFillsLocator(held.payload, a.payload, rules.identical)) { seen.set(a, held); approve(a, held); return true }
-    replaced.push({ rank, by: a, before: [...approvals.values()] })
-    for (const [key, given] of [...approvals]) if (given.rank >= rank && !stands(given, a, rules)) approvals.delete(key)
     approve(a, a)
     return true
   }
@@ -174,9 +147,8 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
       // 光点一下认可不等于回应了自己先前那份不同的数字，挡下的仍记着
       if (a.op !== 'endorse' || figures(a)) refused.delete(key)
     }
-    undoWithdrawn(approvals, replaced, latest, rules)
     if (approvals.size > 0) return
-    // 没有可退的：先前被挡下的提交重新算
+    // 核过的人都收回了：先前被挡下的提交重新算
     const waiting = [...refused.values()].sort((x, y) => (later(x, y) ? 1 : -1))
     refused.clear(); waiting.forEach(take)
   }
@@ -184,10 +156,10 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     take(a)
     const content = current()
     const absent = [...latest.values()].filter((now) => editorial(now) && !approvals.has(actorKey(now.by)))
-    const gone = new Set(replaced.flatMap(({ before }) => before.map((given) => given.by)))
-    if (content) for (const now of absent) if (!gone.has(now) && caughtUp(now, content, seen, rules)) approve(now, content)
+    if (content) for (const now of absent) if (caughtUp(now, content, seen, rules)) approve(now, content)
   }
-  const superseded = new Set(replaced.flatMap(({ before }) => before.map((given) => given.by)).filter((by) => approvals.get(actorKey(by.by))?.by !== by))
+  const inForce = new Set(standing(approvals, rules))
+  const superseded = new Set([...approvals.values()].filter((x) => !inForce.has(x)).map((x) => x.by))
   return { latest, content: current(), proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen, refused: [...refused.values()] }
 }
 
