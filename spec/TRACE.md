@@ -67,7 +67,7 @@
 | SMV-HOST-013 | 存储里的一片与索引记的对不上时，体检写明是哪一片、哪里对不上 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-014 | 体检只读不写 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-015 | 体检时一片没读成，不算缺 | 已实现 | `test/community-shards.test.ts` |
-| SMV-HOST-011 | 合成表说不能汇总的社区数字，标签图也不画菱形 | 已实现 | `test/community-service.test.ts`、`test/present.test.ts` |
+| SMV-HOST-011 | 合成表说不能汇总的社区数字，标签图也不画菱形 | 已实现 | `test/community-service.test.ts`、`test/present.test.ts` ×2 |
 
 ## 仓库保持洁净（`spec/hygiene.feature`）
 
@@ -228,7 +228,7 @@
 | SMV-SOURCE-010 | 外部索引明说没有这个节点，是「不存在」，不是「暂时取不到」 | 已实现 | `test/http.test.ts`、`test/openalex.test.ts`、`test/service.test.ts` ×2 |
 | SMV-SOURCE-014 | 外部索引刚刚没问成，半分钟内不再为同一件事出网 | 已实现 | `test/service.test.ts` ×2 |
 | SMV-SOURCE-015 | 标签对应的主题已经不在外部索引里，是「没有对应的主题」，不是「这次没连上」 | 已实现 | `test/http.test.ts`、`test/service.test.ts` |
-| SMV-SOURCE-022 | 同级节点没有取全时照实标出来，不进公共缓存 | 已实现 | `test/filters.test.ts`、`test/http.test.ts` ×2、`test/present.test.ts`、`test/service-cache.test.ts` |
+| SMV-SOURCE-022 | 同级节点没有取全时照实标出来，不进公共缓存 | 已实现 | `test/filters.test.ts`、`test/http.test.ts` ×2、`test/present.test.ts`、`test/service-cache.test.ts` ×2 |
 | SMV-SOURCE-023 | 一页恰好放满而没有总数，算没取全 | 已实现 | `test/openalex.test.ts` |
 | SMV-SOURCE-005 | 被限流时按对方给的等待时间重试，超过次数就交回没问成 | 已实现 | `test/openalex.test.ts` ×2 |
 | SMV-SOURCE-006 | 读者随手输入的标签不出网 | 已实现 | `test/service.test.ts` |

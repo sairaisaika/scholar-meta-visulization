@@ -368,6 +368,9 @@ describe('⑤ 导出读取与宿主端口', () => {
     expect(records).toHaveLength(2)
     expect(contexts.map((c) => c.extraction_conflict)).toEqual([true, undefined])
     expect('extraction_conflict' in contexts[1]!).toBe(false)
+    // 不经读回、直接拿缺 issues 的裁决来装：当作没有问题，不抛错
+    delete (exp.works[0]!.rows[0]!.decision as { issues?: unknown }).issues
+    expect(createCommunityPorts(exp).records().contexts.map((c) => c.extraction_conflict)).toEqual([undefined, undefined])
   })
   // @spec SMV-ROW-007
   it('同一位置两条各自成立、数值冲突的行都不进图：文章没有效应量、结果行为空、合并进图的那条没有效应量；容差以内的对照照常进', async () => {

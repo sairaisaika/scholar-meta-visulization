@@ -728,7 +728,7 @@ describe('特征：服务缓存的键、时长与先后', () => {
     expect(r.ok && r.data.external_match).toBe('matched')
     expect(rec.ops).toEqual([
       ['get', 'sm1|resolve2|openalex|adhd', 'miss'], ['set', 'sm1|resolve2|openalex|adhd', 30 * DAY],
-      ['get', 'sm1|bundle|openalex|topic|T999', 'miss'], ['set', 'sm1|bundle|openalex|topic|T999', 30 * DAY],
+      ['get', 'sm1|bundle2|openalex|topic|T999', 'miss'], ['set', 'sm1|bundle2|openalex|topic|T999', 30 * DAY],
       ['get', 'sm1|sample2|openalex|topic|T999|25', 'miss'], ['set', 'sm1|sample2|openalex|topic|T999|25', 7 * DAY],
     ])
     expect(ext.calls).toEqual(['suggest:ADHD:10', 'bundle:topic:T999', 'sample:topic:T999:25'])
@@ -736,8 +736,8 @@ describe('特征：服务缓存的键、时长与先后', () => {
     await service.getTagMap('adhd')
     await service.getNodeMap('topic', 'T999')
     expect(rec.ops).toEqual([
-      ['get', 'sm1|resolve2|openalex|adhd', 'hit'], ['get', 'sm1|bundle|openalex|topic|T999', 'hit'], ['get', 'sm1|sample2|openalex|topic|T999|25', 'hit'],
-      ['get', 'sm1|bundle|openalex|topic|T999', 'hit'], ['get', 'sm1|sample2|openalex|topic|T999|25', 'hit'],
+      ['get', 'sm1|resolve2|openalex|adhd', 'hit'], ['get', 'sm1|bundle2|openalex|topic|T999', 'hit'], ['get', 'sm1|sample2|openalex|topic|T999|25', 'hit'],
+      ['get', 'sm1|bundle2|openalex|topic|T999', 'hit'], ['get', 'sm1|sample2|openalex|topic|T999|25', 'hit'],
     ])
     expect(ext.calls).toHaveLength(3)
   })
@@ -747,7 +747,7 @@ describe('特征：服务缓存的键、时长与先后', () => {
     const { service } = make({ cache: rec.cache, ttl: { resolve: 111, bundle: 222, sample: 333 }, sampleSize: 7 })
     await service.getTagMap('adhd')
     expect(rec.ops.filter((o) => o[0] === 'set')).toEqual([
-      ['set', 'sm1|resolve2|openalex|adhd', 111], ['set', 'sm1|bundle|openalex|topic|T999', 222], ['set', 'sm1|sample2|openalex|topic|T999|7', 333],
+      ['set', 'sm1|resolve2|openalex|adhd', 111], ['set', 'sm1|bundle2|openalex|topic|T999', 222], ['set', 'sm1|sample2|openalex|topic|T999|7', 333],
     ])
     const rec2 = recording()
     const viaSettings = make({ cache: rec2.cache, ttl: { resolve: 111, bundle: 222, sample: 333 }, settings: { 'cache.resolveDays': 2, 'cache.sampleDays': 3 } })
@@ -777,7 +777,7 @@ describe('特征：服务缓存的键、时长与先后', () => {
     const s3 = createEvidenceService({ onsite: createMemoryOnsiteSource(articles), external: noSample.src, cache: rec3.cache, now: () => NOW, log: jest.fn() })
     const r3 = await s3.getTagMap('adhd')
     expect(r3.ok && [r3.data.external_match, r3.data.records.map((x) => x.source)]).toEqual(['unavailable', ['onsite', 'onsite']])
-    expect(rec3.ops.filter((o) => o[0] === 'set')).toEqual([['set', 'sm1|resolve2|openalex|adhd', 30 * DAY], ['set', 'sm1|bundle|openalex|topic|T999', 30 * DAY]])
+    expect(rec3.ops.filter((o) => o[0] === 'set')).toEqual([['set', 'sm1|resolve2|openalex|adhd', 30 * DAY], ['set', 'sm1|bundle2|openalex|topic|T999', 30 * DAY]])
   })
 
   it('并发只问一次：外部源还没回的时候进来的同一个请求都等同一次取数；回来以后各自拿到结果', async () => {
@@ -798,7 +798,7 @@ describe('特征：服务缓存的键、时长与先后', () => {
     expect(ext.calls.filter((c) => c.startsWith('bundle:'))).toHaveLength(1)
     expect(ext.calls.filter((c) => c.startsWith('sample:'))).toHaveLength(1)
     // 每个键只写回一次
-    expect(rec.ops.filter((o) => o[0] === 'set').map((o) => o[1])).toEqual(['sm1|resolve2|openalex|adhd', 'sm1|bundle|openalex|topic|T999', 'sm1|sample2|openalex|topic|T999|25'])
+    expect(rec.ops.filter((o) => o[0] === 'set').map((o) => o[1])).toEqual(['sm1|resolve2|openalex|adhd', 'sm1|bundle2|openalex|topic|T999', 'sm1|sample2|openalex|topic|T999|25'])
   })
 
   it('并发的那一次没问成：一起等的请求拿到同一个「没问成」，其间只出网一次', async () => {
@@ -821,7 +821,7 @@ describe('特征：服务缓存的键、时长与先后', () => {
     expect(r.ok && r.data.external_match).toBe('matched')
     expect(log.mock.calls).toEqual([
       ['[evidence.service] cache get failed', { kind: 'resolve2', error: 'kv down' }],
-      ['[evidence.service] cache get failed', { kind: 'bundle', error: 'kv down' }],
+      ['[evidence.service] cache get failed', { kind: 'bundle2', error: 'kv down' }],
       ['[evidence.service] cache get failed', { kind: 'sample2', error: 'kv down' }],
     ])
     expect(rec.ops.filter((o) => o[0] === 'set')).toHaveLength(3)
@@ -840,7 +840,7 @@ describe('特征：服务缓存的键、时长与先后', () => {
     expect(r.ok && [r.data.external_match, r.data.records.length]).toEqual(['matched', 4])
     expect(log.mock.calls).toEqual([
       ['[evidence.service] cache set failed', { kind: 'resolve2', error: 'kv full' }],
-      ['[evidence.service] cache set failed', { kind: 'bundle', error: 'kv full' }],
+      ['[evidence.service] cache set failed', { kind: 'bundle2', error: 'kv full' }],
       ['[evidence.service] cache set failed', { kind: 'sample2', error: 'kv full' }],
     ])
     await service.getTagMap('adhd')

@@ -122,6 +122,18 @@ describe('服务缓存：没问成之后的退避', () => {
     expect(await read()).toEqual({ partial: true, n: 2 })
     expect(s.ops.filter((o) => o[0] === 'set')).toEqual([])
   })
+  // @spec SMV-SOURCE-022
+  it('其间宿主缓存里有了取全的（别的实例写的）：旧的那份作废，之后再没命中就重新取', async () => {
+    const store = createMemoryCache({ now: () => 0 })
+    const cached = createCachedRead({ hostCache: store, clock: () => 0, log: () => {} })
+    let n = 0
+    const read = () => cached('sm1|a', 60, async () => ({ partial: true, n: ++n }), (x: { partial: boolean; n: number }) => !x.partial)
+    expect(await read()).toEqual({ partial: true, n: 1 })
+    await store.set('sm1|a', { partial: false, n: 500 }, 60)
+    expect(await read()).toEqual({ partial: false, n: 500 })
+    await store.delete!('sm1|a')
+    expect(await read()).toEqual({ partial: true, n: 2 })
+  })
 
   // @spec SMV-READABILITY-013
   it('取回 null 之后的一小段时间里同一个键不再取，照回 null；过了再取', async () => {

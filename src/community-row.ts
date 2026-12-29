@@ -41,6 +41,8 @@ export interface RowHistory {
   refused: readonly EvidenceAnnotation[]
   /** 编辑层最近一次带着数字、对上生效那份的表态（整行重抄一致，或自己提交并写了理由），还没收回；比它早的分歧算回应过了。没有 ⇒ null */
   settledBy: EvidenceAnnotation | null
+  /** 每人最近一次说出的数字（提交、带复录的认可或不认可）；之后只点认可不算改口，改成不确定或不带数字的反对才算收回。被挡下的不在内 */
+  said: ReadonlyMap<string, EvidenceAnnotation>
 }
 /** `origin`：这份数字最早是哪一条提出的——只补出处的提交换了内容，数字仍是原来那条提的 */
 interface Approval { rank: number; content: RowProposal; by: EvidenceAnnotation; origin: RowProposal }
@@ -95,15 +97,24 @@ function caughtUp(now: EvidenceAnnotation, content: RowProposal, seen: RowHistor
 /** 编辑层带着数字的一次表态；`said`：说的是哪一份（结局位置照它） */
 interface Answer { by: EvidenceAnnotation; said: RowProposal }
 /**
- * 这次表态能不能了结在它之前的抄录冲突：重抄要对上当时生效的那份（`before`）；自己提交而与它对不上的，要写理由。
+ * 这次表态能不能了结在它之前的抄录冲突：重抄要对上当时生效的那份（`before`）。自己提交的要写理由；没写的，数字没有因此换掉（`after` 仍是那份，
+ * 或一个不差）才算重抄一致——在容差以内换一点，可能正好与别人的数拉开，那是他自己造成的冲突。
  * 没带数字的认可不算，也不冲掉他先前那次（⇒ undefined）；别的都不能了结，先前那次也作废（⇒ null）。
  */
-function answerOf(a: EvidenceAnnotation, before: RowProposal | null, rules: RowRules): Answer | null | undefined {
+function answerOf(a: EvidenceAnnotation, before: RowProposal | null, after: RowProposal | null, rules: RowRules): Answer | null | undefined {
   const own = figures(a)
   if (a.op === 'endorse' && !own) return undefined
   if (!isPerson(a) || tierRank(a.by.tier) >= rules.quorumRank) return null
-  if (isRowProposal(a)) return text(a.note) || (before && agrees(before, a, rules)) ? { by: a, said: a } : null
+  if (isRowProposal(a)) {
+    const same = !!before && agrees(before, a, rules) && (after === before || rules.identical(before.payload, a.payload))
+    return text(a.note) || same ? { by: a, said: a } : null
+  }
   return a.op === 'endorse' && own && before && rules.same(before.payload, own) ? { by: a, said: before } : null
+}
+/** 记下新的一份；null ⇒ 作废，undefined ⇒ 照旧 */
+function remember<T>(kept: Map<string, T>, key: string, next: T | null | undefined): void {
+  if (next) kept.set(key, next)
+  else if (next === null) kept.delete(key)
 }
 /** 对着最后生效的那份仍然对得上的回应里，最近的一次 */
 function lastAnswer(answers: ReadonlyMap<string, Answer>, content: RowProposal | null, { same }: RowRules): EvidenceAnnotation | null {
@@ -141,6 +152,7 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const refused = new Map<string, EvidenceAnnotation>()
   const seen = new Map<EvidenceAnnotation, RowProposal | null>()
   const answers = new Map<string, Answer>()
+  const said = new Map<string, EvidenceAnnotation>()
   const editorial = (a: EvidenceAnnotation) => isPerson(a) && tierRank(a.by.tier) < rules.quorumRank
   const governing = (from = 0) => standing(approvals, rules, from)[0] ?? null
   const current = () => governing()?.content ?? freshest(proposals, latest, seen, rules)
@@ -177,9 +189,9 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     if (a.op === 'endorse' && editorial(a) && at && (!own || rules.same(at.payload, own))) approve(a, at)
     else approvals.delete(actorKey(a.by))
   }
-  const take = (a: EvidenceAnnotation) => {
-    const key = actorKey(a.by)
-    const before = current()
+  /** `again`：先前被挡下、现在重新算的——它提交时就没写理由，之后才来的数补不了 */
+  const take = (a: EvidenceAnnotation, again = false) => {
+    const [key, before] = [actorKey(a.by), current()]
     if (isRowProposal(a)) {
       if (!propose(a)) { refused.set(key, a); return }
       refused.delete(key)
@@ -188,13 +200,12 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
       // 光点一下认可不等于回应了自己先前那份不同的数字，挡下的仍记着
       if (a.op !== 'endorse' || figures(a)) refused.delete(key)
     }
-    const answer = answerOf(a, before, rules)
-    if (answer) answers.set(key, answer)
-    else if (answer === null) answers.delete(key)
+    remember(said, key, figures(a) ? a : a.op === 'endorse' ? undefined : null)
+    remember(answers, key, again ? null : answerOf(a, before, current(), rules))
     if (approvals.size > 0) return
     // 核过的人都收回了：先前被挡下的提交重新算
     const waiting = [...refused.values()].sort((x, y) => (later(x, y) ? 1 : -1))
-    refused.clear(); waiting.forEach(take)
+    refused.clear(); waiting.forEach((w) => take(w, true))
   }
   for (const a of ordered) {
     take(a)
@@ -208,10 +219,10 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const stale = (x: Approval) => !inForce.has(x) && !(content && x.origin === originOf(content))
   const superseded = new Set([...approvals.values()].filter(stale).map((x) => x.by))
   const vouched = !!content && isPerson(content) && stillClaimed(content, latest, seen, rules)
-  const verified = governing() !== null
-  const settledBy = lastAnswer(answers, content, rules)
+  const proposers = new Set(proposals.map((p) => actorKey(p.by)))
   return {
-    latest, content, vouched, verified, proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen, refused: [...refused.values()], settledBy,
+    latest, content, vouched, verified: governing() !== null, proposers, superseded, seen, refused: [...refused.values()], said,
+    settledBy: lastAnswer(answers, content, rules),
   }
 }
 

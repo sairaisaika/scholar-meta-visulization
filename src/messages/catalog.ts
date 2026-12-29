@@ -179,7 +179,8 @@ export interface EvidenceMessageTemplates {
 export interface EvidenceMessageCatalog {
   view: Record<EvidenceViewKind, string>
   downgrade: Record<EvidenceDowngradeReason, string>
-  pooling: Record<EvidencePoolingReason, string>
+  /** `community_numbers` 是 0.6.18 加的，可选：没写的用引擎自带的同语言说法 */
+  pooling: Record<Exclude<EvidencePoolingReason, 'community_numbers'>, string> & { community_numbers?: string }
   chart: Record<EvidenceChartKind, string>
   blocker: Record<EvidenceChartBlocker, string>
   caveat: Record<EvidenceCaveat, string>

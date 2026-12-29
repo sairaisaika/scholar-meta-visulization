@@ -30,7 +30,8 @@ export async function lookup(
   const gone = async () => !!source.nodeLookup && (await goneCache.get(goneKey)) === true
   if (await gone()) return 'not_found'
   let notFound = false
-  const b = await cached<ExternalNodeBundle>(ck('bundle', source.id, level, id), c.ttl.bundle, async () => {
+  // 缓存键带版本：0.6.18 起一页放满而没有总数的算没取全，旧键下可能存着当成完整名单的（往里一层同）
+  const b = await cached<ExternalNodeBundle>(ck('bundle2', source.id, level, id), c.ttl.bundle, async () => {
     if (!source.nodeLookup) return source.nodeBundle(level, id)
     const r = await source.nodeLookup(level, id)
     if (!r) return null
@@ -53,7 +54,7 @@ export function sample(ctx: ServiceContext, c: ServiceConfig, source: ExternalEv
 export function childrenOf(ctx: ServiceContext, c: ServiceConfig, source: ExternalEvidenceSource, level: ExternalLevel, id: string) {
   const { cached } = ctx
   return source.children
-    ? cached(ck('children', source.id, level, id), c.ttl.bundle, () => source.children!(level, id), (v) => !v.partial)
+    ? cached(ck('children2', source.id, level, id), c.ttl.bundle, () => source.children!(level, id), (v) => !v.partial)
     : Promise.resolve(undefined)
 }
 

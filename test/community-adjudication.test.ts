@@ -807,6 +807,29 @@ describe('抄录冲突怎样算解决', () => {
     expect(one(split)).toMatchObject({ state: 'disputed', issues: open })
     expect(one([...split, review(4, mt, 'endorse', ROW, -0.42)])).toMatchObject({ state: 'confirmed', decided_by: 'maintainer', issues: [] })
   })
+  it('挡下的提交后来重新算时，照它提交那一刻判：之后才有人提的同一个数，补不了它没写的理由', () => {
+    const list = [row(1, c1, -0.42), review(2, c2, 'endorse', ROW, -0.42), review(3, ed, 'endorse'), row(4, ed2, -0.72), row(5, c3, -0.72), review(6, ed, 'unsure')]
+    expect(one(list)).toMatchObject({ state: 'confirmed', issues: open })
+  })
+  it('没写理由、在容差以内换掉别人的数，不算重抄一致；数字一样的才算', () => {
+    const at = (n: number, by: EvidenceTagActor, value: number) => ann(n, by, 'row', 'add', ROW, { ...input(2), effect: { ...input(2).effect, value } })
+    const copy = (n: number, by: EvidenceTagActor, value: number) =>
+      ann(n, by, 'review', 'endorse', ROW, { kind: 'review', reason: null, re_extraction: { effect: { ...input(2).effect, value }, direction: null }, peeked: false })
+    const double = [at(1, c1, 2.01002), copy(2, c2, 2.01002)]
+    expect(one([...double, at(3, ed, 2)])).toMatchObject({ effective_id: 'a03', issues: open })
+    // 贴着生效的那份换一点，正好与另一个人的数拉开：冲突是他自己造成的
+    expect(one([at(1, c1, 2.014), at(2, c2, 2.005), at(3, ed, 1.997)])).toMatchObject({ effective_id: 'a03', issues: open })
+    expect(one([at(1, c1, 3), at(2, c2, 2), at(3, ed, 2)]).issues).toEqual([])
+    expect(one([at(1, c1, 3), at(2, c2, 2), copy(3, ed, 2.004)]).issues).toEqual([])
+  })
+  it('说过不同数字的人之后只点认可：不同的数字还记着；改成不确定才算收回', () => {
+    for (const said of [review(3, c3, 'endorse', ROW, -0.24), review(3, c3, 'dispute', ROW, -0.24), review(3, ed2, 'endorse', ROW, -0.24)]) {
+      const list = [row(1, c1, -0.42), review(2, ed, 'endorse'), said]
+      expect(one([...list, review(4, said.by, 'endorse')])).toMatchObject({ state: 'confirmed', effective_id: 'a01', issues: open })
+      expect(one([...list, review(4, said.by, 'endorse'), review(5, ed, 'endorse', ROW, -0.42)]).issues).toEqual([])
+      expect(one([...list, review(4, said.by, 'unsure')]).issues).toEqual([])
+    }
+  })
   it('写了理由换过结局位置之后，再来不同的数照样重新算，对着新位置重抄才解除', () => {
     const moved = (n: number, by: EvidenceTagActor, value: number, note: string | null) =>
       ann(n, by, 'row', 'add', ROW, { ...input(value), context: { ...input(value).context, outcome: 'Sleep quality' } }, note)
@@ -847,6 +870,13 @@ describe('编辑回应之后又有新的分歧', () => {
     expect(settle([review(4, ed, 'endorse')])).toEqual([['confirmed', ['extraction_conflict']], rival])
     expect(settle([review(4, ed, 'endorse', ROW, -0.42)])).toEqual([['confirmed', []], rival])
     expect(settle([review(4, ed, 'endorse', ROW, -0.42), review(5, c3, 'endorse', other, -0.24)])).toEqual([['confirmed', ['extraction_conflict']], rival])
+    // 附和的人又光点一次认可：他说过的数字还在
+    expect(settle([review(4, ed, 'endorse', ROW, -0.42), review(5, c3, 'endorse', other, -0.24), review(6, c3, 'endorse', other)])[0]).toEqual(['confirmed', ['extraction_conflict']])
+    // 对方那行自己先有争议了，也挡不掉这边的标记；编辑回应过才去掉
+    const split = review(4, c3, 'endorse', other, -0.6)
+    expect(settle([split])[0]).toEqual(['confirmed', ['extraction_conflict']])
+    expect(settle([split, review(5, ed, 'endorse', ROW, -0.42)])[0]).toEqual(['confirmed', []])
+    expect(settle([review(4, ed, 'endorse', ROW, -0.42), review(5, c3, 'endorse', other, -0.6)])[0]).toEqual(['confirmed', ['extraction_conflict']])
     // 对那一行以不认可附上编辑这边的数：不是新的分歧
     expect(settle([review(4, ed, 'endorse', ROW, -0.42), review(5, c3, 'dispute', other, -0.42)])[0]).toEqual(['confirmed', []])
   })

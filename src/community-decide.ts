@@ -141,7 +141,7 @@ interface Verdict { state: EvidenceCommunityState; quorum: EvidenceCommunityDeci
 interface Copies {
   blind: readonly RowFigures[]
   none: boolean
-  /** 真人还算数的、带数字的表态，加上生效的那份：换行号的冲突按它们的先后算 */
+  /** 真人说出的、没收回的数字（被挡下的也算），加上生效的那份：换行号的冲突按它们的先后算 */
   said: readonly EvidenceAnnotation[]
   /** 见 `RowHistory.settledBy` */
   settledBy: EvidenceAnnotation | null
@@ -282,8 +282,13 @@ function compareReExtractions({ stances: latest, row, claims }: Latest, { rowRul
       stances.push({ op, a, counted: !claims || op !== 'add' || claim !== null, claim })
     }
   }
+  // 说过不同的数、之后只点了认可的：票照最后的表态算，那个数还没人回应
+  for (const a of row?.said.values() ?? []) {
+    if (!row || !isPerson(a) || latest.get(actorKey(a.by)) === a || answered(a, settledBy)) continue
+    if (weighRowStance(a, row, rowRules).conflict !== 'none') { found.add('noted'); settled = false }
+  }
   const blind = stances.filter((s) => reExtractors.has(actorKey(s.a.by))).map((s) => figures(s.a)!)
-  const said = [...latest.values(), ...(row?.content ? [row.content] : [])].filter((a) => a === row?.content || (isPerson(a) && figures(a)))
+  const said = row ? [...[...row.said.values(), ...row.refused].filter(isPerson), ...(row.content ? [row.content] : [])] : []
   const copies: Copies = { blind, none: !!row && !row.vouched && blind.length === 0, said, settledBy }
   if (row && !row.vouched) firstCopy(stances, reExtractors, row, rowRules, found)
   return { stances, reExtractors, copies, settled, conflict: found.has('contests') ? 'contests' : found.has('noted') ? 'noted' : 'none' }
@@ -410,13 +415,26 @@ export function reconcileRows(
     const k = slot(r)
     groups.set(k, [...(groups.get(k) ?? []), r])
   }
+  // 一对要正着比、反着比都一致才算一致：`matchReExtraction` 的相对容差按第一个数算，只比一个方向时，差落在容差边上的一对谁排前面结论不同
+  const side = (r: (typeof rows)[number]) => ({ effect: r.input.effect, direction: r.input.direction })
+  const agree = (r: (typeof rows)[number], o: (typeof rows)[number]) =>
+    matchReExtraction(side(r), side(o), policy.row.tolerance).match && matchReExtraction(side(o), side(r), policy.row.tolerance).match
+  // 编辑在那之后重抄过这一行的不标；对方那行之后又有人说出不同的数，再标上
+  const clashes = (s: (typeof rows)[number], r: (typeof rows)[number]) => {
+    if (agree(s, r)) return false
+    const mine = COPIES.get(s.decision)?.settledBy ?? null
+    const theirs = COPIES.get(r.decision)?.said
+    return !mine || !theirs || theirs.some((a) => !answered(a, mine) && !agree(s, { ...r, input: { ...r.input, ...figures(a) } }))
+  }
+  // 自己先有争议的行不进下面的比较，但它的数字同样与编辑核过的对不上
+  const contested = new Map<string, Array<(typeof rows)[number]>>()
+  for (const r of rows) if (r.decision.state === 'disputed' && text(r.input.context.locator)) contested.set(slot(r), [...(contested.get(slot(r)) ?? []), r])
+  for (const s of rows) {
+    if (s.decision.state === 'confirmed' && contested.get(slot(s))?.some((r) => clashes(s, r))) flag(s.decision, 'extraction_conflict')
+  }
   for (const g of groups.values()) {
     if (g.length < 2) continue
     // 两两比：容差不传递（甲乙一致、甲丙一致，乙丙可以不一致），只与第一行比的话结论会随顺序变
-    // 一对要正着比、反着比都一致才算一致：`matchReExtraction` 的相对容差按第一个数算，只比一个方向时，差落在容差边上的一对谁排前面结论不同
-    const side = (r: (typeof rows)[number]) => ({ effect: r.input.effect, direction: r.input.direction })
-    const agree = (r: (typeof rows)[number], o: (typeof rows)[number]) =>
-      matchReExtraction(side(r), side(o), policy.row.tolerance).match && matchReExtraction(side(o), side(r), policy.row.tolerance).match
     const allAgree = (list: typeof g) => list.every((r, i) => list.slice(i + 1).every((o) => agree(r, o)))
     // 互为一次独立复录：只算已成立的与等着复录的，而且各自至少有一份独立抄录；这一行的每份抄录与生效的数，同那一行的逐个都要对得上
     const withCopies = (r: (typeof rows)[number]) => [r, ...(COPIES.get(r.decision)?.blind ?? []).map((own) => ({ ...r, input: { ...r.input, ...own } }))]
@@ -430,13 +448,7 @@ export function reconcileRows(
     if (settled.length === 0 || !allAgree(settled)) { g.forEach((r) => flag(r.decision, 'competing_value', 'disputed')); continue }
     // 先剔出对不上编辑的低层行，剩下的再照常互相比：多一条对不上的，不改变别的行之间的结论
     const rivals = g.filter((r) => !settled.includes(r) && !settled.every((s) => agree(s, r)))
-    // 编辑在那之后重抄过这一行的不标；对方那行之后又有人说出不同的数，再标上
-    const open = (s: (typeof rows)[number], r: (typeof rows)[number]) => {
-      const mine = COPIES.get(s.decision)?.settledBy ?? null
-      const theirs = COPIES.get(r.decision)?.said
-      return !mine || !theirs || theirs.some((a) => !answered(a, mine) && !agree(s, { ...r, input: { ...r.input, ...figures(a) } }))
-    }
-    for (const s of settled) if (rivals.some((r) => !agree(s, r) && open(s, r))) flag(s.decision, 'extraction_conflict')
+    for (const s of settled) if (rivals.some((r) => clashes(s, r))) flag(s.decision, 'extraction_conflict')
     const rest = g.filter((r) => !rivals.includes(r))
     const restAgree = allAgree(rest)
     if (restAgree) support(rest)

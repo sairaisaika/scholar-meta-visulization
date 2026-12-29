@@ -437,7 +437,7 @@ export interface EvidenceMapData {
   sources: EvidenceProvenance[]
   /**
    * 没有外部文献库的示例时为 true：UI 必须说明这不是全部研究。不等于「没有社区记录」——要分辨就数 `records` 里 `source` 为 `community` 的，
-   * 或用视图的 `community_count`。标签图谱：一条外部示例都没有就为 true；节点图谱：外部示例没取来才为 true，取来了、恰好一条都没有时为 false。
+   * 或用视图的 `community_count`。标签图谱：一条外部示例都没取到就为 true（与站内、社区去重之前算）；节点图谱：外部示例没取来才为 true，取来了、恰好一条都没有时为 false。
    */
   onsite_only: boolean
   /**
@@ -1197,7 +1197,7 @@ export interface EvidenceCommunityDecision {
   re_extractions: number
   /** 提出生效内容的那条断言，不指到认可（标签、分面、绑定都一样）；最高表态层没有支持票时为 null。结果行总指到生效的那份数字 */
   effective_id: string | null
-  /** 分面胜出的值；标签在 `effective_id` 那条里的写法；结果行与绑定为 null */
+  /** 分面胜出的值；标签在 `effective_id` 那条里的写法（为 null 时取别的断言里的写法）；结果行与绑定为 null */
   value: string | null
   /** `extraction_conflict` 只在冲突没解决时留着（0.6.18）：编辑在那之后重抄一致、或写明理由重新提交，就去掉，历史分歧看账本 */
   issues: EvidenceCommunityIssue[]

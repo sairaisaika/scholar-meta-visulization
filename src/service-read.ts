@@ -33,7 +33,7 @@ export function getTagMap(ctx: ServiceContext, tag: string): Promise<ServiceResu
     if (!key) return fail('invalid_input')
     const { records: onsite, references, purposes, pending } = await onsiteRecords(ctx, c, [key])
     const label = groupTags(onsite).find((g) => g.key === key)?.label ?? tag.trim()
-    const curated = await safeBinding(ctx, key)
+    const { binding: curated, failed: bindingLost } = await safeBinding(ctx, key)
     const humanDecided = !!curated && curated.tag_key === key && (curated.kind === 'curated' || curated.kind === 'rejected')
     let machine: MachineResolution | undefined
     if (ext && c.policy !== 'off' && !humanDecided && (c.gate === 'any' || onsite.length > 0)) {
@@ -45,7 +45,7 @@ export function getTagMap(ctx: ServiceContext, tag: string): Promise<ServiceResu
     let parent: EvidenceTopic | null = null
     let external: EvidenceRecord[] = []
     let siblings: EvidenceTopic[] = []
-    let siblingsPartial = false
+    let siblingsPartial = bindingLost // 自己绑到哪都没读出来：下面照机器匹配拼的同级靠不住
     const t = binding?.topic_id ? splitTopicId(binding.topic_id) : null
     if (t && ext && t.source === ext.id && NODE_ID.topic.test(t.external_id)) {
       // 先问主题本身：外部源明说没有（绑定指着的主题已经不在了）是确定的结果——不为它取示例，也不说成「这次没连上」
@@ -63,7 +63,7 @@ export function getTagMap(ctx: ServiceContext, tag: string): Promise<ServiceResu
     }
     if (binding?.topic_id) {
       const bound = await curatedKeysForTopic(ctx, binding.topic_id)
-      siblingsPartial = bound === null // 绑定表这次读失败：不是「没有同级」
+      if (bound === null) siblingsPartial = true // 绑定表这次读失败：不是「没有同级」
       siblings = (bound ?? []).filter((k) => k !== key).map((k) => tagNode(k, k, binding!.topic_id, null))
     }
     const { records: community, aliases } = await communityRecords(ctx, c, [key])

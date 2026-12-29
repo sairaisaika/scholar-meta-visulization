@@ -235,7 +235,7 @@ describe('服务：节点没问成、共现图的缓存、天数的显示', () =
       cache: { get: async () => undefined, set: async (k, _v, sec) => { sets.push([k, sec]) } },
     })
     await s.getNodeMap('topic', 'T1')
-    expect(sets.find(([k]) => k.includes('|bundle|'))![1]).toBe(3600)
+    expect(sets.find(([k]) => k.includes('|bundle2|'))![1]).toBe(3600)
   })
 })
 

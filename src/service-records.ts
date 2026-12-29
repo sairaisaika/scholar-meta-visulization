@@ -83,12 +83,13 @@ export const withTagCaveats = <T extends EvidenceOnsiteCounts>(data: T, extra: r
   tag_graph: data.tag_graph ? { ...data.tag_graph, caveats: [...new Set([...data.tag_graph.caveats, ...extra])] } : null,
 }
 
-export async function safeBinding(ctx: ServiceContext, key: string): Promise<EvidenceTagBinding | null> {
+/** 标签自己的绑定。`failed`：绑定表这次没读出来（日志已记），不等于没有绑定 */
+export async function safeBinding(ctx: ServiceContext, key: string): Promise<{ binding: EvidenceTagBinding | null; failed: boolean }> {
   const { store, log } = ctx
-  if (!store) return null
-  try { return await store.get(key) } catch (e) {
+  if (!store) return { binding: null, failed: false }
+  try { return { binding: await store.get(key), failed: false } } catch (e) {
     log('[evidence.service] binding store failed', { error: e instanceof Error ? e.message : String(e) })
-    return null
+    return { binding: null, failed: true }
   }
 }
 

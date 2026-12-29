@@ -26,7 +26,7 @@ import {
   EVIDENCE_DENOMINATOR_KINDS, EVIDENCE_EFFECT_METRICS, EVIDENCE_CITATION_FUNCTIONS, EVIDENCE_CITATION_DECLARERS,
   EVIDENCE_COMMUNITY_STATES, EVIDENCE_VERIFICATIONS, EVIDENCE_FACET_IDS, EVIDENCE_ANNOTATION_KINDS, EVIDENCE_COMMUNITY_ISSUES, EVIDENCE_COMMUNITY_EXPORT_ISSUES,
 } from '../src/types'
-import type { EvidenceCitationPurpose, EvidenceCountSeries, EvidenceMapData, EvidenceRecord, EvidenceTagBinding, EvidenceTopic } from '../src/types'
+import type { EvidenceCitationPurpose, EvidenceCountSeries, EvidenceMapData, EvidencePoolingReason, EvidenceRecord, EvidenceTagBinding, EvidenceTopic } from '../src/types'
 import { chartAvailability } from '../src/charts'
 import { buildTagGraph, countOnsiteLayer, intakeArticle } from '../src/onsite'
 import { SHARE_RELIABILITIES } from '../src/stats'
@@ -341,6 +341,15 @@ describe('⑦ 下钻（0.4.0）', () => {
     expect(presentEvidenceMap(base({}), { locale: 'zh' }).notices).toEqual([])
     const { siblings_partial: _gone, ...text } = EVIDENCE_MESSAGES.zh.text
     expect(presentEvidenceMap(base({ siblings_partial: true }), { locale: 'zh', messages: { ...EVIDENCE_MESSAGES.zh, text } }).notices).toEqual([zh])
+  })
+
+  // @spec SMV-HOST-011
+  it('0.6.17 时写全的整份词典，升级后照样编译得过：新理由的那一句是可选的，引擎自己两种语言都有', () => {
+    const { community_numbers: _new, ...pooling } = EVIDENCE_MESSAGES.zh.pooling
+    const before: Record<Exclude<EvidencePoolingReason, 'community_numbers'>, string> = pooling
+    const host: EvidenceMessageCatalog = { ...EVIDENCE_MESSAGES.zh, pooling: before }
+    expect(host.pooling.ok).toBe(EVIDENCE_MESSAGES.zh.pooling.ok)
+    for (const l of ['zh', 'en'] as const) expect(Object.keys(EVIDENCE_MESSAGES[l].pooling).sort()).toEqual([...EVIDENCE_POOLING_REASONS].sort())
   })
 
   it('往里一层：相对长度（不是占比）、按级出说法；没下发 ⇒ null；三种「没有」分开说', () => {

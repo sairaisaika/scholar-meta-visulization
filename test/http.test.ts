@@ -174,6 +174,9 @@ describe('读口 · 这次没取到的部分不进公共缓存', () => {
     const down = { ...bindings, listByTopic: async () => { throw new Error('db') } }
     const r = await build({}, { bindings: down })('/api/evidence/map?tag=ADHD')
     expect([r.status, r.body.siblings, r.body.siblings_partial, r.cc]).toEqual([200, [], true, 'no-store'])
+    // 连这个标签自己绑到哪都没读出来：同级是照机器匹配拼的，同样不能留给下一位读者
+    const lost = await build({}, { bindings: { ...bindings, get: async () => { throw new Error('db') } } })('/api/evidence/map?tag=ADHD')
+    expect([lost.status, lost.body.siblings_partial, lost.cc]).toEqual([200, true, 'no-store'])
     const fine = await build({}, { bindings })('/api/evidence/map?tag=ADHD')
     expect(['siblings_partial' in fine.body, fine.cc]).toEqual([false, PUBLIC])
   })

@@ -207,7 +207,7 @@
           "role": "implementation",
           "reason": "节点缩放包：经缓存调 nodeLookup/nodeBundle，「没有」短记、没取全不进长缓存、兄弟排序",
           "line": 25,
-          "sha256": "99331cca1526e6bc6ba18ccf46d514311551842b7cd555e9739b423c558e64f5"
+          "sha256": "95cf0c4d16cb2f1b7fe43d38f98cfb57440f6bddf252a09b8beaf0641e0a6849"
         },
         {
           "id": "ext-sample",
@@ -215,8 +215,8 @@
           "needle": "export function sample(",
           "role": "implementation",
           "reason": "示例作品：经缓存调 sampleWorks，键带篇数上限",
-          "line": 47,
-          "sha256": "99331cca1526e6bc6ba18ccf46d514311551842b7cd555e9739b423c558e64f5"
+          "line": 48,
+          "sha256": "95cf0c4d16cb2f1b7fe43d38f98cfb57440f6bddf252a09b8beaf0641e0a6849"
         },
         {
           "id": "ext-children",
@@ -224,8 +224,8 @@
           "needle": "export function childrenOf(",
           "role": "implementation",
           "reason": "往里一层：经缓存调 children，没取全不进长缓存",
-          "line": 53,
-          "sha256": "99331cca1526e6bc6ba18ccf46d514311551842b7cd555e9739b423c558e64f5"
+          "line": 54,
+          "sha256": "95cf0c4d16cb2f1b7fe43d38f98cfb57440f6bddf252a09b8beaf0641e0a6849"
         },
         {
           "id": "ext-resolve",
@@ -233,8 +233,8 @@
           "needle": "export async function machineResolve(",
           "role": "implementation",
           "reason": "标签的机器匹配：经缓存调 suggestTopics，没问成不写回",
-          "line": 61,
-          "sha256": "99331cca1526e6bc6ba18ccf46d514311551842b7cd555e9739b423c558e64f5"
+          "line": 62,
+          "sha256": "95cf0c4d16cb2f1b7fe43d38f98cfb57440f6bddf252a09b8beaf0641e0a6849"
         },
         {
           "id": "read-node",
@@ -243,7 +243,7 @@
           "role": "consumer",
           "reason": "读者方法把外部源取回的包拼成图谱（getTagMap/getCounts 同文件）",
           "line": 93,
-          "sha256": "dfd7e5ba67af69612fb606c29d63a7485c07d6b05ecea138282963aa4c8a77cd"
+          "sha256": "9e96ab8e1237a541375c09d6a3c9aec3309925ef4d2b532251ae7958ccfdbcfc"
         },
         {
           "path": "src/service.ts",
@@ -728,7 +728,7 @@
           ],
           "visibility": "internal",
           "line": 50,
-          "sha256": "2314da31b909721d8291cfc7edff741ad924fc7d98e690e1d724c8c253d1574c"
+          "sha256": "9541bb3868e6fdef7d4d8fc61c377a9bf4da7425e131718d41ee7dcf33500de0"
         },
         {
           "id": "records",
@@ -741,7 +741,7 @@
           ],
           "visibility": "internal",
           "line": 29,
-          "sha256": "b1e6e98a6d588111e5f91c2187423123aada6da4cdc9f60672338c275e35ae41"
+          "sha256": "5af7a6dc11e5c9ee3e7e8b9e1465aabddcd9632f5f1037af14cedac99f3689f9"
         },
         {
           "id": "read",
@@ -750,7 +750,7 @@
           "role": "implementation",
           "reason": "读者方法：getTagMap/getNodeMap/getCounts/getTagCounts/getTagGraph/settings 怎么调各端口并拼成结果",
           "line": 28,
-          "sha256": "dfd7e5ba67af69612fb606c29d63a7485c07d6b05ecea138282963aa4c8a77cd"
+          "sha256": "9e96ab8e1237a541375c09d6a3c9aec3309925ef4d2b532251ae7958ccfdbcfc"
         },
         {
           "id": "bindings",
@@ -768,7 +768,7 @@
           "role": "implementation",
           "reason": "服务调外部源的四条路，全都走缓存",
           "line": 25,
-          "sha256": "99331cca1526e6bc6ba18ccf46d514311551842b7cd555e9739b423c558e64f5"
+          "sha256": "95cf0c4d16cb2f1b7fe43d38f98cfb57440f6bddf252a09b8beaf0641e0a6849"
         },
         {
           "id": "context",
@@ -1978,7 +1978,7 @@
           "role": "implementation",
           "reason": "async function onsiteRecords(",
           "line": 29,
-          "sha256": "b1e6e98a6d588111e5f91c2187423123aada6da4cdc9f60672338c275e35ae41"
+          "sha256": "5af7a6dc11e5c9ee3e7e8b9e1465aabddcd9632f5f1037af14cedac99f3689f9"
         },
         {
           "id": "read-counts",
@@ -1987,7 +1987,7 @@
           "role": "consumer",
           "reason": "读者方法：取套过账本的站内记录，把账本图注加到标签格子与共现图",
           "line": 188,
-          "sha256": "dfd7e5ba67af69612fb606c29d63a7485c07d6b05ecea138282963aa4c8a77cd"
+          "sha256": "9e96ab8e1237a541375c09d6a3c9aec3309925ef4d2b532251ae7958ccfdbcfc"
         },
         {
           "path": "src/service.ts",
@@ -2357,7 +2357,7 @@
           "role": "implementation",
           "reason": "export const EVIDENCE_CONTRACT_VERSION",
           "line": 31,
-          "sha256": "b917ab2ca26f6af9648c4d9383b546749caba441388256a77a9305206768417b"
+          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
         },
         {
           "path": "src/features.ts",
@@ -2384,7 +2384,7 @@
           "role": "declaration",
           "reason": "函数公开签名或契约常量",
           "line": 31,
-          "sha256": "b917ab2ca26f6af9648c4d9383b546749caba441388256a77a9305206768417b"
+          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
         },
         {
           "id": "exports",
@@ -2731,7 +2731,7 @@
           "role": "declaration",
           "reason": "六视图的当前边界和行为定位",
           "line": 828,
-          "sha256": "b917ab2ca26f6af9648c4d9383b546749caba441388256a77a9305206768417b"
+          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
         },
         {
           "id": "service",
@@ -2857,7 +2857,7 @@
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
           "line": 29,
-          "sha256": "b1e6e98a6d588111e5f91c2187423123aada6da4cdc9f60672338c275e35ae41"
+          "sha256": "5af7a6dc11e5c9ee3e7e8b9e1465aabddcd9632f5f1037af14cedac99f3689f9"
         },
         {
           "id": "applied",
@@ -2893,7 +2893,7 @@
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
           "line": 819,
-          "sha256": "b917ab2ca26f6af9648c4d9383b546749caba441388256a77a9305206768417b"
+          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
         },
         {
           "id": "request",
@@ -2902,7 +2902,7 @@
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
           "line": 869,
-          "sha256": "b917ab2ca26f6af9648c4d9383b546749caba441388256a77a9305206768417b"
+          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
         },
         {
           "id": "decision",
@@ -2911,7 +2911,7 @@
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
           "line": 850,
-          "sha256": "b917ab2ca26f6af9648c4d9383b546749caba441388256a77a9305206768417b"
+          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
         },
         {
           "id": "store",
@@ -3521,7 +3521,7 @@
           "role": "declaration",
           "reason": "作品名片的契约形状",
           "line": 999,
-          "sha256": "b917ab2ca26f6af9648c4d9383b546749caba441388256a77a9305206768417b"
+          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
         },
         {
           "id": "ledger",
@@ -3761,7 +3761,7 @@
           "role": "declaration",
           "reason": "社区断言的契约形状（kind / op / subject / payload）",
           "line": 1155,
-          "sha256": "b917ab2ca26f6af9648c4d9383b546749caba441388256a77a9305206768417b"
+          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
         },
         {
           "id": "export-type",
@@ -3770,7 +3770,7 @@
           "role": "contract",
           "reason": "平台产、宿主消费的导出形状",
           "line": 1260,
-          "sha256": "b917ab2ca26f6af9648c4d9383b546749caba441388256a77a9305206768417b"
+          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
         },
         {
           "id": "quorum",
@@ -3788,7 +3788,7 @@
           "role": "implementation",
           "reason": "全部断言种类的裁决（标签 / 分面单选 / 结果行整行原子）",
           "line": 90,
-          "sha256": "21d033f7aaf204902dfc838a66c1983cb6766572d06c79d8696a7674451bea7a"
+          "sha256": "cff6242def15c04ac05dc3fbb152dec330dd6a3e01e02ab151801206bd0079ac"
         },
         {
           "id": "read",
@@ -3806,7 +3806,7 @@
           "role": "implementation",
           "reason": "把导出装成文章 / 账本 / 绑定端口与结果行、记录",
           "line": 195,
-          "sha256": "c1d1ffe323f61ebb8419fd8d60cceafe76ae1e0d49961a8f978499994ceee75a"
+          "sha256": "6e690578137866484abbfde7064f72e0be021166fcb3a4805850a77f859558e4"
         },
         {
           "id": "service",
@@ -4160,7 +4160,7 @@
           "role": "declaration",
           "reason": "质量结果的契约形状；null 表示算不出",
           "line": 928,
-          "sha256": "b917ab2ca26f6af9648c4d9383b546749caba441388256a77a9305206768417b"
+          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
         },
         {
           "id": "score",
@@ -4858,7 +4858,7 @@
           "role": "contract",
           "reason": "契约加法（0.6.4）",
           "line": 1397,
-          "sha256": "b917ab2ca26f6af9648c4d9383b546749caba441388256a77a9305206768417b"
+          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
         },
         {
           "id": "frame-key",
@@ -5079,7 +5079,7 @@
           "role": "declaration",
           "reason": "契约加法（0.6.4）",
           "line": 1397,
-          "sha256": "b917ab2ca26f6af9648c4d9383b546749caba441388256a77a9305206768417b"
+          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
         },
         {
           "id": "frame-key",
@@ -5288,7 +5288,7 @@
           "role": "contract",
           "reason": "契约加法（0.6.4）",
           "line": 1397,
-          "sha256": "b917ab2ca26f6af9648c4d9383b546749caba441388256a77a9305206768417b"
+          "sha256": "a206ec8f05090b84ea93a2364c89959b8f02d03b950e10eccf27f415b3445312"
         },
         {
           "id": "frame-key",
@@ -6182,8 +6182,8 @@
           "needle": "export type LocalizedText",
           "role": "declaration",
           "reason": "一片的类型：点了名的节或句子，两种语言都要写全",
-          "line": 264,
-          "sha256": "cfedcd2aae6d01dddd5274ae6bc6cbf3cac9424608513a5c1d620a210b256c11"
+          "line": 265,
+          "sha256": "9e47bff5912b7ada20661c1f6d32a64c4fc7802917eed265d909efca01583529"
         }
       ]
     }

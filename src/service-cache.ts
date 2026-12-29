@@ -56,7 +56,10 @@ export function createCachedRead({ hostCache, clock, log }: CachedReadDeps): Cac
       try {
         const hit = await cache.get(key)
         // null 也是未命中：服务层从不写 null（「没问成」不缓存），而常见的 KV 在没有这一条时回的就是 null
-        if (hit !== undefined && hit !== null) return hit as T
+        if (hit !== undefined && hit !== null) {
+          await backoff.delete?.(key) // 宿主缓存里有了（可能是别的实例写的）：手上记着的那份作废
+          return hit as T
+        }
       } catch (e) {
         log('[evidence.service] cache get failed', { kind: key.split('|')[1], error: e instanceof Error ? e.message : String(e) })
       }
