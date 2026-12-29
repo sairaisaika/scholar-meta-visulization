@@ -270,6 +270,34 @@ describe('先前的表态与新数字：判取代与计票看同一个数', () =
       expect(one([first, second, { ...last, by: ed3 }])).toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: [], support: { editor: { add: 2, remove: 0 } } })
     }
   })
+  it('已被取代的复录不因为后来的数又接近而复活：改数的人收回，照样退回他改之前那份', () => {
+    const [ed3, ed4] = [person('gh:12', 'editor'), person('gh:13', 'editor')]
+    const add = (n: number, by: EvidenceTagActor, value: number, note: string | null = null) => ann(n, by, 'row', 'add', ROW, wide(value), note)
+    const list = [add(1, ed, 2), extracted(2, ed2, 2), add(3, ed3, 2.03, 'reread'), add(4, ed4, 2.009, 'reread')]
+    expect(one(list)).toMatchObject({ state: 'confirmed', effective_id: 'a04', support: { editor: { add: 1, remove: 0 } } })
+    expect(one([...list, review(5, ed4, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a03', support: { editor: { add: 1, remove: 0 } } })
+  })
+  it('改数只取代了其中一位的认可：改的人收回，那一票也还回来', () => {
+    const list = [ann(1, ed, 'row', 'add', ROW, wide(2)), extracted(2, ed2, 1.991), ann(3, person('gh:12', 'editor'), 'row', 'add', ROW, wide(2.01002), 'reread')]
+    expect(one(list.slice(0, 2))).toMatchObject({ effective_id: 'a01', support: { editor: { add: 2, remove: 0 } } })
+    expect(one([...list, review(4, person('gh:12', 'editor'), 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a01', support: { editor: { add: 2, remove: 0 } } })
+  })
+  it('他那份在前一次改数里站得住、后一次才被取代：后一次收回，也还回来', () => {
+    const [ed3, ed4] = [person('gh:12', 'editor'), person('gh:13', 'editor')]
+    const add = (n: number, by: EvidenceTagActor, value: number, note: string | null = null) => ann(n, by, 'row', 'add', ROW, wide(value), note)
+    const list = [add(1, ed, 1.991), add(2, ed3, 2, 'reread'), add(3, ed4, 2.01002, 'reread')]
+    expect(one(list.slice(0, 2))).toMatchObject({ effective_id: 'a02', support: { editor: { add: 2, remove: 0 } } })
+    expect(one([...list, review(4, ed4, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a02', support: { editor: { add: 2, remove: 0 } } })
+  })
+  it('改数的人收回：退回他改之前正生效的那份，不退到更早的', () => {
+    const [ed3, ed4] = [person('gh:12', 'editor'), person('gh:13', 'editor')]
+    const add = (n: number, by: EvidenceTagActor, value: number, note: string | null = null) => ann(n, by, 'row', 'add', ROW, wide(value), note)
+    const list = [add(1, ed, 2), add(2, ed3, 1.991, 'reread'), add(3, ed4, 2.01002, 'reread')]
+    expect(one(list.slice(0, 2))).toMatchObject({ effective_id: 'a02', support: { editor: { add: 2, remove: 0 } } })
+    expect(one([...list, review(4, ed4, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a02', support: { editor: { add: 2, remove: 0 } } })
+    // 期间有人认可过新的一份：不退
+    expect(one([...list, review(4, person('gh:14', 'editor'), 'endorse'), review(5, ed4, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a03' })
+  })
   it('几份复录同时变得对得上：都算核过，维护者那份锁得住；生效的已有别人核过时也一样', () => {
     const late = [row(1, c1, -0.42), review(2, ed, 'endorse', ROW, -0.24), review(3, mt, 'endorse', ROW, -0.24), row(4, c1, -0.24)]
     expect(one([...late, row(5, ed2, -0.6, 'reread')])).toMatchObject({ state: 'confirmed', decided_by: 'maintainer', effective_id: 'a04' })
@@ -284,6 +312,9 @@ it('结局与数字一起换：当时对得上的旧复录不再计票；当时�
   expect(one(swap(c1))).toMatchObject({ state: 'pending', effective_id: 'a03', issues: ['needs_re_extraction'], support: { contributor: { add: 1, remove: 0 } } })
   expect(one(swap(ed))).toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: [], support: { editor: { add: 1, remove: 0 } } })
   expect(one([about(1, c1, 'ADHD-RS', -0.42), review(2, c2, 'endorse', ROW, -0.6), about(3, c1, 'sleep', -0.42)])).toMatchObject({ state: 'disputed', issues: ['extraction_conflict'] })
+  // 新的数正是他当时抄出的：他对数字没有异议了，也没认过新结局——两边都不替他投，等新的复录
+  expect(one([about(1, c1, 'ADHD-RS', -0.42), review(2, c2, 'endorse', ROW, -0.24), about(3, c1, 'sleep', -0.24, 'wrong outcome')]))
+    .toMatchObject({ state: 'pending', issues: ['needs_re_extraction'], support: { contributor: { add: 1, remove: 0 } } })
 })
 
 // @spec SMV-ROW-012

@@ -57,7 +57,10 @@ function onlyFillsLocator(held: RowPayload, next: RowPayload, identical: RowRule
   return untouched && !text(held.context?.locator) && text(next.context?.locator) && identical(held, next)
 }
 const newestFirst = (x: { by: EvidenceAnnotation }, y: { by: EvidenceAnnotation }) => (later(x.by, y.by) ? -1 : 1)
-/** 先前认可时附的复录当时对不上、现在与生效的对上了：从这时起算他核过 */
+/**
+ * 先前认可时附的复录当时对不上、现在与生效的对上了：从这时起算他核过。核过、后来被改数取代的不走这里，数字碰巧又接近也不算——
+ * 不然改数的人收回时退不回去。
+ */
 function caughtUp(now: EvidenceAnnotation, content: RowProposal, seen: RowHistory['seen'], { same }: RowRules): boolean {
   const own = now.op === 'endorse' ? figures(now) : null
   const then = seen.get(now)
@@ -89,13 +92,12 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const proposals: RowProposal[] = []
   const approvals = new Map<string, Approval>()
   const refused = new Map<string, EvidenceAnnotation>()
-  /** 每次写明理由的改数取代了哪些认可（后来的在末尾）；改的人收回时照此退回去 */
+  /** 每次写明理由、取代了别人认可的改数之前，在册的认可（后来的在末尾）；改的人收回时照此退回去 */
   const replaced: Approval[][] = []
   const seen = new Map<EvidenceAnnotation, RowProposal | null>()
   const editorial = (a: EvidenceAnnotation) => isPerson(a) && tierRank(a.by.tier) < rules.quorumRank
   /** 最说了算的那条认可；给了 `from` 就只看名次不小于它的层（同层与更低） */
-  const governing = (from = 0) =>
-    [...approvals.values()].filter((x) => x.rank >= from).sort(byRank)[0] ?? null
+  const governing = (from = 0) => [...approvals.values()].filter((x) => x.rank >= from).sort(byRank)[0] ?? null
   /** 被更高层改数取代、但本人没改口的认可：改数的人在场时不作数，仍拿来挡没写理由的改数 */
   const displaced = (from: number) => [...replaced].reverse().flatMap((given) => given.filter(({ by }) => latest.get(actorKey(by.by)) === by).sort(byRank))
     .find((x) => x.rank >= from) ?? null
@@ -118,8 +120,8 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     // 认可的那份与他自己写的数都要对得上新的，这份认可才留着：计票比的就是他自己写的
     const stands = ({ content, by }: Approval) => agrees(a, content, rules) && rules.same(a.payload, figures(by) ?? content.payload)
     const others = [...approvals].filter(([, given]) => given.rank >= rank && !stands(given))
+    if (others.length > 0) replaced.push([...approvals.values()])
     for (const [key] of others) approvals.delete(key)
-    if (others.length > 0) replaced.push(others.map(([, given]) => given))
     approve(a, a)
     return true
   }
@@ -144,9 +146,9 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
       // 光点一下认可不等于回应了自己先前那份不同的数字，挡下的仍记着
       if (a.op !== 'endorse' || figures(a)) refused.delete(key)
     }
-    if (approvals.size > 0) return
-    // 核过的人都收回了：先退回最近一次改数之前还没改口的那些认可
-    while (approvals.size === 0 && replaced.length > 0) {
+    // 改数的人收回了、改数之后也没有别人核过：退回他改之前的样子，期间改口的除外
+    const undone = (before: readonly Approval[]) => [...approvals.values()].every((x) => before.some((given) => given.by === x.by))
+    while (replaced.length > 0 && undone(replaced.at(-1)!)) {
       for (const given of replaced.pop()!) if (latest.get(actorKey(given.by.by)) === given.by) approvals.set(actorKey(given.by.by), given)
     }
     if (approvals.size > 0) return
@@ -157,8 +159,9 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   for (const a of ordered) {
     take(a)
     const content = current()
-    const late = [...latest.values()].filter((now) => content && editorial(now) && !approvals.has(actorKey(now.by)) && caughtUp(now, content, seen, rules))
-    for (const now of late) approve(now, content!)
+    const absent = [...latest.values()].filter((now) => editorial(now) && !approvals.has(actorKey(now.by)))
+    const gone = new Set(replaced.flat().map((given) => given.by))
+    if (content) for (const now of absent) if (!gone.has(now) && caughtUp(now, content, seen, rules)) approve(now, content)
   }
   const superseded = new Set(replaced.flat().map((given) => given.by).filter((by) => approvals.get(actorKey(by.by))?.by !== by))
   return { latest, content: current(), proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen, refused: [...refused.values()] }
