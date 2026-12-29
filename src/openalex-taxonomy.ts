@@ -95,6 +95,7 @@ const byWorksCount = (a: EvidenceTopic, b: EvidenceTopic) =>
 /**
  * 按父过滤的一层节点列表（兄弟与往里一层共用）。第一页 URL 不带页码，第二页起显式 `&page=N`；
  * 任何一页没拿到就止步并标 `partial`，已拿到的照留；到翻页上限还没完也标 `partial`。
+ * 一页恰好放满、总数却缺失或不是非负安全整数：分不清后面还有没有，标 `partial` 并停下（不为它多花额度翻页）。
  */
 async function listNodes(
   { getJson, log }: OpenAlexTransport, level: OpenAlexNodeLevel, listPath: string,
@@ -116,8 +117,14 @@ async function listNodes(
       const wc = (raw as { works_count?: unknown }).works_count
       nodes.push(topicNode(level, s.id, s.name, { parent_id: opts.parentId, works_count: typeof wc === 'number' ? wc : null }))
     }
-    const count = typeof j.meta?.count === 'number' ? j.meta.count : null
-    if (j.results.length < SIBLING_PER_PAGE || count === null || page * SIBLING_PER_PAGE >= count) break
+    if (j.results.length < SIBLING_PER_PAGE) break
+    const count = j.meta?.count
+    if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) {
+      log(`[evidence.openalex] ${opts.what} full page without a usable total, partial bundle`, { route: routeOf(listPath), page })
+      partial = true
+      break
+    }
+    if (page * SIBLING_PER_PAGE >= count) break
     if (page === SIBLING_MAX_PAGES) {
       log(`[evidence.openalex] ${opts.what} truncated at page cap, partial bundle`, { route: routeOf(listPath), count })
       partial = true
@@ -148,5 +155,5 @@ export async function fetchNodeChildren(
 
 export async function fetchTopicBundle(ctx: OpenAlexTransport, externalId: string): Promise<OpenAlexTopicBundle | null> {
   const b = await fetchNodeBundle(ctx, 'topic', externalId)
-  return b ? { topic: b.node, ancestors: b.ancestors, siblings: b.siblings } : null
+  return b ? { topic: b.node, ancestors: b.ancestors, siblings: b.siblings, ...(b.partial ? { partial: true } : {}) } : null
 }

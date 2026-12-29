@@ -8,7 +8,7 @@ import type {
 import { effectDecimals } from '../effect-traits'
 import { formatMessage } from '../messages'
 import type { PresentOptions, Ctx } from './context'
-import { context, labelOf } from './context'
+import { context, labelOf, poolingText } from './context'
 
 export interface ChartMenuItem {
   kind: EvidenceChartKind
@@ -57,7 +57,7 @@ function sensitivityText(c: Ctx, pooling: EvidencePooling): string | null {
   const s = pooling.allowed ? pooling.sensitivity ?? null : null
   if (!s || s.excluded <= 0) return null
   const main = pooling.estimate ?? null
-  let result = c.m.pooling[s.reason]
+  let result = poolingText(c, s.reason)
   if (s.allowed && s.estimate) {
     const d = main ? effectDecimals(main.metric, main.ci_low, main.ci_high) : effectDecimals(s.estimate.metric, s.estimate.ci_low, s.estimate.ci_high)
     result = formatMessage(c.m.text.pooled_short, { estimate: c.fixed(s.estimate.estimate, d), ci_low: c.fixed(s.estimate.ci_low, d), ci_high: c.fixed(s.estimate.ci_high, d) })
@@ -74,7 +74,7 @@ export function presentView(decision: EvidenceViewDecision, pooling?: EvidencePo
     usable_text: formatMessage(c.m.text.usable, { usable: c.int(decision.usable), total: c.int(decision.total) }),
     why_not_higher: decision.downgrade_reason ? c.m.downgrade[decision.downgrade_reason] : null,
     pooling_allowed: !!pooling?.allowed,
-    pooling_text: pooling ? c.m.pooling[pooling.reason] : null,
+    pooling_text: pooling ? poolingText(c, pooling.reason) : null,
     estimate_text: e ? pooledText(c, e) : null,
     sensitivity_text: pooling ? sensitivityText(c, pooling) : null,
   }
@@ -100,7 +100,7 @@ export function presentLadderGap(gap: EvidenceLadderGap, current: { usable: numb
   const pooling = gap.pooling
     ? gap.pooling.allowed ? formatMessage(c.m.text.ladder_pooling_ok, { studies: c.int(gap.pooling.studies) })
       : gap.pooling.reason === 'too_few_studies' ? formatMessage(c.m.text.ladder_pooling_need, { need: c.int(gap.pooling.need), studies: c.int(gap.pooling.studies) })
-      : formatMessage(c.m.text.ladder_pooling_blocked, { reason: c.m.pooling[gap.pooling.reason] })
+      : formatMessage(c.m.text.ladder_pooling_blocked, { reason: poolingText(c, gap.pooling.reason) })
     : null
   return {
     current_text: formatMessage(c.m.text.ladder_current, { view: viewShortName(c, gap.current), usable: current ? c.int(current.usable) : '—', total: current ? c.int(current.total) : '—' }),

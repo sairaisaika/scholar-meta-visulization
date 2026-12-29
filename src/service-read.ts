@@ -45,6 +45,7 @@ export function getTagMap(ctx: ServiceContext, tag: string): Promise<ServiceResu
     let parent: EvidenceTopic | null = null
     let external: EvidenceRecord[] = []
     let siblings: EvidenceTopic[] = []
+    let siblingsPartial = false
     const t = binding?.topic_id ? splitTopicId(binding.topic_id) : null
     if (t && ext && t.source === ext.id && NODE_ID.topic.test(t.external_id)) {
       // 先问主题本身：外部源明说没有（绑定指着的主题已经不在了）是确定的结果——不为它取示例，也不说成「这次没连上」
@@ -61,7 +62,9 @@ export function getTagMap(ctx: ServiceContext, tag: string): Promise<ServiceResu
       external_match = 'not_queried'
     }
     if (binding?.topic_id) {
-      siblings = ((await curatedKeysForTopic(ctx, binding.topic_id)) ?? []).filter((k) => k !== key).map((k) => tagNode(k, k, binding!.topic_id, null))
+      const bound = await curatedKeysForTopic(ctx, binding.topic_id)
+      siblingsPartial = bound === null // 绑定表这次读失败：不是「没有同级」
+      siblings = (bound ?? []).filter((k) => k !== key).map((k) => tagNode(k, k, binding!.topic_id, null))
     }
     const { records: community, aliases } = await communityRecords(ctx, c, [key])
     const records = [...onsite, ...community, ...dropExternalDuplicates(external, community, aliases)]
@@ -71,6 +74,7 @@ export function getTagMap(ctx: ServiceContext, tag: string): Promise<ServiceResu
       focus: tagNode(key, label, binding?.topic_id ?? null, onsite.length),
       parent,
       siblings,
+      ...(siblingsPartial ? { siblings_partial: true } : {}),
       records,
       view: pickEvidenceView(records),
       pooling: poolEvidence(records),
@@ -129,6 +133,7 @@ export function getNodeMap(ctx: ServiceContext, level: ExternalLevel, externalId
       focus: b.node,
       parent: b.ancestors[0] ?? null,
       siblings: b.siblings,
+      ...(b.partial ? { siblings_partial: true } : {}),
       records,
       view: pickEvidenceView(records),
       pooling: poolEvidence(records),

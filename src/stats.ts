@@ -212,7 +212,7 @@ export function tau2Reml(studies: readonly PoolStudy[], maxIter = 1000, tol = 1e
 
 /**
  * 随机效应汇总。至少 3 项研究（预测区间要 t(k−2)），且每项方差为正有限值；否则回 null。
- * 引擎只在 `assessPooling` 放行（≥5 项、同度量、同方向、同设计、都有方差）之后才调它。
+ * 引擎只在 `assessNumbers` 放行（≥5 项、同度量、同方向、同设计、都有方差）之后才调它。
  */
 export function poolRandomEffects(studies: readonly PoolStudy[]): PoolResult | null {
   const k = studies.length

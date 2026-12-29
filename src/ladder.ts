@@ -19,7 +19,8 @@
  *
  * 纯函数、无 IO、无 React —— 服务端、浏览器、移动端都可以原样吃这一份。
  *
- * 【汇总菱形】`assessPooling` 只回答「能不能画」，`poolEvidence` 在能画时把数也算出来（REML + HKSJ + 预测区间，见 stats.ts）。
+ * 【汇总菱形】`assessPooling` 只回答「能不能画」，`poolEvidence` 在能画时把数也算出来。数值判据与计算在 pooling.ts（不看来源，
+ * 合成表也用它）；这里只多一道闸：图里有社区抄录的数字就不合，以合成表为准。
  * 能不能画的判据按 Cochrane 10.10.2 逐条：同一度量、同一结局方向（数值大＝好还是坏一致）、研究设计一致（ch.24：随机与非随机一般不合并）、
  * 每项都有方差、至少 5 项（10.10.4.3）。**判据里不出现任何文献计量字段**（测试钉着）。
  */
@@ -27,17 +28,15 @@
 import type {
   EvidenceDowngradeReason,
   EvidenceLadderGap,
-  EvidencePooledEstimate,
   EvidencePooling,
-  EvidencePoolingSensitivity,
   EvidenceRecord,
   EvidenceViewDecision,
   EvidenceViewKind,
 } from './types'
 import { EVIDENCE_VIEW_LADDER } from './types'
-import { EFFECT_METRICS, isEffectMetric, pointEstimate } from './effects'
-import { isHighRiskOfBias } from './appraisal'
-import { poolRandomEffects, Z_95 } from './stats'
+import { assessNumbers, hasEffect, hasVariance, MIN_STUDIES_FOR_POOLING, poolNumbers } from './pooling'
+
+export { MIN_STUDIES_FOR_POOLING }
 
 /** 一级视图的声明：它要求每条记录具备什么、至少要几条才画。 */
 export interface EvidenceViewSpec {
@@ -50,10 +49,6 @@ export interface EvidenceViewSpec {
   downgradeReason: EvidenceDowngradeReason
 }
 
-const hasEffect = (r: EvidenceRecord): boolean => pointEstimate(r.effect) !== null
-const hasVariance = (r: EvidenceRecord): boolean =>
-  hasEffect(r) && r.effect!.ci_low != null && r.effect!.ci_high != null &&
-  Number.isFinite(r.effect!.ci_low) && Number.isFinite(r.effect!.ci_high)
 const hasDirection = (r: EvidenceRecord): boolean =>
   r.direction === 'favours' || r.direction === 'against' || r.direction === 'unclear'
 const hasN = (r: EvidenceRecord): boolean => !!r.effect && r.effect.n != null && r.effect.n > 0
@@ -100,76 +95,24 @@ export function pickEvidenceView(records: readonly EvidenceRecord[]): EvidenceVi
  * 能不能画汇总菱形。默认**不能**——这是刻意的：
  * Cochrane 10.10.2 要求同一效应量、同一对比、同一结局方向才允许汇总；10.10.4.3 建议预测区间需研究数 ≥5。
  * 我们手上是「作者自愿申报 + 外部元数据」，对比口径不受控，所以即便度量一致也只在**度量同一 ∧ 有方差 ∧ ≥5 条**时才放行。
+ *
+ * 图里有社区抄录的数字时一律不放行（`community_numbers`）：这里不知道它们是不是同一结局、是否审核过、是否互相独立，
+ * 能不能合以合成表（`buildSynthesisTable`）为准。也不剔掉那几条再算——少了几条要让人看见。
+ * 只替换原本的「可以」与「项数不够」；尺子不同、方向不明这些照旧先报。
  */
-export const MIN_STUDIES_FOR_POOLING = 5
-
 export function assessPooling(records: readonly EvidenceRecord[]): EvidencePooling {
-  const withEffect = records.filter(hasEffect)
-  if (withEffect.length === 0) return { allowed: false, reason: 'not_applicable', studies: 0 }
-  const metrics = new Set(withEffect.map((r) => r.effect!.metric))
-  // 度量不一致，或者度量未知（other，或接入方自己拼的、注册表里没有的：不知道它的分析尺度，无从合并）
-  const metric: unknown = withEffect[0].effect!.metric
-  if (metrics.size > 1 || !isEffectMetric(metric) || EFFECT_METRICS[metric].toAnalysis === null) {
-    return { allowed: false, reason: 'mixed_metrics', studies: withEffect.length }
-  }
-  // 同一结局方向：每条都申报了「数值大＝好还是坏」且一致，否则同一根轴上左右的意思会互相抵消
-  const orientations = new Set(withEffect.map((r) => r.effect!.higher_is_better ?? null)) // 缺字段＝没申报
-  if (orientations.size !== 1 || orientations.has(null)) {
-    return { allowed: false, reason: 'orientation_unclear', studies: withEffect.length }
-  }
-  // 研究设计一致（外部源恒为 null：全是 null 视为一致的「未知」，与站内申报的混在一起则不一致）
-  if (new Set(withEffect.map((r) => r.study_type ?? null)).size > 1) {
-    return { allowed: false, reason: 'mixed_designs', studies: withEffect.length }
-  }
-  const withVar = withEffect.filter(hasVariance)
-  if (withVar.length !== withEffect.length) return { allowed: false, reason: 'no_variance', studies: withVar.length }
-  if (withVar.length < MIN_STUDIES_FOR_POOLING) return { allowed: false, reason: 'too_few_studies', studies: withVar.length }
-  return { allowed: true, reason: 'ok', studies: withVar.length }
+  return withCommunityGate(records, assessNumbers(records))
 }
 
-/**
- * 能汇总时连数一起算（`EvidencePooling.estimate`）。先过 `assessPooling`；放行后在度量的分析尺度上
- * 由 95% CI 反推标准误（(g(上限) − g(下限)) / 2·1.96），REML + HKSJ 汇总，再变换回原尺度。
- * 任何一步数不合法（比如患病率区间碰到 0 或 1、r 的区间碰到 ±1）⇒ `estimate: null`，判定照旧——不硬算。
- */
+/** 能汇总时连数一起算（`EvidencePooling.estimate`），有偏倚风险高的研究时再附敏感性分析；判据与 `assessPooling` 相同。 */
 export function poolEvidence(records: readonly EvidenceRecord[]): EvidencePooling {
-  const primary = poolCore(records)
-  if (!primary.allowed) return primary
-  // 敏感性分析（Cochrane Handbook v6.5 §10.14）：参与汇总的研究里有偏倚风险高的 ⇒ 去掉它们再判、再算一遍；主分析不变。
-  // 没评过的不算高风险（不去掉）——「没评过」不是证据，也不是反证。
-  const high = records.filter((r) => hasVariance(r) && isHighRiskOfBias(r.risk_of_bias))
-  if (high.length === 0) return primary
-  const rest = poolCore(records.filter((r) => !high.includes(r)))
-  const sensitivity: EvidencePoolingSensitivity = {
-    excluded: high.length, allowed: rest.allowed, reason: rest.reason, studies: rest.studies, estimate: rest.estimate ?? null,
-  }
-  return { ...primary, sensitivity }
+  return withCommunityGate(records, poolNumbers(records))
 }
 
-/** 汇总判定 + 能汇总时的估计（不含敏感性分析）。 */
-function poolCore(records: readonly EvidenceRecord[]): EvidencePooling {
-  const decision = assessPooling(records)
-  if (!decision.allowed) return { ...decision, estimate: null }
-  const used = records.filter(hasVariance)
-  const metric = used[0].effect!.metric
-  const spec = EFFECT_METRICS[metric]
-  const g = spec.toAnalysis!
-  const back = spec.fromAnalysis!
-  const studies = used.map((r) => {
-    const e = r.effect!
-    const se = (g(e.ci_high!) - g(e.ci_low!)) / (2 * Z_95)
-    return { y: g(pointEstimate(e)!), v: se * se } // hasVariance 已保证点估计有限
-  })
-  const res = poolRandomEffects(studies)
-  if (!res) return { ...decision, estimate: null }
-  const nums = [res.mu, res.ci_low, res.ci_high, res.pi_low, res.pi_high].map(back)
-  if (!nums.every(Number.isFinite)) return { ...decision, estimate: null }
-  const estimate: EvidencePooledEstimate = {
-    method: 'reml_hksj', metric, k: res.k,
-    estimate: nums[0], ci_low: nums[1], ci_high: nums[2], pi_low: nums[3], pi_high: nums[4],
-    tau2: res.tau2, i2: res.i2, q: res.q, df: res.df,
-  }
-  return { ...decision, estimate }
+function withCommunityGate(records: readonly EvidenceRecord[], decision: EvidencePooling): EvidencePooling {
+  if (decision.reason !== 'ok' && decision.reason !== 'too_few_studies') return decision
+  if (!records.some((r) => r.source === 'community' && hasEffect(r))) return decision
+  return { allowed: false, reason: 'community_numbers', studies: decision.studies, ...('estimate' in decision ? { estimate: null } : {}) }
 }
 
 /** 视图阶梯与契约常量同源自查（给测试用，也给未来加视图的人一个即时反馈）。 */
@@ -192,7 +135,7 @@ const REQUIRED_FIELDS: Record<Exclude<EvidenceViewKind, 'gap_map'>, ReadonlyArra
 
 /**
  * 当前这批记录能画到哪一级、加上一条草稿能到哪一级、到再上一级还差什么；汇总那一句另算
- * （`assessPooling` 的判定与到 5 项还差几项——分面闸、独立性、审核不在这里，页面要另外说）。
+ * （数值这边的判定与到 5 项还差几项，不看来源——分面闸、独立性、审核不在这里，页面要另外说）。
  *
  * `missing` 怎么读：上一级还差 need 条够格的记录，算法挑**缺得最少的那几条现有记录**去补（不够的算新加的空白记录），
  * 再按上一级要求的字段逐个数这几条里有几条缺它。所以每一项的 `count` 是「这几条里要补这一样的有几条」，
@@ -228,7 +171,7 @@ export function describeLadderGap(records: readonly EvidenceRecord[], draft?: Ev
       }
     }
   }
-  const pooling = withDraft.some(hasEffect) ? assessPooling(withDraft) : null
+  const pooling = withDraft.some(hasEffect) ? assessNumbers(withDraft) : null // 不看来源：下一步还要确认什么，由提示的文案说
   return {
     current,
     with_draft: reached,

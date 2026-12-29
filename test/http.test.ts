@@ -159,6 +159,24 @@ describe('读口 · 这次没取到的部分不进公共缓存', () => {
     const gated = await build({})('/api/evidence/map?tag=never-used')
     expect([gated.body.external_match, gated.cc]).toEqual(['not_queried', PUBLIC])
   })
+  // @spec SMV-SOURCE-022
+  it('同级没取全 ⇒ 标 siblings_partial、no-store；取全了不带这个字段、照常可缓存', async () => {
+    const bundle = (partial: boolean) => async (level: string, id: string) => ({ node: node(level, id), ancestors: [], siblings: [node(level, 'T2')], ...(partial ? { partial: true } : {}) })
+    const some = await build({ nodeBundle: bundle(true) })('/api/evidence/map?level=topic&id=T10537')
+    expect([some.status, some.body.siblings.length, some.body.siblings_partial, some.cc]).toEqual([200, 1, true, 'no-store'])
+    const all = await build({ nodeBundle: bundle(false) })('/api/evidence/map?level=topic&id=T10537')
+    expect([all.status, 'siblings_partial' in all.body, all.cc]).toEqual([200, false, PUBLIC])
+  })
+  // @spec SMV-SOURCE-022
+  it('标签图谱：绑定表这次读失败，同级一个都没取回 ⇒ 同样标出来、no-store', async () => {
+    const bindings = createMemoryBindingStore()
+    await bindings.put(createCuratedBinding({ tag: 'adhd', topic: { id: 'openalex:T5', display_name: 'X' }, by: 'ed', at: '2026-09-29T00:00:00Z' })!)
+    const down = { ...bindings, listByTopic: async () => { throw new Error('db') } }
+    const r = await build({}, { bindings: down })('/api/evidence/map?tag=ADHD')
+    expect([r.status, r.body.siblings, r.body.siblings_partial, r.cc]).toEqual([200, [], true, 'no-store'])
+    const fine = await build({}, { bindings })('/api/evidence/map?tag=ADHD')
+    expect(['siblings_partial' in fine.body, fine.cc]).toEqual([false, PUBLIC])
+  })
   // @spec SMV-SOURCE-010
   it('外部源明说没有这个节点 ⇒ 404 not_found（不是 503），不带 Retry-After', async () => {
     const h = createEvidenceHandler(createEvidenceService({

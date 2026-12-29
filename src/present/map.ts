@@ -53,6 +53,7 @@ export function presentEvidenceMap(map: EvidenceMapData, opts: PresentOptions = 
   if (map.external_match && map.external_match !== 'matched') notices.push(statusText(map.external_match))
   // 「只有站内文章」在图上有社区记录时不成立：换一句，照样说明这不是全部研究
   if (map.onsite_only) notices.push(community > 0 ? c.m.text.onsite_only_community ?? own.onsite_only_community ?? c.m.text.onsite_only : c.m.text.onsite_only)
+  if (map.siblings_partial) notices.push(c.m.text.siblings_partial ?? own.siblings_partial ?? '')
   if (map.certainty === null) notices.push(c.m.text.certainty_unavailable)
   if (map.onsite_pending) notices.push(formatMessage(c.m.text.onsite_pending, { n: c.int(map.onsite_pending) }))
   const keys: EvidenceCaveat[] = []

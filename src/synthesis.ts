@@ -5,7 +5,8 @@
  */
 import type { EvidenceConcept, EvidenceFacetId, EvidenceFrame, EvidenceFrameChange, EvidenceRecord, EvidencePooling, EvidenceViewDecision } from './types'
 import { EVIDENCE_FACET_IDS } from './types'
-import { assessPooling, pickEvidenceView, poolEvidence } from './ladder'
+import { pickEvidenceView } from './ladder'
+import { assessNumbers, poolNumbers } from './pooling'
 import { intakeArticle, type OnsiteIntakeOptions } from './onsite'
 import { effectFitsOutcomeKind } from './effect-traits'
 
@@ -158,9 +159,9 @@ export function buildSynthesisTable(records: readonly EvidenceRecord[], contexts
     const dependence = group.map(row => row.context?.dependence_id).filter(text)
     if (new Set(studies).size < studies.length || new Set(dependence).size < dependence.length) blockers.add('dependent_observations')
     const rs = group.map(row => row.record)
-    const decision = assessPooling(rs)
+    const decision = assessNumbers(rs)
     if (!decision.allowed) blockers.add(decision.reason)
-    return { key, record_ids: rs.map(r => r.id), view: pickEvidenceView(rs), blockers: [...blockers], pooling: blockers.size === 0 ? poolEvidence(rs) : null }
+    return { key, record_ids: rs.map(r => r.id), view: pickEvidenceView(rs), blockers: [...blockers], pooling: blockers.size === 0 ? poolNumbers(rs) : null }
   })
   return {
     rows, facets,

@@ -16,7 +16,7 @@ import {
 } from '../src/messages'
 import type { EvidenceMessageCatalog } from '../src/messages'
 import {
-  presentSeries, presentChartMenu, presentView, presentBinding, presentEvidenceMap, presentTagGraph, presentIntakeIssues,
+  presentSeries, presentChartMenu, presentLadderGap, presentView, presentBinding, presentEvidenceMap, presentTagGraph, presentIntakeIssues,
   presentBindingSuggestions, presentCounts, formatProvenance, effectDecimals, presentNodeChildren, presentWorks, presentRecordFacets,
   presentOnsiteCounts, presentCitations, presentArticleContext, bindingBadge,
 } from '../src/present'
@@ -318,6 +318,29 @@ describe('⑦ 下钻（0.4.0）', () => {
     level: 'topic', focus: node('topic', 'T1', 'Sleep', 900), parent: null, siblings: [], records: [],
     view: { kind: 'gap_map', usable: 0, total: 0, downgrade_reason: 'too_few' }, pooling: { allowed: false, reason: 'not_applicable', studies: 0 },
     sources: [], onsite_only: false, external_match: 'matched', binding: null, ...over,
+  })
+
+  // @spec SMV-HOST-011
+  it('宿主自带整本词典、没补「社区抄录的数字」这一条 ⇒ 用引擎自带的同语言说法，不印空白', () => {
+    const view = { kind: 'forest', usable: 5, total: 5, downgrade_reason: null } as const
+    const pooling = { allowed: false, reason: 'community_numbers', studies: 5 } as const
+    for (const locale of ['zh', 'en'] as const) {
+      const { community_numbers: said, ...rest } = EVIDENCE_MESSAGES[locale].pooling
+      const messages = { ...EVIDENCE_MESSAGES[locale], pooling: rest as typeof EVIDENCE_MESSAGES.zh.pooling }
+      expect(said).toBeTruthy()
+      expect(presentView(view, pooling, { locale, messages }).pooling_text).toBe(said)
+      const gap = { current: 'forest', with_draft: null, next: null, missing: [], pooling: { ...pooling, need: 0 } } as const
+      expect(presentLadderGap({ ...gap, missing: [] }, null, { locale, messages }).pooling_text).toContain(said)
+    }
+    expect(presentView(view, { ...pooling, reason: 'newer_reason' as never }, { locale: 'zh' }).pooling_text).toBe('newer_reason') // 更新的服务端多出来的理由：印代码，不印 undefined
+  })
+  // @spec SMV-SOURCE-022
+  it('同级没取全 ⇒ 提示里说只列出了一部分；宿主自带的词典没补这一句时用引擎的', () => {
+    const zh = '同级只列出了一部分，其余这次没取到。'
+    expect(presentEvidenceMap(base({ siblings_partial: true }), { locale: 'zh' }).notices).toEqual([zh])
+    expect(presentEvidenceMap(base({}), { locale: 'zh' }).notices).toEqual([])
+    const { siblings_partial: _gone, ...text } = EVIDENCE_MESSAGES.zh.text
+    expect(presentEvidenceMap(base({ siblings_partial: true }), { locale: 'zh', messages: { ...EVIDENCE_MESSAGES.zh, text } }).notices).toEqual([zh])
   })
 
   it('往里一层：相对长度（不是占比）、按级出说法；没下发 ⇒ null；三种「没有」分开说', () => {

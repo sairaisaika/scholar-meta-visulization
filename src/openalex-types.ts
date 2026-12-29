@@ -66,6 +66,8 @@ export interface OpenAlexTopicBundle {
   /** 从近到远：subfield → field → domain */
   ancestors: EvidenceTopic[]
   siblings: EvidenceTopic[]
+  /** 兄弟列表没拿全（同 `OpenAlexNodeBundle.partial`） */
+  partial?: boolean
 }
 
 /** 给编辑看的候选主题：自动补全的前几条（**0 credits**）。null = 这次没问成；[] = 问到了，没有。 */

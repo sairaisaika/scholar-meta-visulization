@@ -35,6 +35,17 @@ describe('multi-outcome synthesis table', () => {
     expect(r.overall).toBeNull()
     expect(r.counts).toEqual({ reports: 5, studies: 5, observations: 5, unidentified: 0 })
   })
+  // @spec SMV-SYNTH-013
+  it('community rows that passed every gate still pool, sensitivity analysis included', () => {
+    const six = [...ids, 'f']
+    const rows = six.map((id, i): EvidenceRecord => ({ ...record(id), source: 'community', risk_of_bias: i === 0 ? { tool: 'rob2', overall: 'high', source: 'editor' } : null }))
+    const facet = buildSynthesisTable(rows, six.map(id => context(id))).facets[0]
+    expect(facet.blockers).toEqual([])
+    expect(facet.pooling?.estimate?.k).toBe(6)
+    expect(facet.pooling?.sensitivity).toMatchObject({ excluded: 1, allowed: true, reason: 'ok', studies: 5, estimate: { k: 5 } })
+    const few = buildSynthesisTable(rows.slice(0, 2), six.slice(0, 2).map(id => context(id))).facets[0]
+    expect(few.blockers).toEqual(['too_few_studies'])
+  })
   // @spec SMV-SYNTH-002
   it.each(['outcome', 'population', 'comparison', 'timepoint', 'unit', 'analysis'] as const)('%s differs: separate facets, never one pooled diamond', field => {
     const cs = ids.map(id => context(id))

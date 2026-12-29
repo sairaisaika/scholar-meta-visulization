@@ -11,7 +11,7 @@
 | 必需能力 | id、suggestTopics、nodeBundle、sampleWorks；类型约束不等于不可信运行时对象验形 | src/ports.ts ExternalEvidenceSource；test/service.test.ts 标签级研究图谱 |
 | 未配置源 | 站内仍可用，外部 not_queried；节点 not_configured | test/service.test.ts “没配外部源”与“节点 id 验形” |
 | null / 空 | 没问成不缓存、下次重问；成功查无缓存；并发合并 | test/service.test.ts “② 「没问成」不缓存、下次再问；「查无」缓存；并发合并” |
-| partial bundle | 仍可展示，不能长缓存；下次重取 | test/service.test.ts “兄弟没取全的缩放包” |
+| partial bundle | 仍可展示，响应标 `siblings_partial`、不进公共缓存；进程里记半分钟，过后重取 | test/service.test.ts “兄弟没取全的缩放包” |
 | children 可选 | 方法不存在省略字段；失败 null，非成功空；partial 不长缓存 | test/service.test.ts “外部源没有 children 方法”与“上级三级问外部树并缓存” |
 | counts | 外部格子缓存，站内层现算 | test/service.test.ts “⑤ 计数” |
 | 宿主抛错 | 文章源异常成为 unavailable；不能报告空图 | test/service.test.ts “文章源抛错” |
@@ -27,9 +27,9 @@
 | 能力 | null | 空/零 | 抛错 | 缺可选方法 | 缓存/partial |
 |---|---|---|---|---|---|
 | suggestTopics | unavailable且再问 | no_match且缓存 | service unavailable且再问 | 必需，缺失不支持 | 既有并发合并测试保留 |
-| nodeBundle | service unavailable且再问 | 无合法“空节点”；实现了可选的 nodeLookup 时，明确没有 ⇒ service not_found 并在进程里记十分钟 | service unavailable且再问 | 必需 | partial可显示但每次重取 |
+| nodeBundle | service unavailable且再问 | 无合法“空节点”；实现了可选的 nodeLookup 时，明确没有 ⇒ service not_found 并在进程里记十分钟 | service unavailable且再问 | 必需 | partial可显示、标出来，半分钟后重取 |
 | sampleWorks | 图仍可用，external_match unavailable | []成功matched | service unavailable且再问 | 必需 | 成功空也缓存 |
-| children | children:null且再问 | []成功且缓存 | service unavailable且再问 | 字段省略 | partial:true不长缓存 |
+| children | children:null且再问 | []成功且缓存 | service unavailable且再问 | 字段省略 | partial:true不长缓存，半分钟后重取 |
 | counts | unavailable且再问 | total:0成功 | service unavailable且再问 | not_configured | 并发/后续成功读合并；get/set故障仍取数 |
 | topicsForDois | 名字候选仍在，cited:null且再问 | []成功且缓存 | service unavailable且再问 | 保留名字候选 | get/set故障仍取数 |
 

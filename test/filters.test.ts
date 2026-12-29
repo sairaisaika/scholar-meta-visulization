@@ -46,6 +46,12 @@ const edgeKeys = (d: EvidenceMapData) => (d.edges ?? []).map((e) => `${e.from}>$
 const OFF = { onlyOnsite: false, onlyOa: false }
 
 describe('applyEvidenceFilters', () => {
+  // @spec SMV-SOURCE-022
+  it('同级没取全的标记随同级走：只看站内时同级不画，标记也去掉', () => {
+    const d = { ...data(), siblings_partial: true }
+    expect(applyEvidenceFilters(d, OFF).siblings_partial).toBe(true)
+    expect('siblings_partial' in applyEvidenceFilters(d, { onlyOnsite: true, onlyOa: false })).toBe(false)
+  })
   it('两个开关都关 ⇒ 记录、树、边原样（但已是新对象）', () => {
     const d = data()
     const out = applyEvidenceFilters(d, OFF)

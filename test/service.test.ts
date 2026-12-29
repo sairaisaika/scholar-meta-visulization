@@ -329,16 +329,20 @@ describe('编辑待办队列', () => {
 
 describe('残缺缩放包', () => {
   // @spec SMV-SOURCE-003
-  it('兄弟没取全的缩放包照常用，但不写长缓存（下次还会去取）', async () => {
+  it('兄弟没取全的缩放包照常用，但不写长缓存（半分钟后还会去取）', async () => {
     let calls = 0
+    let at = NOW.getTime()
     const ext = fakeExternal({
       async nodeBundle(level, id) {
         calls++
         return { node: topic(level, id, 'X', null), ancestors: [], siblings: [], partial: true }
       },
     })
-    const service = createEvidenceService({ onsite: createMemoryOnsiteSource([]), external: ext.src, log: () => {} })
+    const service = createEvidenceService({ onsite: createMemoryOnsiteSource([]), external: ext.src, now: () => new Date(at), log: () => {} })
     expect((await service.getNodeMap('field', '27')).ok).toBe(true)
+    expect((await service.getNodeMap('field', '27')).ok).toBe(true)
+    expect(calls).toBe(1)
+    at += 31_000
     expect((await service.getNodeMap('field', '27')).ok).toBe(true)
     expect(calls).toBe(2)
   })
@@ -403,7 +407,10 @@ describe('往里一层（0.4.0 下钻）', () => {
     const p2 = await service.getNodeMap('field', '28')
     expect(p1.ok && [p1.data.children?.length, p1.data.children_partial]).toEqual([1, true])
     expect(p2.ok && p2.data.children_partial).toBe(true)
-    expect(calls).toBe(3) // 残缺的不进长缓存，第二次照样去取
+    expect(calls).toBe(2) // 残缺的在进程里记半分钟（SMV-SOURCE-022）
+    at += 31_000
+    await service.getNodeMap('field', '28')
+    expect(calls).toBe(3) // 不进长缓存，过了半分钟照样去取
     mode = 'fail'
     const f = await service.getNodeMap('domain', '4')
     expect(f.ok && f.data.children).toBeNull()

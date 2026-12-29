@@ -28,7 +28,7 @@
  * 契约版本：本文件最近一次变化随的那个包版本。接入方拷贝本文件时据此核对（CHANGELOG 里必须有这一版的一节，
  * 破坏性改动写在那一节的「破坏性」下）。改本文件时把它改成将要发布的版本号（见 CONTRIBUTING.md 第三节）。
  */
-export const EVIDENCE_CONTRACT_VERSION = '0.6.11'
+export const EVIDENCE_CONTRACT_VERSION = '0.6.18'
 
 /** 文献来源。站内文章与站外文献在本层**同形**——这正是「加一个源 = 加一行」的前提。`onsite` = 宿主自己的文章（任何站点）。 */
 export type EvidenceSourceId =
@@ -383,12 +383,13 @@ export interface EvidencePoolingSensitivity {
 /**
  * 不能汇总的理由。0.2.0 加了两条（Cochrane 10.10.2「同一结局方向」、ch.24「随机与非随机研究一般不合并」）：
  * `orientation_unclear` 数值大＝好还是坏没申报齐，或者互相矛盾 · `mixed_designs` 研究设计不一致。
+ * 0.6.18 加一条：`community_numbers` 图里有社区抄录的数字，图谱不核对它们能不能合，以合成表为准（合成表自己不会给这一条）。
  */
 export type EvidencePoolingReason =
   | 'ok' | 'mixed_metrics' | 'too_few_studies' | 'no_variance' | 'not_applicable'
-  | 'orientation_unclear' | 'mixed_designs'
+  | 'orientation_unclear' | 'mixed_designs' | 'community_numbers'
 export const EVIDENCE_POOLING_REASONS = [
-  'ok', 'mixed_metrics', 'too_few_studies', 'no_variance', 'not_applicable', 'orientation_unclear', 'mixed_designs',
+  'ok', 'mixed_metrics', 'too_few_studies', 'no_variance', 'not_applicable', 'orientation_unclear', 'mixed_designs', 'community_numbers',
 ] as const satisfies readonly EvidencePoolingReason[]
 
 /** 汇总估计。比值类度量（OR / RR / HR）在对数尺度上算，**回报时已取指数**回到原尺度。 */
@@ -422,6 +423,8 @@ export interface EvidenceMapData {
   parent: EvidenceTopic | null
   /** 同级兄弟（缩小后画成球的那一圈） */
   siblings: EvidenceTopic[]
+  /** 同级没取全（0.6.18 加法）：只取回一部分，或这次读失败、一个都没取回（**不是**「没有同级」）。UI 说「同级只列出了一部分」 */
+  siblings_partial?: boolean
   /** 当前尺度下的证据记录 */
   records: EvidenceRecord[]
   view: EvidenceViewDecision
@@ -1302,7 +1305,7 @@ export interface EvidenceFrame {
   studies: number
   view: EvidenceViewDecision
   pooling: EvidencePooling | null
-  /** 阻止汇总的原因（`buildSynthesisTable` 的 issues 与 `assessPooling` 的理由） */
+  /** 阻止汇总的原因（`buildSynthesisTable` 的 issues 与数值判据的理由） */
   blockers: string[]
   topic_ids: string[]
   tag_keys: string[]
@@ -1323,7 +1326,7 @@ export interface EvidenceLadderGap {
   next: EvidenceViewKind | null
   /** 到 next 还差几条带哪个字段的记录 */
   missing: Array<{ field: 'direction' | 'n' | 'p_value' | 'value' | 'ci'; count: number }>
-  /** 汇总菱形：`assessPooling` 的判定与到 5 项还差几项；分面闸另算 */
+  /** 汇总菱形：数值这边的判定与到 5 项还差几项，不看来源；分面闸另算 */
   pooling: { allowed: boolean; reason: EvidencePoolingReason; studies: number; need: number } | null
 }
 

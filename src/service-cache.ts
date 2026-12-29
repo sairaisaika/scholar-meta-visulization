@@ -1,5 +1,5 @@
 /**
- * 服务的缓存读写：键怎么拼、读缓存 → 取 → 写回的先后、同一个键的并发合并、没问成之后的退避。
+ * 服务的缓存读写：键怎么拼、读缓存 → 取 → 写回的先后、同一个键的并发合并、没问成之后的退避、没取全的值的短暂记忆。
  * 不管取什么、哪些值能写——那由各调用点用 `fetcher` 与 `storable` 说；也不管宿主缓存用什么实现。
  */
 import { createMemoryCache } from './ports'
@@ -35,13 +35,17 @@ export interface CachedReadDeps {
 /** 造一个带自己状态的 `cached`：正在取的键（并发合并用）与刚刚没问成的键（退避用）都只在这一个实例里。 */
 export function createCachedRead({ hostCache, clock, log }: CachedReadDeps): CachedRead {
   const inflight = new Map<string, Promise<unknown>>()
-  /** 刚刚没问成的键（值是 'null' 或 'throw'：那一次是回了 null 还是抛了错）。只在进程里，最多 500 个。 */
+  /**
+   * 刚刚没问成或没取全的键。值是 'null' 或 'throw'（那一次是回了 null 还是抛了错），或 `{ value }`（没取全、不能写回的那一份）。
+   * 只在进程里，最多 500 个。
+   */
   const backoff = createMemoryCache({ maxEntries: 500, now: clock })
 
   /**
    * 读缓存 → 没有就取（并发合并）→ 非 null 才写回。`storable` 决定哪些值能写（比如「没问成」不能写）。
    * 外部源的请求（`cache` 是宿主缓存的那些）没问成后退避 `RETRY_BACKOFF_SECONDS` 秒：其间同一个键不出网，照那一次的样子回
-   * （null 或抛错）。`failed` 说这一次的 null 算不算「没问成」（外部源明说没有的不算）。
+   * （null 或抛错）。`failed` 说这一次的 null 算不算「没问成」（外部源明说没有的不算）。取回了、但 `storable` 说不能写的（没取全），
+   * 同样在进程里记这么久：带着这种值的回应不进公共缓存，不记的话每个读者请求都会重问外部源。
    */
   async function cached<T>(
     key: string, seconds: number, fetcher: () => Promise<T | null>,
@@ -63,6 +67,7 @@ export function createCachedRead({ hostCache, clock, log }: CachedReadDeps): Cac
     if (pending) return pending
     if (recent === 'throw') throw new Error(BACKOFF_ERROR)
     if (recent === 'null') return null
+    if (recent) return (recent as { value: T }).value
     const p = (async () => {
       try {
         let v: T | null
@@ -71,7 +76,9 @@ export function createCachedRead({ hostCache, clock, log }: CachedReadDeps): Cac
           throw e
         }
         if (v === null && external && failed()) await backoff.set(key, 'null', RETRY_BACKOFF_SECONDS)
-        if (v !== null && cache && storable(v)) {
+        if (v !== null && !storable(v)) {
+          if (external) await backoff.set(key, { value: v }, RETRY_BACKOFF_SECONDS)
+        } else if (v !== null && cache) {
           try { await cache.set(key, v, seconds) } catch (e) {
             log('[evidence.service] cache set failed', { kind: key.split('|')[1], error: e instanceof Error ? e.message : String(e) })
           }

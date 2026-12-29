@@ -4,6 +4,23 @@
 契约（`src/types.ts`）默认只做加法；破坏性改动只在这里登记过的地方发生。
 从 0.6.16 起，每条行为变化开头标明动的是哪一档规则：【稳定】是已上线的图与读口会用到的，升级前要看；【试行】是研究框架的分组与分圈、词表打标签的匹配细节，随补丁版本改。两档怎么分见 [架构可行性](docs/wiki/Architecture-feasibility.md) 第二节。
 
+## 0.6.18（2026-12-28）
+
+契约（`src/types.ts`）只做加法，`EVIDENCE_CONTRACT_VERSION` 从 `0.6.11` 改成 `0.6.18`；五个入口导出的名字没变。
+
+### 行为变了
+- 【稳定】**同级没有取全时照实标出来**（`SMV-SOURCE-022`）。外部源只交回一部分，或标签图谱这次读绑定表失败、一个同级都没取回时，图谱带 `siblings_partial: true`，读口回 `Cache-Control: no-store`，`presentEvidenceMap` 的 `notices` 多一句「同级只列出了一部分，其余这次没取到。」；原先看着像「没有别的同级」，还会进公共缓存。
+- 【稳定】**没取全的同级与往里一层，在进程里记 30 秒**：其间照用手上这份、不再出网，过后再取；仍不写进宿主缓存。原先每个请求都重问外部源。
+- 【稳定】**一页恰好放满、总数却缺失或不是非负整数时，算没取全**（`SMV-SOURCE-023`）：标出来并停下，不再翻页。原先当成完整名单，长期缓存。
+
+- 【稳定】**标签图与主题图里有社区抄录的数字时，不再合起来算**（`SMV-HOST-011`、`SMV-SYNTH-012`）。`assessPooling` 与 `poolEvidence` 收到的记录里只要有一条带数字的社区记录，原本会得到 `ok` 或 `too_few_studies` 的，改成不能汇总、理由 `community_numbers`；站内与社区混排时整张图不合，不悄悄剔掉社区那几条。原先五篇社区作品量的结局各不相同、没人审核，也会画出菱形。尺子不同、方向不明、设计不同、缺区间照旧先报；不带数字的社区记录不受影响。
+  合成表（`buildSynthesisTable`）照旧按审核、独立性放行社区数字（`SMV-SYNTH-013`）；`describeLadderGap` 的汇总那一句也不看来源，文案不变。自己拿社区记录直接调 `poolEvidence` 的，改用合成表。
+
+### 加了什么（都是可选的）
+- `EvidenceMapData.siblings_partial`；`OpenAlexTopicBundle.partial`；`EvidencePoolingReason` 多一个成员 `community_numbers`。
+- 词典的 `pooling` 多一条 `community_numbers`（中英都有）。自己写了整份词典的 TypeScript 接入方，编译时会提示补上；没补的，运行时用引擎自带的同语言说法；页面碰到不认识的理由印代码原文，不印 `undefined`。
+- 词典的 `text` 多一句可选文案 `siblings_partial`（中英都有）；自带整份词典、没补这句的，用引擎自带的同语言说法。
+
 ## 0.6.17（2026-12-28）
 
 裁决规则改了一批（`resolveAnnotations`、`reconcileRows`、`matchReExtraction`），读回、外部源、服务与分格也修了一批。契约（`src/types.ts`）与五个入口导出的名字没变。

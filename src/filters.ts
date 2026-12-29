@@ -39,6 +39,7 @@ export function applyEvidenceFilters(data: EvidenceMapData, f: EvidenceFilters):
     view: pickEvidenceView(records),
     pooling: poolEvidence(records), // 连汇总估计一起按筛后记录重算（与服务端同一个函数）
   }
+  if (f.onlyOnsite) delete out.siblings_partial // 同级是读者选了不看，不是没取到
   if (data.edges) out.edges = data.edges.filter((e) => alive.has(e.from) && alive.has(e.to))
   return out
 }

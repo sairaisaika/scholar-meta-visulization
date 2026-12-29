@@ -6,7 +6,7 @@ import { pointEstimate } from '../effects'
 import { effectDecimals } from '../effect-traits'
 import { formatMessage } from '../messages'
 import type { PresentOptions, Ctx } from './context'
-import { context, joinList, labelOf } from './context'
+import { context, joinList, labelOf, poolingText } from './context'
 import { safeHttpUrl } from '../url'
 import { viewShortName } from './view'
 import type { WorkTagRowView } from './ledger'
@@ -171,7 +171,7 @@ export function presentFrameChange(changes: readonly EvidenceFrameChange[], opts
     const title = frameTitle(ch.after, c)
     if (!ch.before) return { key: ch.key, text: formatMessage(c.m.text.frame_new, { title, view: viewShortName(c, ch.after.view.kind) }), changed: ch.changed }
     if (ch.changed.length === 0) return { key: ch.key, text: formatMessage(c.m.text.frame_unchanged, { title, view: viewShortName(c, ch.after.view.kind) }), changed: ch.changed }
-    const what = joinList(ch.changed.map((w) => (w === 'view' ? viewShortName(c, ch.after.view.kind) : w === 'pooling' ? (ch.after.pooling?.allowed ? c.m.pooling.ok : c.m.pooling[ch.after.pooling?.reason ?? 'not_applicable']) : w === 'count' ? formatMessage(c.m.text.frame_count, { works: c.int(ch.after.works), studies: c.int(ch.after.studies), records: c.int(ch.after.record_ids.length) }) : (ch.after.blockers.length > 0 ? formatMessage(c.m.text.frame_blockers, { list: joinList(ch.after.blockers, c) }) : '—'))), c)
+    const what = joinList(ch.changed.map((w) => (w === 'view' ? viewShortName(c, ch.after.view.kind) : w === 'pooling' ? (ch.after.pooling?.allowed ? c.m.pooling.ok : poolingText(c, ch.after.pooling?.reason ?? 'not_applicable')) : w === 'count' ? formatMessage(c.m.text.frame_count, { works: c.int(ch.after.works), studies: c.int(ch.after.studies), records: c.int(ch.after.record_ids.length) }) : (ch.after.blockers.length > 0 ? formatMessage(c.m.text.frame_blockers, { list: joinList(ch.after.blockers, c) }) : '—'))), c)
     return { key: ch.key, text: formatMessage(c.m.text.frame_changed, { title, before: viewShortName(c, ch.before.view.kind), after: viewShortName(c, ch.after.view.kind), what }), changed: ch.changed }
   })
 }

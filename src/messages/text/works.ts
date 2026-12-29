@@ -5,11 +5,12 @@
 import type { LocalizedText } from '../catalog'
 
 type WorksTextKey =
-  | 'children_title' | 'children_partial' | 'children_unavailable' | 'children_none' | 'children_no_tags' | 'node_works'
+  | 'siblings_partial' | 'children_title' | 'children_partial' | 'children_unavailable' | 'children_none' | 'children_no_tags' | 'node_works'
   | 'authors_more' | 'work_read_onsite' | 'work_free' | 'work_not_free' | 'work_access_unknown' | 'venue_with_type' | 'venue_oa'
   | 'work_cites' | 'work_cited_by' | 'work_citations' | 'facet_count' | 'facet_sample' | 'facet_onsite' | 'facet_more'
 export const worksText: LocalizedText<WorksTextKey> = {
   zh: {
+    siblings_partial: '同级只列出了一部分，其余这次没取到。',
     children_title: '再细分一层：{level}（{n} 个）',
     children_partial: '只列出了其中 {n} 个，其余这次没取到。',
     children_unavailable: '再细分的那一层这次没取到，稍后再试。',
@@ -32,6 +33,7 @@ export const worksText: LocalizedText<WorksTextKey> = {
     facet_more: '另有 {n} 个',
   },
   en: {
+    siblings_partial: 'The list of items at this level is incomplete; the rest could not be retrieved this time.',
     children_title: 'One level more detailed: {level} ({n})',
     children_partial: 'The list is incomplete ({n} shown); the rest could not be retrieved this time.',
     children_unavailable: 'Could not retrieve the next level this time; try again later.',

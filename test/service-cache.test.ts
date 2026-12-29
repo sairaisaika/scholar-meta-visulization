@@ -90,6 +90,7 @@ describe('服务缓存：读、取、写回', () => {
     release('v')
     expect(await Promise.all([a, b])).toEqual(['v', 'v'])
     expect(fetcher).toHaveBeenCalledTimes(1)
+    s.advance(RETRY_BACKOFF_SECONDS + 1)
     void s.cached('sm1|a', 60, fetcher, () => false)
     await new Promise((r) => setTimeout(r, 0))
     expect(fetcher).toHaveBeenCalledTimes(2)
@@ -106,6 +107,22 @@ describe('服务缓存：读、取、写回', () => {
 })
 
 describe('服务缓存：没问成之后的退避', () => {
+  // @spec SMV-SOURCE-022
+  it('没取全的值在进程里记半分钟：其间照回同一份、不再取、不写回；过了再取', async () => {
+    const s = setup()
+    let n = 0
+    const fetcher = jest.fn(async () => ({ partial: true, n: ++n }))
+    const read = () => s.cached('sm1|a', 60, fetcher, (x) => !x.partial)
+    const first = await read()
+    first!.n = 99 // 调用方改了手上的那份，不影响下一次
+    s.advance(RETRY_BACKOFF_SECONDS - 1)
+    expect(await read()).toEqual({ partial: true, n: 1 })
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    s.advance(2)
+    expect(await read()).toEqual({ partial: true, n: 2 })
+    expect(s.ops.filter((o) => o[0] === 'set')).toEqual([])
+  })
+
   // @spec SMV-READABILITY-013
   it('取回 null 之后的一小段时间里同一个键不再取，照回 null；过了再取', async () => {
     const s = setup()

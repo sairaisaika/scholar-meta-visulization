@@ -170,5 +170,22 @@ describe('服务层接社区导出', () => {
     expect([plainNone.notices[0], plainNone.binding?.status_text]).toEqual([EVIDENCE_MESSAGES.zh.external.no_match, EVIDENCE_MESSAGES.zh.external.no_match])
   })
   // @spec SMV-HOST-011
-  it.todo('⑤ 五行社区数字结局各不相同、没有编辑审核 ⇒ 标签图不画汇总菱形（现在会画；合成表对同一批数据给 0 个可汇总格）')
+  it('⑤ 五行社区数字结局各不相同、没有编辑审核 ⇒ 标签图与主题图都不画汇总菱形，原因写明以合成表为准', async () => {
+    const works = ['pain', 'sleep', 'mood', 'recall', 'weight'].map((outcome, i): EvidenceCommunityWork => {
+      const id = `doi:10.1016/j.x.${i}`
+      const row = work.rows[0]!
+      return { ...work, work_id: id, aliases: [], card: { ...work.card!, id: `openalex:W9${i}`, doi: id.slice(4) },
+        rows: [{ ...row, input: { ...row.input, context: { ...row.input.context, outcome } }, decision: { ...row.decision, work_id: id } }] }
+    })
+    const five = (readCommunityExport(manifest, [works]) as { ok: true; value: EvidenceCommunityExport }).value
+    const service = make('tags_and_records', createCommunityPorts(five).articles)
+    for (const r of [await service.getTagMap('ADHD'), await service.getNodeMap('topic', 'T1')]) {
+      if (!r.ok) throw new Error(r.error)
+      expect(r.data.records.filter((x) => x.source === 'community' && x.effect)).toHaveLength(5)
+      expect(r.data.pooling).toEqual({ allowed: false, reason: 'community_numbers', studies: 5, estimate: null })
+      const v = presentEvidenceMap(r.data, { locale: 'zh' }).view
+      expect([v.pooling_allowed, v.estimate_text]).toEqual([false, null])
+      expect(v.pooling_text).toContain('以合成表为准')
+    }
+  })
 })

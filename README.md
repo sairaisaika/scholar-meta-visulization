@@ -50,7 +50,7 @@ scholar-meta 做三件事：
 
 ```bash
 # 编译好的安装包，挂在每个 GitHub release 上（npm、yarn 同样用这个链接）
-pnpm add https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.17/scholar-meta-0.6.17.tgz
+pnpm add https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.18/scholar-meta-0.6.18.tgz
 ```
 
 先跑一个不用猜的最小例子：不连网、不接数据库，存成文件就能跑，看到第一份结果。

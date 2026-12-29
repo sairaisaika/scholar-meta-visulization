@@ -77,6 +77,8 @@ export interface EvidenceMessageTemplates {
   clause_sep: string
   /** 下钻：往里一层、作品清单、这批作品还挂着什么（0.4.0） */
   children_title: string
+  /** 同级没取全（0.6.18）。可选：自己实现整份词典的宿主没补时用引擎自带的 */
+  siblings_partial?: string
   children_partial: string
   children_unavailable: string
   children_none: string

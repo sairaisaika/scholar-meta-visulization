@@ -298,6 +298,19 @@ describe('OpenAlex · fetchNodeBundle（四级节点：实体 + 同父兄弟列�
     expect(b?.siblings.find((s) => s.id === 'openalex:T224')).toEqual(expect.objectContaining({ parent_id: 'openalex:3312', works_count: 1 }))
   })
 
+  // @spec SMV-SOURCE-023
+  it.each([['缺失', undefined], ['负数', -1], ['小数', 100.5], ['字符串', '224']])('一页恰好放满而总数%s ⇒ 标 partial、停下不翻页；没放满就是全部', async (_name, count) => {
+    const entity = { id: 'https://openalex.org/T1', display_name: 't1', subfield: sub3312, field: field27, domain: domain4 }
+    const results = topicPage(1, 100).results
+    const f = jest.fn().mockResolvedValueOnce(res(200, entity)).mockResolvedValue(res(200, { meta: { count }, results }))
+    const b = await createOpenAlexClient({ fetch: asFetch(f), log: jest.fn() }).fetchNodeBundle('topic', 'T1')
+    expect([f.mock.calls.length, b?.siblings.length, b?.partial]).toEqual([2, 99, true])
+    const kids = await createOpenAlexClient({ fetch: asFetch(jest.fn().mockResolvedValue(res(200, { results }))), log: jest.fn() }).fetchNodeChildren('subfield', '3312')
+    expect([kids?.children.length, kids?.partial]).toEqual([100, true])
+    const short = jest.fn().mockResolvedValueOnce(res(200, entity)).mockResolvedValue(res(200, { meta: { count }, results: results.slice(0, 99) }))
+    expect((await createOpenAlexClient({ fetch: asFetch(short), log: jest.fn() }).fetchNodeBundle('topic', 'T1'))?.partial).toBeUndefined()
+  })
+
   it('第二页没拿到 ⇒ 第一页的兄弟照留（残缺 bundle）并记日志；不足一页时不翻页', async () => {
     const log = jest.fn()
     const f = jest.fn()

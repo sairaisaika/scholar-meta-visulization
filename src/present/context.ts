@@ -2,7 +2,7 @@
  * 视图的共用底座：语言与词典（`Ctx`）、数字与日期怎么写、图注限定与出处脚注怎么变成一句话。
  * 每个界面的文件都引这里，这里不回头引它们；`Intl` 对象的缓存只此一处。
  */
-import type { EvidenceCaveat, EvidenceProvenance } from '../types'
+import type { EvidenceCaveat, EvidencePoolingReason, EvidenceProvenance } from '../types'
 import type { EvidenceMessageCatalog } from '../messages'
 import { formatMessage, getMessages } from '../messages'
 
@@ -71,6 +71,12 @@ export function displayName(locale: string, type: 'region' | 'language', code: s
   }
   if (!dn) return null
   try { return dn.of(code) ?? null } catch { return null }
+}
+
+/** 不能合起来算的理由。宿主自带的词典没有这一条（引擎后来加的）⇒ 用引擎自带的同语言说法；都没有 ⇒ 印代码，不印空白。 */
+export function poolingText(c: Ctx, reason: EvidencePoolingReason): string {
+  const own: unknown = c.m.pooling[reason]
+  return typeof own === 'string' ? own : labelOf(getMessages(c.locale).pooling, reason)
 }
 
 export interface CaveatView { key: EvidenceCaveat; text: string }

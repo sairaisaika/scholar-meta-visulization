@@ -142,6 +142,30 @@ describe('证据视图阶梯', () => {
     expect(poolEvidence([base({ effect: eff() })])).toEqual({ allowed: false, reason: 'too_few_studies', studies: 1, estimate: null })
   })
 
+  // @spec SMV-SYNTH-012
+  it('⑥ 有一条带数字的社区记录 ⇒ community_numbers：只替换原本的 ok 与 too_few_studies，不剔掉它再算；不带数字的不挡', () => {
+    const recs = (n: number, over: (i: number) => Partial<EvidenceRecord> = () => ({})) => Array.from({ length: n }, (_, i) => base({ id: `w${i}`, effect: eff(), ...over(i) }))
+    const mixed = (n: number, over: Partial<EvidenceRecord> = {}) => recs(n, (i) => (i === 0 ? { source: 'community', ...over } : {}))
+    expect(assessPooling(mixed(6))).toEqual({ allowed: false, reason: 'community_numbers', studies: 6 }) // 去掉它也还有五条，照样不合
+    expect(poolEvidence(mixed(6))).toEqual({ allowed: false, reason: 'community_numbers', studies: 6, estimate: null })
+    expect(assessPooling(mixed(2))).toEqual({ allowed: false, reason: 'community_numbers', studies: 2 })
+    expect(poolEvidence(recs(6, () => ({ source: 'community' }))).reason).toBe('community_numbers')
+    expect(assessPooling(mixed(5, { effect: eff({ metric: 'or', value: 1.2 }) })).reason).toBe('mixed_metrics')
+    expect(assessPooling(mixed(5, { effect: eff({ higher_is_better: null }) })).reason).toBe('orientation_unclear')
+    expect(assessPooling(mixed(5, { study_type: 'rct' })).reason).toBe('mixed_designs')
+    expect(assessPooling(mixed(5, { effect: eff({ ci_low: null, ci_high: null }) })).reason).toBe('no_variance')
+    expect(assessPooling([...recs(5), base({ id: 'c', source: 'community', effect: null })]).reason).toBe('ok')
+    expect(assessPooling([base({ source: 'community', effect: null })]).reason).toBe('not_applicable')
+  })
+  // @spec SMV-SYNTH-013
+  it('⑥ 到上一级还差什么：汇总那一句不看来源，社区数字够五项时仍说数字这边够了、合之前还要确认什么', () => {
+    const five = Array.from({ length: 5 }, (_, i) => base({ id: `w${i}`, source: 'community', effect: eff() }))
+    const gap = describeLadderGap(five)
+    expect(gap.pooling).toEqual({ allowed: true, reason: 'ok', studies: 5, need: 0 })
+    expect(presentLadderGap(gap, null, { locale: 'zh' }).pooling_text).toContain('数字这边够了')
+    expect(describeLadderGap(five.slice(0, 2)).pooling).toMatchObject({ reason: 'too_few_studies', need: 3 })
+  })
+
   it('⑥ 缺 higher_is_better 字段（旧记录 / 外部构造的记录）＝没申报，不能汇总', () => {
     const noOrientation = Array.from({ length: 5 }, (_, i) => {
       const { higher_is_better: _drop, ...e } = eff()

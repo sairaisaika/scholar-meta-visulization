@@ -47,6 +47,7 @@ export const pooling: LocalizedSection<'pooling'> = {
     not_applicable: '没有效果的数字，谈不上合起来算。',
     orientation_unclear: '「数字大是好事还是坏事」没写全或者写得互相矛盾，不能合起来算。',
     mixed_designs: '研究类型不一样（比如随机分组的和不随机的混在一起），不能合起来算。',
+    community_numbers: '图里有社区抄录的数字，这张图不核对它们是不是同一结局、是否审核过、是否互相独立，所以不合起来算；能不能合以合成表为准。',
   },
   en: {
     ok: 'The studies can be combined.',
@@ -56,5 +57,7 @@ export const pooling: LocalizedSection<'pooling'> = {
     not_applicable: 'No effect numbers, so there is nothing to combine.',
     orientation_unclear: 'Whether a bigger number is good or bad is missing or contradictory, so the studies cannot be combined.',
     mixed_designs: 'The studies are of different kinds (for example randomised and non-randomised), so they cannot be combined.',
+    community_numbers: 'This chart includes numbers transcribed by the community. It does not check whether they measure the same outcome, '
+      + 'have been reviewed or are independent, so nothing is combined here; the synthesis table decides whether they can be.',
   },
 }

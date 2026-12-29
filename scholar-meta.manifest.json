@@ -1,8 +1,8 @@
 {
   "manifest_version": 1,
   "id": "scholar-meta",
-  "version": "0.6.17",
-  "contract_version": "0.6.11",
+  "version": "0.6.18",
+  "contract_version": "0.6.18",
   "repository": "https://github.com/sairaisaika/scholar-meta-visulization",
   "changelog": "CHANGELOG.md",
   "entries": [

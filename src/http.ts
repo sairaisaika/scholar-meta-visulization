@@ -46,13 +46,13 @@ const json = (status: number, body: unknown, headers: Record<string, string>, he
 
 /**
  * 一份成功的结果里有没有「这次没取到」的部分：外部那一层没问成（`external_match: 'unavailable'`）、
- * 往里一层没取到或没取全（`children: null` / `children_partial`）、确定性评级没取到（`certainty: null`）。
+ * 同级没取全（`siblings_partial`）、往里一层没取到或没取全（`children: null` / `children_partial`）、确定性评级没取到（`certainty: null`）。
  * 问到了、确实没有（`no_match`、`[]`）与防滥用闸挡下的（`not_queried`）是确定的结果，不算。
  */
 function missedSomething(data: unknown): boolean {
   if (!data || typeof data !== 'object') return false
-  const d = data as { external_match?: unknown; children?: unknown; children_partial?: unknown; certainty?: unknown }
-  return d.external_match === 'unavailable' || d.children === null || d.children_partial === true || d.certainty === null
+  const d = data as { external_match?: unknown; children?: unknown; children_partial?: unknown; siblings_partial?: unknown; certainty?: unknown }
+  return d.external_match === 'unavailable' || d.siblings_partial === true || d.children === null || d.children_partial === true || d.certainty === null
 }
 
 export function createEvidenceHandler(service: EvidenceService, opts: EvidenceHandlerOptions = {}): (request: Request) => Promise<Response> {

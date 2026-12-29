@@ -33,7 +33,7 @@ export interface ExternalNodeBundle {
   ancestors: EvidenceTopic[]
   /** 同父的其他节点。次序随意：服务层下发前统一按篇数从多到少排（没有篇数的排最后，同数按 id） */
   siblings: EvidenceTopic[]
-  /** 兄弟没取全（残缺包）：服务层照常用，但不写长缓存 */
+  /** 兄弟没取全（残缺包）：服务层照常用、在响应里标 `siblings_partial`，但不写长缓存（只在进程里记半分钟） */
   partial?: boolean
 }
 

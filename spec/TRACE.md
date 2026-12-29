@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 206 个：已实现 205，计划 1。
+场景 210 个：已实现 210，计划 0。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -67,7 +67,7 @@
 | SMV-HOST-013 | 存储里的一片与索引记的对不上时，体检写明是哪一片、哪里对不上 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-014 | 体检只读不写 | 已实现 | `test/community-shards.test.ts` |
 | SMV-HOST-015 | 体检时一片没读成，不算缺 | 已实现 | `test/community-shards.test.ts` |
-| SMV-HOST-011 | 合成表说不能汇总的社区数字，标签图也不画菱形 | 计划 | `test/community-service.test.ts`（待办） |
+| SMV-HOST-011 | 合成表说不能汇总的社区数字，标签图也不画菱形 | 已实现 | `test/community-service.test.ts`、`test/present.test.ts` |
 
 ## 仓库保持洁净（`spec/hygiene.feature`）
 
@@ -226,6 +226,8 @@
 | SMV-SOURCE-010 | 外部索引明说没有这个节点，是「不存在」，不是「暂时取不到」 | 已实现 | `test/http.test.ts`、`test/openalex.test.ts`、`test/service.test.ts` ×2 |
 | SMV-SOURCE-014 | 外部索引刚刚没问成，半分钟内不再为同一件事出网 | 已实现 | `test/service.test.ts` ×2 |
 | SMV-SOURCE-015 | 标签对应的主题已经不在外部索引里，是「没有对应的主题」，不是「这次没连上」 | 已实现 | `test/http.test.ts`、`test/service.test.ts` |
+| SMV-SOURCE-022 | 同级节点没有取全时照实标出来，不进公共缓存 | 已实现 | `test/filters.test.ts`、`test/http.test.ts` ×2、`test/present.test.ts`、`test/service-cache.test.ts` |
+| SMV-SOURCE-023 | 一页恰好放满而没有总数，算没取全 | 已实现 | `test/openalex.test.ts` |
 | SMV-SOURCE-005 | 被限流时按对方给的等待时间重试，超过次数就交回没问成 | 已实现 | `test/openalex.test.ts` ×2 |
 | SMV-SOURCE-006 | 读者随手输入的标签不出网 | 已实现 | `test/service.test.ts` |
 | SMV-SOURCE-007 | 密钥只进请求头 | 已实现 | `test/integration.test.ts` ×2、`test/openalex.test.ts` |
@@ -271,6 +273,8 @@
 | SMV-SYNTH-009 | 效应量度量不认识，只有那一行标成不支持，合成表照样出 | 已实现 | `test/effects.test.ts`、`test/read-back-and-source.test.ts` |
 | SMV-SYNTH-010 | 分格前去掉多余空格，只有分析方式不分大小写 | 已实现 | `test/read-back-and-source.test.ts` ×2 |
 | SMV-SYNTH-011 | 解析到的干预不同，不合成一格 | 已实现 | `test/read-back-and-source.test.ts` |
+| SMV-SYNTH-012 | 图里混进一条带数字的社区记录，整张图就不合起来算 | 已实现 | `test/ladder.test.ts` |
+| SMV-SYNTH-013 | 合成表核过的社区数字，照旧可以合 | 已实现 | `test/ladder.test.ts`、`test/synthesis.test.ts` |
 
 ## 标签键与作品键（`spec/tag.feature`）
 
@@ -297,7 +301,7 @@
 
 ## 还没挂到任何场景的测试文件
 
-这些文件里的测试照常在跑，只是还没有对应的场景（22 个）——补场景时从这里挑：
+这些文件里的测试照常在跑，只是还没有对应的场景（20 个）——补场景时从这里挑：
 
 - `test/appraisal.test.ts`
 - `test/charts.test.ts`
@@ -307,7 +311,6 @@
 - `test/demo.test.ts`
 - `test/docs.test.ts`
 - `test/doi.test.ts`
-- `test/filters.test.ts`
 - `test/http-dispatch.test.ts`
 - `test/ledger-frames-pins.test.ts`
 - `test/onsite-intake-order.test.ts`
@@ -316,7 +319,6 @@
 - `test/openalex.live.test.ts`
 - `test/orthography.test.ts`
 - `test/ports.test.ts`
-- `test/present.test.ts`
 - `test/provider-contract.test.ts`
 - `test/service-gaps.test.ts`
 - `test/settings.test.ts`
