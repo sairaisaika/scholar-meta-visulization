@@ -3788,7 +3788,7 @@
           "role": "implementation",
           "reason": "全部断言种类的裁决（标签 / 分面单选 / 结果行整行原子）",
           "line": 90,
-          "sha256": "40db04216831139a056410ff6c391bfccb8d5fd88d408152a70d12bf2e5b3275"
+          "sha256": "c820cd1531c8641c7d3a99b058cf5b34021d4aaebe3623e91e863089b24755cb"
         },
         {
           "id": "read",

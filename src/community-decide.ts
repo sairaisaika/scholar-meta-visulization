@@ -148,6 +148,8 @@ interface Copies {
   claims: readonly RowClaim[]
   /** 见 `RowHistory.settledBy` */
   settledBy: EvidenceAnnotation | null
+  /** 见 `RowHistory.refiledBy` */
+  refiledBy: EvidenceAnnotation | null
 }
 /**
  * 每条结果行裁决背后的独立抄录与编辑的回应。`reconcileRows` 按它判能不能互相印证、换行号的冲突回应过没有。
@@ -292,7 +294,8 @@ function compareReExtractions({ stances: latest, row, claims }: Latest, { rowRul
     if (!answered(a, settledBy)) settled = false
   }
   const blind = stances.filter((s) => reExtractors.has(actorKey(s.a.by))).map((s) => figures(s.a)!)
-  const copies: Copies = { blind, none: !!row && !row.vouched && blind.length === 0, claims: row ? rowClaims(row, rowRules) : [], settledBy }
+  const none = !!row && !row.vouched && blind.length === 0
+  const copies: Copies = { blind, none, claims: row ? rowClaims(row, rowRules) : [], settledBy, refiledBy: row?.refiledBy ?? null }
   if (row && !row.vouched) firstCopy(stances, reExtractors, row, rowRules, found)
   return { stances, reExtractors, copies, settled, conflict: found.has('contests') ? 'contests' : found.has('noted') ? 'noted' : 'none' }
 }
@@ -463,10 +466,10 @@ function claimsBySlot(
   const out = new Map<string, SlotClaim[]>()
   for (const r of rows) {
     const known = COPIES.get(r.decision)
-    const whole = known?.settledBy?.kind === 'row' && !!text(known.settledBy.note)
+    const { settledBy = null, refiledBy = null } = known ?? {}
     for (const c of known?.claims ?? [{ by: null, payload: r.input }]) {
       const k = slot({ ...r, input: c.payload })
-      if (!usable(r, c) || (c.by && answered(c.by, known?.settledBy ?? null) && (whole || k === slot(r)))) continue
+      if (!usable(r, c) || (c.by && answered(c.by, k === slot(r) ? settledBy : refiledBy))) continue
       out.set(k, [...(out.get(k) ?? []), { ...c, row: r.decision }])
     }
   }

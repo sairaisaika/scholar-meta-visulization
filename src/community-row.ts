@@ -41,6 +41,8 @@ export interface RowHistory {
   refused: readonly EvidenceAnnotation[]
   /** 编辑层最近一次带着数字、对上生效那份的表态（整行重抄一致，或自己提交并写了理由），还没收回；比它早的分歧算回应过了。没有 ⇒ null */
   settledBy: EvidenceAnnotation | null
+  /** 同上，只看写了理由的提交：他重交了整行，这一行上先前说过的数（别的结局的也在内）都算回应过；之后再有人重抄，不作废 */
+  refiledBy: EvidenceAnnotation | null
   /** 每人最近一次说出的数字（提交、带复录的认可或不认可）；之后只点认可不算改口，改成不确定或不带数字的反对才算收回。被挡下的不在内 */
   said: ReadonlyMap<string, EvidenceAnnotation>
   /** 说出时就与当时生效的那份对不上的数字 */
@@ -123,11 +125,20 @@ function remember<T>(kept: Map<string, T>, key: string, next: T | null | undefin
   if (next) kept.set(key, next)
   else if (next === null) kept.delete(key)
 }
-/** 对着最后生效的那份仍然对得上的回应里，最近的一次 */
-function lastAnswer(answers: ReadonlyMap<string, Answer>, content: RowProposal | null, { same }: RowRules): EvidenceAnnotation | null {
-  const holds = ({ by, said }: Answer) => !!content && sameSlot(content.payload, said.payload) && same(content.payload, figures(by)!)
-  return [...answers.values()].filter(holds).sort(newestFirst)[0]?.by ?? null
+/** 一个人的回应：最近一次；最近一次写了理由的提交 */
+interface Answers { last: Answer; refiled: Answer | null }
+/** 记下这个人的回应。之后只是重抄的，先前写理由的那次留着；收回（null）则两样都作废 */
+function rememberAnswer(kept: Map<string, Answers>, key: string, next: Answer | null | undefined): void {
+  const reasoned = !!next && isRowProposal(next.by) && !!text(next.by.note)
+  remember(kept, key, next && { last: next, refiled: reasoned ? next : kept.get(key)?.refiled ?? null })
 }
+/** 对着最后生效的那份仍然对得上的回应里，最近的一次 */
+function lastAnswer(answers: ReadonlyMap<string, Answers>, which: keyof Answers, content: RowProposal | null, { same }: RowRules): EvidenceAnnotation | null {
+  const holds = (x: Answer | null): x is Answer => !!x && !!content && sameSlot(content.payload, x.said.payload) && same(content.payload, figures(x.by)!)
+  return [...answers.values()].map((x) => x[which]).filter(holds).sort(newestFirst)[0]?.by ?? null
+}
+const lastAnswers = (answers: ReadonlyMap<string, Answers>, content: RowProposal | null, rules: RowRules) =>
+  ({ settledBy: lastAnswer(answers, 'last', content, rules), refiledBy: lastAnswer(answers, 'refiled', content, rules) })
 
 /** 名次高的在前，同层取数字提得最晚的 */
 const byRank = (x: Approval, y: Approval) =>
@@ -158,7 +169,7 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const approvals = new Map<string, Approval>()
   const refused = new Map<string, EvidenceAnnotation>()
   const seen = new Map<EvidenceAnnotation, RowProposal | null>()
-  const answers = new Map<string, Answer>()
+  const answers = new Map<string, Answers>()
   const [said, atOdds] = [new Map<string, EvidenceAnnotation>(), new Set<EvidenceAnnotation>()]
   const editorial = (a: EvidenceAnnotation) => isPerson(a) && tierRank(a.by.tier) < rules.quorumRank
   const governing = (from = 0) => standing(approvals, rules, from)[0] ?? null
@@ -208,7 +219,7 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
       if (a.op !== 'endorse' || figures(a)) refused.delete(key)
     }
     remember(said, key, figures(a) ? a : a.op === 'endorse' ? undefined : null)
-    remember(answers, key, again ? null : answerOf(a, before, current(), rules))
+    rememberAnswer(answers, key, again ? null : answerOf(a, before, current(), rules))
     if (differs(current(), a, rules)) atOdds.add(a)
     if (approvals.size > 0) return
     // 核过的人都收回了：先前被挡下的提交重新算
@@ -229,7 +240,7 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const vouched = !!content && isPerson(content) && stillClaimed(content, latest, seen, rules)
   return {
     latest, content, vouched, verified: governing() !== null, proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen,
-    refused: [...refused.values()], said, atOdds, settledBy: lastAnswer(answers, content, rules),
+    refused: [...refused.values()], said, atOdds, ...lastAnswers(answers, content, rules),
   }
 }
 
@@ -246,11 +257,11 @@ export function rowClaims({ said, refused, seen, latest, content }: RowHistory, 
     const base = isRowProposal(by) ? by.payload : (seen.get(by) ?? content)?.payload
     if (base) out.push({ by, payload: { ...base, ...figures(by) } })
   }
-  const backs = (a: EvidenceAnnotation) => {
-    const then = isPerson(a) && a.op === 'endorse' && !figures(a) ? seen.get(a) : null
-    return !!content && !!then && agrees(content, then, rules)
+  // 他认的是点认可时生效的那份：之后换成容差内的另一份，不替他改口
+  for (const by of latest.values()) {
+    const then = isPerson(by) && by.op === 'endorse' && !figures(by) ? seen.get(by) : null
+    if (content && then && agrees(content, then, rules)) out.push({ by, payload: then.payload })
   }
-  if (content) for (const by of [...latest.values()].filter(backs)) out.push({ by, payload: content.payload })
   return out
 }
 

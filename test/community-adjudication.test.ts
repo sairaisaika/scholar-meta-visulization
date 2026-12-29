@@ -926,6 +926,14 @@ describe('编辑回应之后又有新的分歧', () => {
     const moved = [say(3, c2, -0.72), say(4, c3, -0.6, 'sleep')]
     expect(first([...moved, review(5, ed2, 'endorse', O2, -0.6)])).toEqual(marked)
     expect(first([...moved, say(5, ed2, -0.6, 'sleep', 'wrong outcome')])).toEqual([])
+    // 写理由重交之后又有编辑正确地重抄（别人或他自己）：整行的回应照旧；写理由的人收回了才失效
+    const refiled = [...moved, say(5, ed2, -0.6, 'sleep', 'wrong outcome')]
+    for (const by of [mt, ed2]) expect(first([...refiled, review(6, by, 'endorse', O2, -0.6)])).toEqual([])
+    expect(first([...refiled, review(6, mt, 'endorse', O2, -0.6), review(7, ed2, 'unsure', O2)])).toEqual(marked)
+    // 光点认可认的是当时那份：那份收回后退回到容差内的另一份，不算他附和了另一份
+    const near = [say(3, c2, -0.428), answer(4), say(5, c3, -0.424), review(6, c4, 'endorse', O2)]
+    expect(first(near)).toEqual([])
+    expect(first([...near, review(7, c3, 'unsure', O2)])).toEqual([])
     // 后来的一份缺出处，抹不掉先前有出处的；缺出处的那份自己不拿来比
     const nowhere = (n: number, value: number) => ann(n, c3, 'row', 'add', O2, { ...input(value, 'o2'), context: { ...input(value, 'o2').context, locator: '' } })
     expect(first([say(3, c2, -0.72), nowhere(4, -0.42)])).toEqual(marked)
