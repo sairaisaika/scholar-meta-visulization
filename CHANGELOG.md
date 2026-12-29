@@ -12,14 +12,22 @@
 - 【稳定】**同级没有取全时照实标出来**（`SMV-SOURCE-022`）。外部源只交回一部分，或标签图谱这次读绑定表失败、一个同级都没取回时，图谱带 `siblings_partial: true`，读口回 `Cache-Control: no-store`，`presentEvidenceMap` 的 `notices` 多一句「同级只列出了一部分，其余这次没取到。」；原先看着像「没有别的同级」，还会进公共缓存。
 - 【稳定】**没取全的同级与往里一层，在进程里记 30 秒**：其间照用手上这份、不再出网，过后再取；仍不写进宿主缓存。原先每个请求都重问外部源。
 - 【稳定】**一页恰好放满、总数却缺失或不是非负整数时，算没取全**（`SMV-SOURCE-023`）：标出来并停下，不再翻页。原先当成完整名单，长期缓存。
-
 - 【稳定】**标签图与主题图里有社区抄录的数字时，不再合起来算**（`SMV-HOST-011`、`SMV-SYNTH-012`）。`assessPooling` 与 `poolEvidence` 收到的记录里只要有一条带数字的社区记录，原本会得到 `ok` 或 `too_few_studies` 的，改成不能汇总、理由 `community_numbers`；站内与社区混排时整张图不合，不悄悄剔掉社区那几条。原先五篇社区作品量的结局各不相同、没人审核，也会画出菱形。尺子不同、方向不明、设计不同、缺区间照旧先报；不带数字的社区记录不受影响。
   合成表（`buildSynthesisTable`）照旧按审核、独立性放行社区数字（`SMV-SYNTH-013`）；`describeLadderGap` 的汇总那一句也不看来源，文案不变。自己拿社区记录直接调 `poolEvidence` 的，改用合成表。
+- 【稳定】**抄录冲突没解决的行，所在的格不汇总**（`SMV-SYNTH-014`）。行照常列出，`buildSynthesisTable` 给它单独报 `extraction_conflict`，不说成没审核，裁决状态也不变。`createCommunityPorts` 装语境时照裁决的 `issues` 带上这个标记；自己从裁决拼 `SynthesisContext` 的接入方，要照样填 `extraction_conflict`。
+  **0.6.17 及更早的引擎读新导出时不认这道闸，仍会汇总：读导出的一端须升到 0.6.18。**
+- 【稳定】**抄录冲突可以由编辑了结**（`SMV-ROW-017`、`SMV-ROW-018`）。原先标上就一直在。现在编辑层有人在冲突之后整行重抄、对上生效的数字，或自己提交这一行并在 `note` 写了理由，`extraction_conflict` 就从裁决里去掉，历史分歧看账本。只点认可的不算，没写理由就盖过别人抄的数字的也不算；编辑之间还有争议（`disputed`）的留着。那之后又有不同的数字，重新标上，再回应一次。换行号造成的冲突按同样的先后算——这一种要把 `resolveAnnotations` 的结果直接交给 `reconcileRows`，存过再读回来的一律当没解决。
+  账本里有结果行的平台要重算裁决再导出。
 
 ### 加了什么（都是可选的）
-- `EvidenceMapData.siblings_partial`；`OpenAlexTopicBundle.partial`；`EvidencePoolingReason` 多一个成员 `community_numbers`。
+- `EvidenceMapData.siblings_partial`；`OpenAlexTopicBundle.partial`；`EvidencePoolingReason` 多一个成员 `community_numbers`；`SynthesisContext.extraction_conflict`。
 - 词典的 `pooling` 多一条 `community_numbers`（中英都有）。自己写了整份词典的 TypeScript 接入方，编译时会提示补上；没补的，运行时用引擎自带的同语言说法；页面碰到不认识的理由印代码原文，不印 `undefined`。
 - 词典的 `text` 多一句可选文案 `siblings_partial`（中英都有）；自带整份词典、没补这句的，用引擎自带的同语言说法。
+
+### 说明写实
+- `onsite_only` 的意思是「没有外部文献库的示例」，不是「没有社区记录」；接入指南写明了怎么分辨，以及标签图谱与节点图谱的一处细差。
+- `EvidenceCommunityDecision` 的 `effective_id`、`value` 两条注释跟上 0.6.17 的规则。
+- `src/types.ts` 重排了次序（单独一个提交，只挪位置，类型没变）：逐字节比对契约的接入方，这一版换一次副本就够。
 
 ## 0.6.17（2026-12-28）
 

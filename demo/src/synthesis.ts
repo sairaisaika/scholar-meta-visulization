@@ -19,6 +19,7 @@ const REASONS: Record<string, string> = {
   not_applicable: '没有能合起来的数',
   too_few_studies: '不同的研究太少',
   unreviewed: '还没人审过',
+  extraction_conflict: '有人抄出不同的数字，编辑还没核定',
   no_variance: '没写范围',
   mixed_metrics: '用的尺子不一样',
   orientation_unclear: '「越大越好」还是「越小越好」没统一',

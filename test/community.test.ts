@@ -359,6 +359,16 @@ describe('⑤ 导出读取与宿主端口', () => {
     expect(contexts[0]).toMatchObject({ record_id: records[0]!.id, outcome: 'ADHD-RS total score' })
     expect(ports.work('pmid:31900000')?.work_id).toBe(W)
   })
+  // @spec SMV-SYNTH-014
+  it('裁决里有没解决的抄录冲突：语境带上，记录照给；没有的不带这一项', () => {
+    const rows = work().rows.map((r) => ({ ...r, decision: { ...r.decision, verification: 'editor' as const } }))
+    rows[0]!.decision = { ...rows[0]!.decision, issues: ['extraction_conflict'] }
+    const exp = (readCommunityExport(manifest, [[work({ rows })]]) as { ok: true; value: EvidenceCommunityExport }).value
+    const { records, contexts } = createCommunityPorts(exp).records()
+    expect(records).toHaveLength(2)
+    expect(contexts.map((c) => c.extraction_conflict)).toEqual([true, undefined])
+    expect('extraction_conflict' in contexts[1]!).toBe(false)
+  })
   // @spec SMV-ROW-007
   it('同一位置两条各自成立、数值冲突的行都不进图：文章没有效应量、结果行为空、合并进图的那条没有效应量；容差以内的对照照常进', async () => {
     const at = (value: number, rowId: string) => ({ ...rowInput(value), context: { ...rowInput(value).context, row_id: rowId } })

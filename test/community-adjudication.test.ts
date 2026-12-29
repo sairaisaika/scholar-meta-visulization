@@ -164,7 +164,7 @@ describe('两位贡献者对同一行提出不同的数字', () => {
 // @spec SMV-ROW-012
 describe('编辑改已经核过的数字', () => {
   it('写了理由：换成他的数，先前编辑的认可不再计票；自己改自己的也一样', () => {
-    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse'), row(3, ed2, -0.24, 'Table 2 was corrected')])).toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: ['extraction_conflict'], support: { editor: { add: 1, remove: 0 }, contributor: { add: 0, remove: 1 } } })
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse'), row(3, ed2, -0.24, 'Table 2 was corrected')])).toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: [], support: { editor: { add: 1, remove: 0 }, contributor: { add: 0, remove: 1 } } })
     expect(one([row(1, ed, -0.42), row(2, ed2, -0.24, 'Table 2 was corrected')])).toMatchObject({ state: 'confirmed', effective_id: 'a02', issues: [], support: { editor: { add: 1, remove: 0 } } })
     expect(one([row(1, ed, -0.42), row(2, ed, -0.24, 'my typo')])).toMatchObject({ state: 'confirmed', effective_id: 'a02', issues: [] })
   })
@@ -762,5 +762,92 @@ describe('同一个标签绑到不同的主题', () => {
   it('平台把绑定放给贡献者层时，三比一也算争议，不按比例', () => {
     const open: EvidenceCommunityPolicy = { ...DEFAULT_COMMUNITY_POLICY, min_tier: { ...DEFAULT_COMMUNITY_POLICY.min_tier, binding: 'contributor' } }
     expect(one([bind(1, c1, 'T1'), bind(2, c2, 'T1'), bind(3, c3, 'T1'), bind(4, c4, 'T2')], open)).toMatchObject({ state: 'disputed', effective_id: 'a03' })
+  })
+})
+
+// @spec SMV-ROW-017
+describe('抄录冲突怎样算解决', () => {
+  const start = [row(1, c1, -0.42), review(2, ed, 'endorse'), row(3, c2, -0.24)]
+  const open = ['extraction_conflict']
+  it('编辑整行重抄、对上生效的数：解除；谁重抄都行，写成提交同样的一行也行', () => {
+    expect(one(start).issues).toEqual(open)
+    for (const answer of [review(4, ed, 'endorse', ROW, -0.42), review(4, ed2, 'endorse', ROW, -0.42), review(4, mt, 'endorse', ROW, -0.42), row(4, ed, -0.42)]) {
+      expect(one([...start, answer])).toMatchObject({ state: 'confirmed', verification: 'editor', effective_id: 'a01', issues: [] })
+    }
+  })
+  it('编辑自己提交这一行并写理由：解除，换不换数字都一样；盖过两人盲抄一致的数也要理由', () => {
+    expect(one([...start, row(4, ed, -0.42, 'checked against Table 2')])).toMatchObject({ state: 'confirmed', issues: [] })
+    expect(one([...start, row(4, ed2, -0.24, 'Table 2 was corrected')])).toMatchObject({ state: 'confirmed', effective_id: 'a04', issues: [] })
+    const double = [row(1, c1, -0.42), review(2, c2, 'endorse', ROW, -0.42)]
+    expect(one([...double, row(3, ed, -0.24)])).toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: open })
+    expect(one([...double, row(3, ed, -0.24, 'they read the wrong arm')])).toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: [] })
+  })
+  it('只点认可、贡献者重抄、冲突之前的重抄、对不上的重抄：都不解除', () => {
+    expect(one([...start, review(4, ed, 'endorse')]).issues).toEqual(open)
+    expect(one([...start, review(4, c3, 'endorse', ROW, -0.42)]).issues).toEqual(open)
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse', ROW, -0.42), row(3, c2, -0.24)]).issues).toEqual(open)
+    expect(one([...start, review(4, ed2, 'endorse', ROW, -0.6)]).issues).toEqual(open)
+    // 先对不上、后来有人改成他抄的那个数：他没写理由，盖不过别人抄的
+    expect(one([row(1, c1, -0.42), review(2, ed, 'endorse', ROW, -0.24), row(3, c2, -0.24)])).toMatchObject({ effective_id: 'a03', issues: open })
+  })
+  it('模型不算编辑；以「不认可」附上不同的复录，同样要回应', () => {
+    expect(one([...start, review(4, { ...model(), tier: 'editor' }, 'endorse', ROW, -0.42)]).issues).toEqual(open)
+    const disputed = [row(1, c1, -0.42), review(2, ed, 'endorse'), review(3, c2, 'dispute', ROW, -0.24)]
+    expect(one(disputed).issues).toEqual(open)
+    expect(one([...disputed, review(4, ed, 'endorse', ROW, -0.42)]).issues).toEqual([])
+  })
+  it('回应的人之后只点认可：仍算解决；改成不确定或不认可：不算了，还有别人回应过的不受影响', () => {
+    const answered = [...start, review(4, ed, 'endorse', ROW, -0.42)]
+    expect(one([...answered, review(5, ed, 'endorse')]).issues).toEqual([])
+    expect(one([...answered, review(5, ed2, 'endorse'), review(6, ed, 'unsure')])).toMatchObject({ state: 'confirmed', issues: open })
+    expect(one([...answered, review(5, ed2, 'endorse', ROW, -0.42), review(6, ed, 'unsure')])).toMatchObject({ state: 'confirmed', issues: [] })
+  })
+  it('编辑之间还有争议：标记留着；维护者重抄定案之后去掉', () => {
+    const split = [row(1, c1, -0.42), review(2, ed, 'endorse', ROW, -0.24), review(3, ed2, 'endorse', ROW, -0.42)]
+    expect(one(split)).toMatchObject({ state: 'disputed', issues: open })
+    expect(one([...split, review(4, mt, 'endorse', ROW, -0.42)])).toMatchObject({ state: 'confirmed', decided_by: 'maintainer', issues: [] })
+  })
+  it('写了理由换过结局位置之后，再来不同的数照样重新算，对着新位置重抄才解除', () => {
+    const moved = (n: number, by: EvidenceTagActor, value: number, note: string | null) =>
+      ann(n, by, 'row', 'add', ROW, { ...input(value), context: { ...input(value).context, outcome: 'Sleep quality' } }, note)
+    const list = [...start, review(4, ed, 'endorse', ROW, -0.42), moved(5, ed2, -0.42, 'wrong outcome'), row(6, c3, -0.9)]
+    expect(one(list).issues).toEqual(open)
+    expect(one([...list, review(7, ed, 'endorse', ROW, -0.42)]).issues).toEqual([])
+  })
+})
+
+// @spec SMV-ROW-018
+describe('编辑回应之后又有新的分歧', () => {
+  const answered = [row(1, c1, -0.42), review(2, ed, 'endorse'), row(3, c2, -0.24), review(4, ed, 'endorse', ROW, -0.42)]
+  it.each<[string, EvidenceAnnotation]>([
+    ['另一个人提了不同的数', row(5, c3, -0.6)],
+    ['同一个人又提一次', row(5, c2, -0.24)],
+    ['带着不同的复录认可', review(5, c3, 'endorse', ROW, -0.24)],
+    ['带着不同的复录不认可', review(5, c3, 'dispute', ROW, -0.24)],
+    ['另一位编辑没写理由提了不同的数', row(5, ed2, -0.24)],
+    ['回应的编辑自己没写理由又提了不同的数', row(5, ed, -0.24)],
+  ])('%s：重新标出，再回应一次又解除', (_name, fresh) => {
+    expect(one(answered).issues).toEqual([])
+    expect(one([...answered, fresh])).toMatchObject({ state: 'confirmed', effective_id: 'a01', issues: ['extraction_conflict'] })
+    expect(one([...answered, fresh, review(6, ed, 'endorse', ROW, -0.42)]).issues).toEqual([])
+  })
+  it('抄的数对得上、或只是不认可：不重新标', () => {
+    for (const calm of [row(5, c3, -0.42), review(5, c3, 'dispute'), review(5, c3, 'endorse', ROW, -0.42)]) expect(one([...answered, calm]).issues).toEqual([])
+  })
+  it('换行号提的不同数字：编辑在那之后重抄过的不标，之后又有人附和那个数的再标上；对方那行仍是有争议', () => {
+    const other = 'row:o2'
+    const base = [row(1, c1, -0.42), review(2, ed, 'endorse'), ann(3, c2, 'row', 'add', other, input(-0.24, 'o2'))]
+    const settle = (extra: EvidenceAnnotation[]) => {
+      const rows = resolveAnnotations([...base, ...extra]).map((decision) => ({ decision, input: decision.subject === ROW ? input(-0.42) : input(-0.24, 'o2') }))
+      reconcileRows(rows)
+      return rows.map((r) => [r.decision.state, r.decision.issues.filter((i) => i !== 'needs_re_extraction')])
+    }
+    const rival = ['disputed', ['competing_value']]
+    expect(settle([])).toEqual([['confirmed', ['extraction_conflict']], rival])
+    expect(settle([review(4, ed, 'endorse')])).toEqual([['confirmed', ['extraction_conflict']], rival])
+    expect(settle([review(4, ed, 'endorse', ROW, -0.42)])).toEqual([['confirmed', []], rival])
+    expect(settle([review(4, ed, 'endorse', ROW, -0.42), review(5, c3, 'endorse', other, -0.24)])).toEqual([['confirmed', ['extraction_conflict']], rival])
+    // 对那一行以不认可附上编辑这边的数：不是新的分歧
+    expect(settle([review(4, ed, 'endorse', ROW, -0.42), review(5, c3, 'dispute', other, -0.42)])[0]).toEqual(['confirmed', []])
   })
 })

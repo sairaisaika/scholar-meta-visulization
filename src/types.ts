@@ -431,7 +431,10 @@ export interface EvidenceMapData {
   pooling: EvidencePooling
   /** 本次结果用到的来源与许可（脚注逐条印） */
   sources: EvidenceProvenance[]
-  /** 外部层没接上时为 true：UI 必须说明「只有站内」，不许假装这就是全部 */
+  /**
+   * 没有外部文献库的示例时为 true：UI 必须说明这不是全部研究。不等于「没有社区记录」——要分辨就数 `records` 里 `source` 为 `community` 的，
+   * 或用视图的 `community_count`。标签图谱：一条外部示例都没有就为 true；节点图谱：外部示例没取来才为 true，取来了、恰好一条都没有时为 false。
+   */
   onsite_only: boolean
   /**
    * 外部层怎么了（2026-09-25 加法）：`matched` 配上了 · `no_match` 问到了、这个标签在外部库没有对应主题（中文标签的常态，
@@ -1268,10 +1271,11 @@ export interface EvidenceCommunityDecision {
   verification: EvidenceVerification | null
   /** 行：独立盲复录一致的人数 */
   re_extractions: number
-  /** 生效的那条断言（分面是胜出值的最新 add；行是提出它的那条） */
+  /** 提出生效内容的那条断言，不指到认可（标签、分面、绑定都一样）；最高表态层没有支持票时为 null。结果行总指到生效的那份数字 */
   effective_id: string | null
-  /** 分面胜出的值 / 行的输入（原样） */
+  /** 分面胜出的值；标签在 `effective_id` 那条里的写法；结果行与绑定为 null */
   value: string | null
+  /** `extraction_conflict` 只在冲突没解决时留着（0.6.18）：编辑在那之后重抄一致、或写明理由重新提交，就去掉，历史分歧看账本 */
   issues: EvidenceCommunityIssue[]
   /** 分面有分歧时各值的票 */
   alternatives?: Array<{ value: string; votes: number }>

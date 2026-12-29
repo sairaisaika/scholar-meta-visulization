@@ -262,6 +262,8 @@ if (r.ok) {
 ```
 
 - 点子节点：外部树上的行用 `getNodeMap(row.level, row.external_id)`，站内标签的行用 `getTagMap(row.external_id)`；作品的 `other_topics[i].id`（`openalex:T…`）同样能点进去。
+- `onsite_only` ＝ 没有外部文献库的示例，**不等于没有社区记录**：接了社区记录时它照样为 true。要分辨，数 `records` 里 `source` 为 `community` 的条数，或用 `presentEvidenceMap` 给的 `community_count`。
+  两种图谱有一处细差：标签图谱一条外部示例都没有就为 true；节点图谱只在外部示例没取来时为 true，取来了、恰好一条都没有时为 false。
 - `children: null` ＝ 这次没取到（`notice` 有一句）；`[]` ＝ 往里没有；`children_partial` ＝ 只列了一部分。同级没取全时 `siblings_partial` 为 true（`siblings` 为空也可能是读失败，不等于没有同级），`presentEvidenceMap` 的 `notices` 里有一句。一篇作品可以同时挂在几个子节点下，所以只给相对长度，不给占比。
 - 引用：同一批里谁引用了谁（`map.edges` 里 `kind: 'cites'`），站内文章申报的参考文献与外部作品自带的引用都算；只连同一批里的，不把整串参考文献带给浏览器。
 - 免费读：`read_url` 是开放获取的最佳版本（外部源给的），为空**不等于**读不到；`venue_text` 里的「全刊开放获取」说的是整本期刊。
@@ -500,6 +502,7 @@ if (parsed.ok) {
 | `community.tagStates` | `present_only` | 只把「有」交给账本合并——merge 模式下任何非「有」的结论都会去掉作者原标签 |
 
 规则：pending 不是立场，不进统计；`reviewed` 只有编辑层核验的行才为 true，`independence_verified` 只由编辑层的独立性断言置 true——社区抄录本身不出汇总菱形：标签图与主题图里只要有一条带数字的社区记录，`pooling.reason` 就是 `community_numbers`，能不能合以合成表（`buildSynthesisTable`）为准；
+有没解决的抄录冲突的行，语境带 `extraction_conflict: true`，合成表里照常列出、所在的格不汇总（0.6.18）。自己从裁决拼语境的，照 `decision.issues` 里有没有 `extraction_conflict` 填。`verification` 为 `editor` 而 `re_extractions` 为 0，说明编辑认可了、没有第二个人独立重抄，出图时宜照实标明；
 `ok: true` 不等于数据可用：`issues` 里有 `not_an_object`（分片，或附带的 `bindings` / `concepts` / `frames` 给了却不是数组）/ `too_many_works`，或读到的作品数不等于清单各分片 `works` 之和，都应当当成这次刷新失败、保留上一份。引擎不校 sha256，宿主拉文件时按清单核。
 
 **自己装配图谱的宿主：两个函数（0.6.1）。** 不走服务层的宿主不必自己写拉取与合并：

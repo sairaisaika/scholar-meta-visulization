@@ -33,6 +33,8 @@ export interface SynthesisContext {
   reviewed: boolean
   /** 仅对普通独立个体分析设 true；聚类/交叉/共享对照在外部正确处理后另行设计接入。 */
   independence_verified: boolean
+  /** 0.6.18：这一行有没解决的抄录冲突（有人抄出或提交了不同的数字，编辑还没带着数字回应）。为 true 时所在的格不汇总，报 `extraction_conflict` */
+  extraction_conflict?: boolean
   components?: readonly { label: string; value: number | null; unit: string; weight?: number | null }[]
   formula?: string
   /**
@@ -57,6 +59,7 @@ const kinds = ['continuous', 'binary', 'ordinal', 'rate', 'survival', 'correlati
 const fields = ['record_id', 'report_id', 'study_id', 'dependence_id', 'outcome', 'population', 'comparison', 'timepoint', 'unit', 'analysis', 'locator'] as const
 const validContext = (c: SynthesisContext) => fields.every(k => text(c[k])) && kinds.includes(c.kind)
   && typeof c.reviewed === 'boolean' && typeof c.independence_verified === 'boolean'
+  && (c.extraction_conflict === undefined || typeof c.extraction_conflict === 'boolean')
   && (c.formula === undefined || text(c.formula))
   && (c.components === undefined || (Array.isArray(c.components) && c.components.every(x => x && text(x.label) && text(x.unit)
     && (x.value === null || (typeof x.value === 'number' && Number.isFinite(x.value)))
@@ -137,6 +140,7 @@ export function buildSynthesisTable(records: readonly EvidenceRecord[], contexts
     if (contextDuplicates.has(record.id)) issues.push('duplicate_context')
     if (frequencies.get(record.id)! > 1) issues.push('duplicate_record')
     if (context && !context.reviewed) issues.push('unreviewed')
+    if (context?.extraction_conflict) issues.push('extraction_conflict')
     if (context && !context.independence_verified) issues.push('dependence_unverified')
     if (context && ['qualitative', 'composite', 'metadata'].includes(context.kind)) issues.push('not_poolable_kind')
     if (!record.study_type || !POOLABLE_DESIGNS.includes(record.study_type)) issues.push('unsupported_design')

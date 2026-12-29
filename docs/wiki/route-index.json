@@ -2357,7 +2357,7 @@
           "role": "implementation",
           "reason": "export const EVIDENCE_CONTRACT_VERSION",
           "line": 31,
-          "sha256": "3719c164cad6ce24da606c8c106e8939d12150f0b1dd1fe46112c13503f73601"
+          "sha256": "753ec985920edd27eb5b0b74502d17cae333e147cb773774a646152a36e45309"
         },
         {
           "path": "src/features.ts",
@@ -2384,7 +2384,7 @@
           "role": "declaration",
           "reason": "函数公开签名或契约常量",
           "line": 31,
-          "sha256": "3719c164cad6ce24da606c8c106e8939d12150f0b1dd1fe46112c13503f73601"
+          "sha256": "753ec985920edd27eb5b0b74502d17cae333e147cb773774a646152a36e45309"
         },
         {
           "id": "exports",
@@ -2730,8 +2730,8 @@
           "needle": "export interface EvidenceTagAssertion",
           "role": "declaration",
           "reason": "六视图的当前边界和行为定位",
-          "line": 825,
-          "sha256": "3719c164cad6ce24da606c8c106e8939d12150f0b1dd1fe46112c13503f73601"
+          "line": 828,
+          "sha256": "753ec985920edd27eb5b0b74502d17cae333e147cb773774a646152a36e45309"
         },
         {
           "id": "service",
@@ -2892,8 +2892,8 @@
           "needle": "export interface EvidenceTagActor",
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
-          "line": 816,
-          "sha256": "3719c164cad6ce24da606c8c106e8939d12150f0b1dd1fe46112c13503f73601"
+          "line": 819,
+          "sha256": "753ec985920edd27eb5b0b74502d17cae333e147cb773774a646152a36e45309"
         },
         {
           "id": "request",
@@ -2901,8 +2901,8 @@
           "needle": "export interface EvidenceTagChangeRequest",
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
-          "line": 866,
-          "sha256": "3719c164cad6ce24da606c8c106e8939d12150f0b1dd1fe46112c13503f73601"
+          "line": 869,
+          "sha256": "753ec985920edd27eb5b0b74502d17cae333e147cb773774a646152a36e45309"
         },
         {
           "id": "decision",
@@ -2910,8 +2910,8 @@
           "needle": "export interface EvidenceWorkTag {",
           "role": "contract",
           "reason": "图中具体交互或类型的权威位置",
-          "line": 847,
-          "sha256": "3719c164cad6ce24da606c8c106e8939d12150f0b1dd1fe46112c13503f73601"
+          "line": 850,
+          "sha256": "753ec985920edd27eb5b0b74502d17cae333e147cb773774a646152a36e45309"
         },
         {
           "id": "store",
@@ -3255,7 +3255,7 @@
           "role": "declaration",
           "reason": "研究/结果/时间/单位/出处的上下文",
           "line": 16,
-          "sha256": "262b9d70a8914d1aa0c18fecf6ec0c4428a5cf4deeb89cdbfdc9419dcf7b17e5"
+          "sha256": "17b8ef4a4a1bbd3db9be736c9c55fc4407e3caef83d34c658a7d603febb5827a"
         },
         {
           "id": "producer",
@@ -3263,8 +3263,8 @@
           "needle": "export function intakeOutcomeRows",
           "role": "implementation",
           "reason": "结构化多结局收口",
-          "line": 66,
-          "sha256": "262b9d70a8914d1aa0c18fecf6ec0c4428a5cf4deeb89cdbfdc9419dcf7b17e5"
+          "line": 69,
+          "sha256": "17b8ef4a4a1bbd3db9be736c9c55fc4407e3caef83d34c658a7d603febb5827a"
         },
         {
           "id": "consumer",
@@ -3272,8 +3272,8 @@
           "needle": "export function buildSynthesisTable",
           "role": "consumer",
           "reason": "分面表与独立性闸",
-          "line": 123,
-          "sha256": "262b9d70a8914d1aa0c18fecf6ec0c4428a5cf4deeb89cdbfdc9419dcf7b17e5"
+          "line": 126,
+          "sha256": "17b8ef4a4a1bbd3db9be736c9c55fc4407e3caef83d34c658a7d603febb5827a"
         },
         {
           "id": "effect-traits",
@@ -3520,8 +3520,8 @@
           "needle": "export interface EvidenceWorkCard",
           "role": "declaration",
           "reason": "作品名片的契约形状",
-          "line": 1072,
-          "sha256": "3719c164cad6ce24da606c8c106e8939d12150f0b1dd1fe46112c13503f73601"
+          "line": 1075,
+          "sha256": "753ec985920edd27eb5b0b74502d17cae333e147cb773774a646152a36e45309"
         },
         {
           "id": "ledger",
@@ -3538,8 +3538,8 @@
           "needle": "export function buildSynthesisTable",
           "role": "consumer",
           "reason": "结果行的分面键与汇总闸——「加上这篇后」预览的依据",
-          "line": 123,
-          "sha256": "262b9d70a8914d1aa0c18fecf6ec0c4428a5cf4deeb89cdbfdc9419dcf7b17e5"
+          "line": 126,
+          "sha256": "17b8ef4a4a1bbd3db9be736c9c55fc4407e3caef83d34c658a7d603febb5827a"
         }
       ]
     },
@@ -3760,8 +3760,8 @@
           "needle": "export interface EvidenceAnnotation {",
           "role": "declaration",
           "reason": "社区断言的契约形状（kind / op / subject / payload）",
-          "line": 1228,
-          "sha256": "3719c164cad6ce24da606c8c106e8939d12150f0b1dd1fe46112c13503f73601"
+          "line": 1231,
+          "sha256": "753ec985920edd27eb5b0b74502d17cae333e147cb773774a646152a36e45309"
         },
         {
           "id": "export-type",
@@ -3769,8 +3769,8 @@
           "needle": "export interface EvidenceCommunityExport {",
           "role": "contract",
           "reason": "平台产、宿主消费的导出形状",
-          "line": 1373,
-          "sha256": "3719c164cad6ce24da606c8c106e8939d12150f0b1dd1fe46112c13503f73601"
+          "line": 1377,
+          "sha256": "753ec985920edd27eb5b0b74502d17cae333e147cb773774a646152a36e45309"
         },
         {
           "id": "quorum",
@@ -3788,7 +3788,7 @@
           "role": "implementation",
           "reason": "全部断言种类的裁决（标签 / 分面单选 / 结果行整行原子）",
           "line": 90,
-          "sha256": "970bfcbd55d5bcb916aa9724fb631639dbd8d77299d89fa3ba0fab8ed9ab3a47"
+          "sha256": "21d033f7aaf204902dfc838a66c1983cb6766572d06c79d8696a7674451bea7a"
         },
         {
           "id": "read",
@@ -3805,8 +3805,8 @@
           "needle": "export function createCommunityPorts",
           "role": "implementation",
           "reason": "把导出装成文章 / 账本 / 绑定端口与结果行、记录",
-          "line": 194,
-          "sha256": "0caa6ab8d40ff33dcf7f1f2f5d537e226f3601b95a9bee76cc58a18b50474c5c"
+          "line": 195,
+          "sha256": "c1d1ffe323f61ebb8419fd8d60cceafe76ae1e0d49961a8f978499994ceee75a"
         },
         {
           "id": "service",
@@ -4159,8 +4159,8 @@
           "needle": "export interface EvidenceTagQuality",
           "role": "declaration",
           "reason": "质量结果的契约形状；null 表示算不出",
-          "line": 1404,
-          "sha256": "3719c164cad6ce24da606c8c106e8939d12150f0b1dd1fe46112c13503f73601"
+          "line": 1408,
+          "sha256": "753ec985920edd27eb5b0b74502d17cae333e147cb773774a646152a36e45309"
         },
         {
           "id": "score",
@@ -4857,8 +4857,8 @@
           "needle": "export interface EvidenceFrameNeighborhood",
           "role": "contract",
           "reason": "契约加法（0.6.4）",
-          "line": 1512,
-          "sha256": "3719c164cad6ce24da606c8c106e8939d12150f0b1dd1fe46112c13503f73601"
+          "line": 1516,
+          "sha256": "753ec985920edd27eb5b0b74502d17cae333e147cb773774a646152a36e45309"
         },
         {
           "id": "frame-key",
@@ -4866,8 +4866,8 @@
           "needle": "export function synthesisFrameKey",
           "role": "contract",
           "reason": "结果行的同框规则；论文层框架不能比它宽",
-          "line": 108,
-          "sha256": "262b9d70a8914d1aa0c18fecf6ec0c4428a5cf4deeb89cdbfdc9419dcf7b17e5"
+          "line": 111,
+          "sha256": "17b8ef4a4a1bbd3db9be736c9c55fc4407e3caef83d34c658a7d603febb5827a"
         }
       ]
     },
@@ -5078,8 +5078,8 @@
           "needle": "export interface EvidenceFrameNeighborhood",
           "role": "declaration",
           "reason": "契约加法（0.6.4）",
-          "line": 1512,
-          "sha256": "3719c164cad6ce24da606c8c106e8939d12150f0b1dd1fe46112c13503f73601"
+          "line": 1516,
+          "sha256": "753ec985920edd27eb5b0b74502d17cae333e147cb773774a646152a36e45309"
         },
         {
           "id": "frame-key",
@@ -5087,8 +5087,8 @@
           "needle": "export function synthesisFrameKey",
           "role": "contract",
           "reason": "结果行的同框规则；论文层框架不能比它宽",
-          "line": 108,
-          "sha256": "262b9d70a8914d1aa0c18fecf6ec0c4428a5cf4deeb89cdbfdc9419dcf7b17e5"
+          "line": 111,
+          "sha256": "17b8ef4a4a1bbd3db9be736c9c55fc4407e3caef83d34c658a7d603febb5827a"
         }
       ]
     },
@@ -5287,8 +5287,8 @@
           "needle": "export interface EvidenceFrameNeighborhood",
           "role": "contract",
           "reason": "契约加法（0.6.4）",
-          "line": 1512,
-          "sha256": "3719c164cad6ce24da606c8c106e8939d12150f0b1dd1fe46112c13503f73601"
+          "line": 1516,
+          "sha256": "753ec985920edd27eb5b0b74502d17cae333e147cb773774a646152a36e45309"
         },
         {
           "id": "frame-key",
@@ -5296,8 +5296,8 @@
           "needle": "export function synthesisFrameKey",
           "role": "contract",
           "reason": "结果行的同框规则；论文层框架不能比它宽",
-          "line": 108,
-          "sha256": "262b9d70a8914d1aa0c18fecf6ec0c4428a5cf4deeb89cdbfdc9419dcf7b17e5"
+          "line": 111,
+          "sha256": "17b8ef4a4a1bbd3db9be736c9c55fc4407e3caef83d34c658a7d603febb5827a"
         }
       ]
     },
@@ -5486,8 +5486,8 @@
           "needle": "export function synthesisFrameKey",
           "role": "contract",
           "reason": "同框与汇总的闸：第一张真实汇总图要过的条件",
-          "line": 108,
-          "sha256": "262b9d70a8914d1aa0c18fecf6ec0c4428a5cf4deeb89cdbfdc9419dcf7b17e5"
+          "line": 111,
+          "sha256": "17b8ef4a4a1bbd3db9be736c9c55fc4407e3caef83d34c658a7d603febb5827a"
         }
       ]
     },

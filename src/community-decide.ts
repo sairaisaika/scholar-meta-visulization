@@ -117,8 +117,8 @@ interface Standing {
 }
 /** 每人最新立场；结果行另有它的来龙去脉，分面与绑定另有每条赞成算给哪个值 */
 interface Latest { stances: ReadonlyMap<string, EvidenceAnnotation>; row: RowHistory | null; claims: ReadonlyMap<EvidenceAnnotation, string | null> | null }
-/** 复录比对的结果；`conflict`：`noted` 只标抄录冲突，`contests` 还会让贡献者层变成有争议；`copies`：见 `COPIES` */
-interface Compared { stances: Stance[]; reExtractors: Set<string>; copies: Copies; conflict: 'none' | 'noted' | 'contests' }
+/** 复录比对的结果；`conflict`：`noted` 只标抄录冲突，`contests` 还会让贡献者层变成有争议；`settled`：每一处对不上的都早于编辑的回应；`copies`：见 `COPIES` */
+interface Compared { stances: Stance[]; reExtractors: Set<string>; copies: Copies; conflict: 'none' | 'noted' | 'contests'; settled: boolean }
 /** 最高表态层的计票结果 */
 interface Tally {
   /** 算数的人的立场（模型与不算票的认可不在内） */
@@ -138,9 +138,16 @@ interface Tally {
 interface Verdict { state: EvidenceCommunityState; quorum: EvidenceCommunityDecision['quorum']; issues: EvidenceCommunityDecision['issues'] }
 
 /** 一行上算数的盲抄；`none`：生效的数字没人主张（提出的人收回了，或是模型提的）、也没人盲抄过，等于一份独立抄录都没有 */
-interface Copies { blind: readonly RowFigures[]; none: boolean }
+interface Copies {
+  blind: readonly RowFigures[]
+  none: boolean
+  /** 真人还算数的、带数字的表态，加上生效的那份：换行号的冲突按它们的先后算 */
+  said: readonly EvidenceAnnotation[]
+  /** 见 `RowHistory.settledBy` */
+  settledBy: EvidenceAnnotation | null
+}
 /**
- * 每条结果行裁决背后的独立抄录。`reconcileRows` 按它判能不能互相印证。
+ * 每条结果行裁决背后的独立抄录与编辑的回应。`reconcileRows` 按它判能不能互相印证、换行号的冲突回应过没有。
  * 契约里没有这一项，只在同一次运行里按对象记着——裁决存过再读回来就认不出了，所以两步要接着做。
  */
 const COPIES = new WeakMap<EvidenceCommunityDecision, Copies>()
@@ -155,7 +162,7 @@ function decideSubject(group: readonly EvidenceAnnotation[], policy: EvidenceCom
   const { stances, reExtractors } = compared
   const tally = countVotes(stances, latest, standing)
   if (!tally) return null
-  const verdict = decideState(tally, standing.quorumRank, compared.conflict, policy)
+  const verdict = decideState(tally, standing.quorumRank, compared, policy)
   if (!verdict) return null
   const verification = attachIssues(verdict, tally, standing, reExtractors, policy)
 
@@ -251,16 +258,23 @@ function firstCopy(stances: Stance[], reExtractors: Set<string>, row: RowHistory
   }
 }
 
+/** 这处分歧早于编辑的回应 */
+const answered = (a: EvidenceAnnotation, settledBy: EvidenceAnnotation | null) => !!settledBy && later(settledBy, a)
+
 /** ③ 复录比对：每条最新立场折成 赞成 / 反对 / 不确定。结果行上数字与生效的那份对不上的变反对，并记抄录冲突；说不清算给哪个值的认可不算票。 */
 function compareReExtractions({ stances: latest, row, claims }: Latest, { rowRules }: Standing): Compared {
   const reExtractors = new Set<string>()
-  const found = new Set<Compared['conflict']>(row && row.refused.some((a) => !sameFigures(a, row.content, rowRules)) ? ['noted'] : [])
+  const refused = row ? row.refused.filter((a) => !sameFigures(a, row.content, rowRules)) : []
+  const found = new Set<Compared['conflict']>(refused.length > 0 ? ['noted'] : [])
+  const settledBy = row?.settledBy ?? null
+  let settled = refused.every((a) => answered(a, settledBy))
   const stances: Stance[] = []
   for (const a of latest.values()) {
     const op: Stance['op'] = a.op === 'add' || a.op === 'endorse' ? 'add' : a.op === 'remove' || a.op === 'dispute' ? 'remove' : 'unsure'
     if (row) {
       const w = weighRowStance(a, row, rowRules)
       found.add(w.conflict)
+      if (w.conflict !== 'none' && !answered(a, settledBy)) settled = false
       if (w.blind) reExtractors.add(actorKey(a.by))
       stances.push({ op: w.against ? 'remove' : op, a, counted: w.counted, claim: null })
     } else {
@@ -269,9 +283,10 @@ function compareReExtractions({ stances: latest, row, claims }: Latest, { rowRul
     }
   }
   const blind = stances.filter((s) => reExtractors.has(actorKey(s.a.by))).map((s) => figures(s.a)!)
-  const copies: Copies = { blind, none: !!row && !row.vouched && blind.length === 0 }
+  const said = [...latest.values(), ...(row?.content ? [row.content] : [])].filter((a) => a === row?.content || (isPerson(a) && figures(a)))
+  const copies: Copies = { blind, none: !!row && !row.vouched && blind.length === 0, said, settledBy }
   if (row && !row.vouched) firstCopy(stances, reExtractors, row, rowRules, found)
-  return { stances, reExtractors, copies, conflict: found.has('contests') ? 'contests' : found.has('noted') ? 'noted' : 'none' }
+  return { stances, reExtractors, copies, settled, conflict: found.has('contests') ? 'contests' : found.has('noted') ? 'noted' : 'none' }
 }
 
 /** ④ 计票：各层赞成 / 反对各几票；只看有人明确表态的最高一层，那一层的赞成、反对、不确定各几个。没有人明确表态 ⇒ null。 */
@@ -329,7 +344,7 @@ function pickValue(
 }
 
 /** ⑤ 定状态：最高表态层是贡献者层 ⇒ 按比例（`assessQuorum`）；在它之上 ⇒ 一致即定、分歧即争议（不投票）；在它之下（模型）⇒ null。抄录冲突先记一个问题。 */
-function decideState(tally: Tally, quorumRank: number, conflict: Compared['conflict'], policy: EvidenceCommunityPolicy): Verdict | null {
+function decideState(tally: Tally, quorumRank: number, { conflict, settled }: Compared, policy: EvidenceCommunityPolicy): Verdict | null {
   const { top, addCount, removeCount, unsure } = tally
   let state: EvidenceCommunityState
   let quorum: EvidenceCommunityDecision['quorum'] = null
@@ -344,7 +359,8 @@ function decideState(tally: Tally, quorumRank: number, conflict: Compared['confl
   } else {
     return null // 比贡献者还低的层（模型）不裁决
   }
-  return { state, quorum, issues: conflict === 'none' ? [] : ['extraction_conflict'] }
+  // 编辑回应过的去掉标记，历史分歧看账本；编辑之间还僵着的留着
+  return { state, quorum, issues: conflict === 'none' || (settled && state !== 'disputed') ? [] : ['extraction_conflict'] }
 }
 
 /** ⑥ 挂问题（会改 `verdict` 的状态与问题清单）：行的核验档与「还要复录」，研究设计 / 行缺出处封顶 pending。回核验档（不是行 ⇒ null）。 */
@@ -414,7 +430,13 @@ export function reconcileRows(
     if (settled.length === 0 || !allAgree(settled)) { g.forEach((r) => flag(r.decision, 'competing_value', 'disputed')); continue }
     // 先剔出对不上编辑的低层行，剩下的再照常互相比：多一条对不上的，不改变别的行之间的结论
     const rivals = g.filter((r) => !settled.includes(r) && !settled.every((s) => agree(s, r)))
-    for (const s of settled) if (rivals.some((r) => !agree(s, r))) flag(s.decision, 'extraction_conflict')
+    // 编辑在那之后重抄过这一行的不标；对方那行之后又有人说出不同的数，再标上
+    const open = (s: (typeof rows)[number], r: (typeof rows)[number]) => {
+      const mine = COPIES.get(s.decision)?.settledBy ?? null
+      const theirs = COPIES.get(r.decision)?.said
+      return !mine || !theirs || theirs.some((a) => !answered(a, mine) && !agree(s, { ...r, input: { ...r.input, ...figures(a) } }))
+    }
+    for (const s of settled) if (rivals.some((r) => !agree(s, r) && open(s, r))) flag(s.decision, 'extraction_conflict')
     const rest = g.filter((r) => !rivals.includes(r))
     const restAgree = allAgree(rest)
     if (restAgree) support(rest)

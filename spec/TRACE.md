@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 210 个：已实现 210，计划 0。
+场景 213 个：已实现 213，计划 0。
 
 ## 公开接口与边界（`spec/api.feature`）
 
@@ -212,6 +212,8 @@
 | SMV-ROW-014 | 以「不认可」提交、附的复录对不上，标出冲突，状态照挑战规则走 | 已实现 | `test/community-adjudication.test.ts` |
 | SMV-ROW-015 | 差恰好等于容差，算一致 | 已实现 | `test/community-adjudication.test.ts`、`test/community.test.ts` |
 | SMV-ROW-016 | 模型抄的数字不影响人的结论 | 已实现 | `test/community-adjudication.test.ts` |
+| SMV-ROW-017 | 编辑在冲突之后重抄一致，或写明理由重新提交，冲突标记去掉 | 已实现 | `test/community-adjudication.test.ts` |
+| SMV-ROW-018 | 编辑回应之后又出现不同的数字，重新算冲突 | 已实现 | `test/community-adjudication.test.ts` |
 
 ## 外部文献源（`spec/source.feature`）
 
@@ -275,6 +277,7 @@
 | SMV-SYNTH-011 | 解析到的干预不同，不合成一格 | 已实现 | `test/read-back-and-source.test.ts` |
 | SMV-SYNTH-012 | 图里混进一条带数字的社区记录，整张图就不合起来算 | 已实现 | `test/ladder.test.ts` |
 | SMV-SYNTH-013 | 合成表核过的社区数字，照旧可以合 | 已实现 | `test/ladder.test.ts`、`test/synthesis.test.ts` |
+| SMV-SYNTH-014 | 一格里有没解决的抄录冲突，这一格不汇总 | 已实现 | `test/community.test.ts`、`test/synthesis.test.ts` |
 
 ## 标签键与作品键（`spec/tag.feature`）
 

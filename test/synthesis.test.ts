@@ -118,3 +118,21 @@ describe('multi-outcome synthesis table', () => {
     }
   })
 })
+
+// @spec SMV-SYNTH-014
+describe('没解决的抄录冲突', () => {
+  it('那一格不汇总、单独报原因，行照常列出；别的格不受影响；没有冲突照常汇总', () => {
+    const at = (flag: boolean | undefined) => buildSynthesisTable([...ids, 'f', 'g', 'h', 'i', 'j'].map(record), [
+      ...ids.map((id, i) => context(id, i === 0 && flag !== undefined ? { extraction_conflict: flag } : {})), ...['f', 'g', 'h', 'i', 'j'].map((id) => context(id, { outcome: 'burden' })),
+    ])
+    const t = at(true)
+    expect(t.rows).toHaveLength(10)
+    expect(t.rows[0]!.issues).toEqual(['extraction_conflict'])
+    expect(t.facets.map((f) => [f.blockers, f.pooling !== null])).toEqual([[['extraction_conflict'], false], [[], true]])
+    for (const clear of [false, undefined]) expect(at(clear).facets.map((f) => f.pooling !== null)).toEqual([true, true])
+  })
+  it('这一项写成别的类型，整份语境不收', () => {
+    const bad = context('a', { extraction_conflict: 'no' as never })
+    expect(buildSynthesisTable([record('a')], [bad]).rows[0]!.issues).toContain('missing_or_invalid_context')
+  })
+})

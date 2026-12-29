@@ -111,6 +111,7 @@ function outcomeRows(w: EvidenceCommunityWork, min: EvidenceVerification): Retur
         // 只有编辑层核验的行算「审核过」；独立性只由编辑层的 independence 断言置 true
         reviewed: r.decision.verification === 'editor',
         independence_verified: ind?.independence_verified === true,
+        ...(r.decision.issues.includes('extraction_conflict') ? { extraction_conflict: true } : {}),
         ...(r.concept_ids ? { concept_ids: r.concept_ids } : {}),
         ...(c.timepoint_raw ? { timepoint_raw: c.timepoint_raw } : {}),
       },
