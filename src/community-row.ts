@@ -40,8 +40,7 @@ export interface RowHistory {
   /** 编辑层改数（或换结局）没写理由、被挡下的提交 */
   refused: readonly EvidenceAnnotation[]
 }
-/** `since`：从哪一条起算数——通常就是他那条表态；附的复录后来才对上的，是让它对上的那一条 */
-interface Approval { rank: number; content: RowProposal; by: EvidenceAnnotation; since: EvidenceAnnotation }
+interface Approval { rank: number; content: RowProposal; by: EvidenceAnnotation }
 
 /** 这一条里写的数字：提出的那行，或评议附的复录；没有 ⇒ null */
 export const figures = ({ payload }: EvidenceAnnotation): RowFigures | null =>
@@ -72,25 +71,26 @@ const stands = ({ content, by }: Approval, next: RowProposal, rules: RowRules) =
   agrees(next, content, rules) && rules.same(next.payload, figures(by) ?? content.payload)
 
 /**
- * `y` 认的那份取代了 `x`：那份是在 `x` 起算之后提的，两者对不上，`y` 的层级又不低于 `x`。认可改成的那份的人与改数的人一样算——
+ * `y` 认的那份取代了 `x`：那份比 `x` 认的那份提得晚，两者对不上，`y` 的层级又不低于 `x`。认可改成的那份的人与改数的人一样算——
  * 改数的人收回了，还有人认着，就仍取代着；都收回了，自然退回改之前的样子，与谁先收回无关。
+ * 比的是数字何时提的，不是何时认可的：再认可一次旧的数，不等于写理由改回去。
  */
-const overrides = (y: Approval, x: Approval, rules: RowRules) => y.rank <= x.rank && later(y.content, x.since) && !stands(x, y.content, rules)
+const overrides = (y: Approval, x: Approval, rules: RowRules) => y.rank <= x.rank && later(y.content, x.content) && !stands(x, y.content, rules)
 /** 只看名次不小于 `from` 的层（同层与更低）时，还在册、没被取代的认可，最说了算的在前 */
 function standing(approvals: ReadonlyMap<string, Approval>, rules: RowRules, from = 0): Approval[] {
   const all = [...approvals.values()].filter((x) => x.rank >= from)
   return all.filter((x) => !all.some((y) => overrides(y, x, rules))).sort(byRank)
 }
 
-/** 先前认可时附的复录当时对不上、现在与生效的对上了：从这时起算他核过。 */
+/** 先前认可时附的复录当时对不上、现在与生效的对上了：算他核过生效的这份。 */
 function caughtUp(now: EvidenceAnnotation, content: RowProposal, seen: RowHistory['seen'], { same }: RowRules): boolean {
   const own = now.op === 'endorse' ? figures(now) : null
   const then = seen.get(now)
   return !!own && !!then && sameSlot(content.payload, then.payload) && same(content.payload, own)
 }
 
-/** 名次高的在前，同层取最新 */
-const byRank = (x: Approval, y: Approval) => x.rank - y.rank || (x.since === y.since ? newestFirst(x, y) : newestFirst({ by: x.since }, { by: y.since }))
+/** 名次高的在前，同层取数字提得最晚的 */
+const byRank = (x: Approval, y: Approval) => x.rank - y.rank || newestFirst({ by: x.content }, { by: y.content })
 
 /** 提出 `p` 的人还在主张它没有 */
 function stillClaimed(p: RowProposal, latest: ReadonlyMap<string, EvidenceAnnotation>, seen: RowHistory['seen'], { same }: RowRules): boolean {
@@ -120,8 +120,7 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const editorial = (a: EvidenceAnnotation) => isPerson(a) && tierRank(a.by.tier) < rules.quorumRank
   const governing = (from = 0) => standing(approvals, rules, from)[0] ?? null
   const current = () => governing()?.content ?? freshest(proposals, latest, seen, rules)
-  const approve = (a: EvidenceAnnotation, content: RowProposal, since = a) =>
-    approvals.set(actorKey(a.by), { rank: tierRank(a.by.tier), content, by: a, since })
+  const approve = (a: EvidenceAnnotation, content: RowProposal) => approvals.set(actorKey(a.by), { rank: tierRank(a.by.tier), content, by: a })
 
   /** 提出一份数字；编辑层改已经核过的数又没写理由 ⇒ 挡下，回 false */
   const propose = (a: RowProposal): boolean => {
@@ -169,11 +168,12 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     take(a)
     const content = current()
     const absent = [...latest.values()].filter((now) => editorial(now) && !approvals.has(actorKey(now.by)))
-    if (content) for (const now of absent) if (caughtUp(now, content, seen, rules)) approve(now, content, a)
+    if (content) for (const now of absent) if (caughtUp(now, content, seen, rules)) approve(now, content)
   }
-  const inForce = new Set(standing(approvals, rules))
-  const superseded = new Set([...approvals.values()].filter((x) => !inForce.has(x)).map((x) => x.by))
   const content = current()
+  const inForce = new Set(standing(approvals, rules))
+  // 认的正是生效那份的照样计票：更高层维持着旧的数时，低一层的改数没有生效
+  const superseded = new Set([...approvals.values()].filter((x) => !inForce.has(x) && x.content !== content).map((x) => x.by))
   const vouched = !!content && isPerson(content) && stillClaimed(content, latest, seen, rules)
   const verified = governing() !== null
   return { latest, content, vouched, verified, proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen, refused: [...refused.values()] }

@@ -401,6 +401,18 @@ it('单位只差大小写也是两个单位（mPa 与 MPa）：旧单位的认�
   expect(rows.map((r) => r.decision.verification)).toEqual(['single', 'single'])
 })
 
+// @spec SMV-ROW-010, SMV-ROW-012
+it('维护者在场时编辑写理由改了数：别的编辑再认可一次旧的数，挡不住维护者收回后按改的算', () => {
+  const [ed3, ed4] = [person('gh:12', 'editor'), person('gh:14', 'editor')]
+  const list = [row(1, ed, 2), review(2, mt, 'endorse'), row(3, ed3, 4, 'reread')]
+  for (const again of [review(4, ed4, 'endorse'), review(4, ed4, 'endorse', ROW, 2), review(4, ed, 'endorse'), row(4, ed4, 2)]) {
+    expect(one([...list, again])).toMatchObject({ state: 'confirmed', effective_id: 'a01', support: { maintainer: { add: 1, remove: 0 }, editor: { remove: 1 } } })
+    expect(one([...list, again, review(5, mt, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: [], support: { editor: { add: 1, remove: 0 } } })
+  }
+  // 自己写理由改回去的，照旧算数
+  expect(one([...list, row(4, ed4, 2, 'checked again'), review(5, mt, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a04' })
+})
+
 // @spec SMV-ROW-010
 it('编辑改了自己核过的数又收回：他的表态都收回了，没有别人核过，就没有可退的；有别人核过才退回那份', () => {
   const list = [row(1, ed, 2), row(2, ed, 3, 'reread'), row(3, c1, 4), review(5, ed, 'unsure')]
@@ -566,6 +578,8 @@ describe('模型抄的数字不影响人的结论', () => {
     expect(one([row(1, model(), 2), near(2, c1, 1.992), near(3, c2, 2.008)])).toMatchObject(apart)
     expect(one([row(1, c3, 2), review(2, c3, 'unsure'), near(3, c1, 1.992), near(4, c2, 2.008)])).toMatchObject(apart)
     expect(one([row(1, model(), 2), near(2, c1, 1.992), near(3, c2, 1.995)])).toMatchObject({ state: 'accepted', verification: 'double' })
+    // 与头一份对得上、却与发出去的那个数超出容差：照样是冲突——发的是那个数
+    expect(one([row(1, model(), 2), near(2, c1, 2.008), near(3, c2, 2.016)])).toMatchObject(apart)
     // 编辑核过的，以编辑核过的那份为准
     expect(one([row(1, model(), 2), review(2, ed, 'endorse'), near(3, c1, 1.992), near(4, c2, 2.008)])).toMatchObject({ state: 'confirmed', issues: [] })
   })

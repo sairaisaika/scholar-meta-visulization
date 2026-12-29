@@ -234,7 +234,7 @@ const sameFigures = (a: EvidenceAnnotation, content: RowHistory['content'], rule
   a.payload?.kind === 'row' && !!content && rules.same(content.payload, a.payload)
 
 /**
- * 提出的人已经收回，或是模型提的：最早的一份盲抄算第一份抄录，不算第二份，别人的盲抄改与它比——各自贴着那个没人主张的数、
+ * 提出的人已经收回，或是模型提的：最早的一份盲抄算第一份抄录，不算第二份，别人的盲抄除了与生效的数比，还要与它比——各自贴着那个没人主张的数、
  * 彼此却对不上的，后抄的算反对（编辑核过的以编辑那份为准，不另算）。会改 `stances`、`reExtractors` 与 `found`；回第一份抄录，没有 ⇒ null。
  */
 function firstCopy(stances: Stance[], reExtractors: Set<string>, row: RowHistory, { same }: RowRules, found: Set<Compared['conflict']>): RowFigures | null {
