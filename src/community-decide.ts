@@ -399,10 +399,10 @@ export function reconcileRows(
     const agree = (r: (typeof rows)[number], o: (typeof rows)[number]) =>
       matchReExtraction(side(r), side(o), policy.row.tolerance).match && matchReExtraction(side(o), side(r), policy.row.tolerance).match
     const allAgree = (list: typeof g) => list.every((r, i) => list.slice(i + 1).every((o) => agree(r, o)))
-    // 互为一次独立复录：只算已成立的与等着复录的，而且各自至少有一份独立抄录、抄出的数彼此也对得上
+    // 互为一次独立复录：只算已成立的与等着复录的，而且各自至少有一份独立抄录；每份抄录与每一行生效的数都要两两对得上
     const support = (list: typeof g) => {
       const full = list.filter((r) => settledOrWaiting(r.decision) && COPIES.get(r.decision) !== null)
-      const copied = full.map((r) => { const own = COPIES.get(r.decision); return own ? { ...r, input: { ...r.input, ...own } } : r })
+      const copied = full.flatMap((r) => { const own = COPIES.get(r.decision); return own ? [r, { ...r, input: { ...r.input, ...own } }] : [r] })
       if (full.length > 1 && allAgree(copied)) full.forEach((r) => corroborate(r.decision))
     }
     if (allAgree(g)) { support(g); continue }

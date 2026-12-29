@@ -40,7 +40,8 @@ export interface RowHistory {
   /** 编辑层改数（或换结局）没写理由、被挡下的提交 */
   refused: readonly EvidenceAnnotation[]
 }
-interface Approval { rank: number; content: RowProposal; by: EvidenceAnnotation }
+/** `origin`：这份数字最早是哪一条提出的——只补出处的提交换了内容，数字仍是原来那条提的 */
+interface Approval { rank: number; content: RowProposal; by: EvidenceAnnotation; origin: RowProposal }
 
 /** 这一条里写的数字：提出的那行，或评议附的复录；没有 ⇒ null */
 export const figures = ({ payload }: EvidenceAnnotation): RowFigures | null =>
@@ -73,9 +74,9 @@ const stands = ({ content, by }: Approval, next: RowProposal, rules: RowRules) =
 /**
  * `y` 认的那份取代了 `x`：那份比 `x` 认的那份提得晚，两者对不上，`y` 的层级又不低于 `x`。认可改成的那份的人与改数的人一样算——
  * 改数的人收回了，还有人认着，就仍取代着；都收回了，自然退回改之前的样子，与谁先收回无关。
- * 比的是数字何时提的，不是何时认可的：再认可一次旧的数，不等于写理由改回去。
+ * 比的是数字何时提的，不是何时认可的：再认可一次旧的数、给它补上出处，都不等于写理由改回去。
  */
-const overrides = (y: Approval, x: Approval, rules: RowRules) => y.rank <= x.rank && later(y.content, x.content) && !stands(x, y.content, rules)
+const overrides = (y: Approval, x: Approval, rules: RowRules) => y.rank <= x.rank && later(y.origin, x.origin) && !stands(x, y.content, rules)
 /** 只看名次不小于 `from` 的层（同层与更低）时，还在册、没被取代的认可，最说了算的在前 */
 function standing(approvals: ReadonlyMap<string, Approval>, rules: RowRules, from = 0): Approval[] {
   const all = [...approvals.values()].filter((x) => x.rank >= from)
@@ -90,7 +91,8 @@ function caughtUp(now: EvidenceAnnotation, content: RowProposal, seen: RowHistor
 }
 
 /** 名次高的在前，同层取数字提得最晚的 */
-const byRank = (x: Approval, y: Approval) => x.rank - y.rank || newestFirst({ by: x.content }, { by: y.content })
+const byRank = (x: Approval, y: Approval) =>
+  x.rank - y.rank || (x.origin === y.origin ? newestFirst({ by: x.content }, { by: y.content }) : newestFirst({ by: x.origin }, { by: y.origin }))
 
 /** 提出 `p` 的人还在主张它没有 */
 function stillClaimed(p: RowProposal, latest: ReadonlyMap<string, EvidenceAnnotation>, seen: RowHistory['seen'], { same }: RowRules): boolean {
@@ -120,7 +122,10 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const editorial = (a: EvidenceAnnotation) => isPerson(a) && tierRank(a.by.tier) < rules.quorumRank
   const governing = (from = 0) => standing(approvals, rules, from)[0] ?? null
   const current = () => governing()?.content ?? freshest(proposals, latest, seen, rules)
-  const approve = (a: EvidenceAnnotation, content: RowProposal) => approvals.set(actorKey(a.by), { rank: tierRank(a.by.tier), content, by: a })
+  const origins = new Map<RowProposal, RowProposal>()
+  const originOf = (p: RowProposal) => origins.get(p) ?? p
+  const approve = (a: EvidenceAnnotation, content: RowProposal) =>
+    approvals.set(actorKey(a.by), { rank: tierRank(a.by.tier), content, by: a, origin: originOf(content) })
 
   /** 提出一份数字；编辑层改已经核过的数又没写理由 ⇒ 挡下，回 false */
   const propose = (a: RowProposal): boolean => {
@@ -135,6 +140,7 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     if (!editorial(a)) return true
     // 对得上又没写理由：算一次认可，生效的仍是原来那份——不然容差以内一次挪一点，数字就悄悄变了
     if (held && !onlyFillsLocator(held.payload, a.payload, rules.identical)) { seen.set(a, held); approve(a, held); return true }
+    if (held) origins.set(a, originOf(held))
     approve(a, a)
     return true
   }
@@ -173,7 +179,8 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const content = current()
   const inForce = new Set(standing(approvals, rules))
   // 认的正是生效那份的照样计票：更高层维持着旧的数时，低一层的改数没有生效
-  const superseded = new Set([...approvals.values()].filter((x) => !inForce.has(x) && x.content !== content).map((x) => x.by))
+  const stale = (x: Approval) => !inForce.has(x) && !(content && x.origin === originOf(content))
+  const superseded = new Set([...approvals.values()].filter(stale).map((x) => x.by))
   const vouched = !!content && isPerson(content) && stillClaimed(content, latest, seen, rules)
   const verified = governing() !== null
   return { latest, content, vouched, verified, proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen, refused: [...refused.values()] }

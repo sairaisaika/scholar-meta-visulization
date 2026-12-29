@@ -386,6 +386,17 @@ it('一份独立抄录都没有的行，不拿来与另一行互相印证；数�
   expect(pair([model1, review(2, ed, 'endorse', 'row:o1', 2)], [add(1, c(6), 'o2'), seen(2, c(7), 'row:o2')])).toEqual([['confirmed', 'editor'], ['accepted', 'double']])
   // 模型的数在中间，两边真人抄的彼此超出容差：不互相印证
   expect(pair([model1, review(2, c(0), 'endorse', 'row:o1', 1.992)], [add(1, c(6), 'o2', 2.008), seen(2, c(7), 'row:o2', 2.008)], 2.008)[1]).toEqual(['pending', 'single'])
+  // 每份抄录也要与对方那行发出去的数对得上：2.016 对不上 2.000
+  const via = (id: string, k: number, value: number, copy: number) =>
+    [add(1, model(), id, value), review(2, c(k), 'endorse', `row:${id}`, copy), seen(3, c(k + 1), `row:${id}`, value)]
+      .map((a) => (a.payload.kind === 'review' ? { ...a, payload: { ...a.payload, re_extraction: { effect: { ...input(2).effect, value: a.payload.re_extraction!.effect!.value }, direction: null } } } : { ...a, payload: { ...input(2, id), effect: { ...input(2).effect, value } } }))
+  const across = (copy: number) => {
+    const rows = ([['o1', 0, 2, 2.008], ['o2', 3, 2.008, copy]] as const).map(([id, k, value, own]) => ({ input: { ...input(2, id), effect: { ...input(2).effect, value } }, decision: one(via(id, k, value, own)) }))
+    reconcileRows(rows)
+    return rows.map((r) => [r.decision.state, r.decision.verification])
+  }
+  expect(across(2.016)).toEqual([['pending', 'single'], ['pending', 'single']])
+  expect(across(2.009)).toEqual([['accepted', 'double'], ['accepted', 'double']])
   expect(pair(gone('o1', 0), [add(1, c(6), 'o2', 3), seen(2, c(7), 'row:o2', 3)], 3).map((r) => r[0])).toEqual(['disputed', 'disputed'])
 })
 
@@ -409,6 +420,14 @@ it('维护者在场时编辑写理由改了数：别的编辑再认可一次旧�
     expect(one([...list, again])).toMatchObject({ state: 'confirmed', effective_id: 'a01', support: { maintainer: { add: 1, remove: 0 }, editor: { remove: 1 } } })
     expect(one([...list, again, review(5, mt, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: [], support: { editor: { add: 1, remove: 0 } } })
   }
+  // 只给旧的数补上出处也一样；别人再认可补过出处的那份，同样挡不住
+  const bare = (n: number, by: EvidenceTagActor, op: 'endorse' | null = null) =>
+    op ? review(n, by, op) : ann(n, by, 'row', 'add', ROW, { ...input(2), context: { ...input(2).context, locator: '' } })
+  const filled = [bare(1, ed), review(2, mt, 'endorse'), row(3, ed3, 4, 'reread'), row(4, ed4, 2)]
+  expect(one([...filled, review(6, mt, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: [], support: { editor: { add: 1, remove: 0 } } })
+  expect(one([...filled, review(5, ed, 'endorse'), review(6, mt, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a03' })
+  // 没人改过数时，补出处照旧换上
+  expect(one([bare(1, ed), row(4, ed4, 2)])).toMatchObject({ state: 'confirmed', effective_id: 'a04', support: { editor: { add: 2, remove: 0 } } })
   // 自己写理由改回去的，照旧算数
   expect(one([...list, row(4, ed4, 2, 'checked again'), review(5, mt, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a04' })
 })
