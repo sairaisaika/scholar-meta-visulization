@@ -413,6 +413,10 @@ export interface EvidencePooledEstimate {
   df: number
 }
 
+export type EvidenceExternalMatch = 'matched' | 'no_match' | 'unavailable' | 'not_queried' | 'needs_review'
+/** 0.2.0 加了 `needs_review`：外部库里有候选主题，但机器匹配不够可靠（`exact_only` 策略下只有同名才自动绑），等编辑确认。 */
+export const EVIDENCE_EXTERNAL_MATCHES = ['matched', 'no_match', 'unavailable', 'not_queried', 'needs_review'] as const satisfies readonly EvidenceExternalMatch[]
+
 /** 研究图谱读口的响应体（尺度 + 记录 + 视图结论 + 脚注来源）。 */
 export interface EvidenceMapData {
   /** 当前尺度与它在阶梯上的位置 */
@@ -495,80 +499,6 @@ export interface EvidenceCertainty {
   rated_down_for?: EvidenceCertaintyDowngrade[]
   /** 因为哪些理由升了级 */
   rated_up_for?: EvidenceCertaintyUpgrade[]
-}
-
-export type EvidenceExternalMatch = 'matched' | 'no_match' | 'unavailable' | 'not_queried' | 'needs_review'
-/** 0.2.0 加了 `needs_review`：外部库里有候选主题，但机器匹配不够可靠（`exact_only` 策略下只有同名才自动绑），等编辑确认。 */
-export const EVIDENCE_EXTERNAL_MATCHES = ['matched', 'no_match', 'unavailable', 'not_queried', 'needs_review'] as const satisfies readonly EvidenceExternalMatch[]
-
-// ── 标签层：标签怎么变成主题（0.2.0 加法）──────────────────────────────────────────────
-// 站内标签是自由文本（folksonomy：同义、多义、大小写与全半角变体、语言混排，Golder & Huberman 2006）。
-// 引擎不翻译、不按语言分类；标签到外部主题的对应是一条**带出处的绑定**，图注必须印出它是人绑的还是机器猜的。
-
-/** 绑定是谁定的：`curated` 编辑人工确认 · `machine` 自动补全命中 · `rejected` 编辑确认「没有对应主题」（否决机器命中）。 */
-export type EvidenceTagBindingKind = 'curated' | 'machine' | 'rejected'
-export const EVIDENCE_TAG_BINDING_KINDS = ['curated', 'machine', 'rejected'] as const satisfies readonly EvidenceTagBindingKind[]
-
-/** 机器绑定的可信度：`exact` 主题名归一后与标签键逐字相同 · `first_hit` 只是自动补全的第一条（候选生成，不是消歧）。 */
-export type EvidenceTagBindingConfidence = 'exact' | 'first_hit'
-
-export interface EvidenceTagBinding {
-  /** 归一化后的标签键（见 `normalizeTag`），不是原文 */
-  tag_key: string
-  /** 绑到的主题 `<source>:<external_id>`；`rejected` 时为 null */
-  topic_id: string | null
-  /** 绑到的主题显示名（外部源给的原文）；`rejected` 时为 null */
-  topic_name: string | null
-  kind: EvidenceTagBindingKind
-  /** 只有 `machine` 有值 */
-  confidence: EvidenceTagBindingConfidence | null
-  /** ISO 时间串 */
-  bound_at: string
-  /** 谁绑的（宿主给的编辑标识，别放个人信息）；机器绑定为 null */
-  bound_by: string | null
-  note: string | null
-}
-
-/**
- * 编辑的待办队列（`bindingQueue` 产出）：公开文章里出现过、还没有编辑结论（确认或否决）的标签，按文章数从多到少。
- * 编辑从这里挑标签去确认——这是「机器猜的绑定」变成「有人负责的绑定」的入口（0.2.0 加法）。
- */
-export interface EvidenceBindingQueueItem {
-  tag_key: string
-  /** 别名组里最常见的原文写法 */
-  label: string
-  /** 带这个标签的公开文章数 */
-  articles: number
-  /** 读者现在在这个标签页上看到的外部层状态 */
-  external_match: EvidenceExternalMatch
-  /** 读者现在看到的机器绑定（策略放行时）；没有为 null */
-  binding: EvidenceTagBinding | null
-  /** 外部源自动补全的第一条候选（`exact_only` 策略下没放行的也列出来）；没有为 null */
-  candidate: { topic_id: string; display_name: string } | null
-}
-
-/**
- * 给编辑看的绑定候选（`suggestBindings` 产出，编辑确认后变成 `curated` 绑定）。两路证据分开列，不合成一个分数：
- * `name_match` 按名字（自动补全的名次 + 名字是否相同）· `cited` 按引用（带这个标签的站内文章**引用的文献**里有多少落在这个主题）。
- * 引用这一路是「按引用关系分类」的思路（Waltman & van Eck 2012），比按名字猜可靠，但要求文章申报参考文献 DOI。
- */
-export interface EvidenceBindingSuggestion {
-  topic_id: string
-  display_name: string
-  works_count: number | null
-  /** 在自动补全结果里的名次（0 起）；不在自动补全里为 null */
-  rank: number | null
-  name_match: 'exact' | 'contains' | 'none'
-  cited: {
-    /** 能查到主题的被引文献数（分母） */
-    works: number
-    /** 其中主主题是这个主题的 */
-    in_topic: number
-    share: number
-    /** Wilson 95% 区间 */
-    ci_low: number
-    ci_high: number
-  } | null
 }
 
 // ── 研究脚手架：格子（系统的主粒度是格子，不是一篇论文）─────────────────────────────────────
@@ -731,6 +661,109 @@ export interface EvidenceOverlap<D extends string = EvidenceDimensionId> {
   provenance: EvidenceCountProvenance
 }
 
+/** 站内层（0.2.0 加法）：一个标签（或一个主题下编辑绑定过的全部标签）的站内文章，按站内维度分组。 */
+export interface EvidenceOnsiteCounts {
+  /** 这一层是按什么圈出来的：`tag` 一个标签键 · `topic` 编辑绑定到这个主题的全部标签 */
+  scope: { level: 'tag' | 'topic'; id: string; display_name: string; tag_keys: string[] }
+  /** 圈进来的站内记录数 */
+  total: number
+  series: EvidenceCountSeries<OnsiteDimensionId>[]
+  /** 每个站内维度下每种图能不能画（记录级的四张——阳性率 / 收获 / 信天翁 / 森林——按站内记录真实具备的字段判） */
+  availability: Record<OnsiteDimensionId, EvidenceChartAvailability[]>
+  tag_graph: EvidenceTagGraph | null
+  /** 还有几篇在等审阅、没有计入（0.4.0 加法；开了审阅门槛时才有） */
+  pending?: number
+}
+
+/** 格子计数读口的响应体。 */
+export interface EvidenceCountsData {
+  node: { id: string; level: EvidenceScaleLevel; display_name: string }
+  scope: EvidenceCountScope
+  /** 本口径下的作品总数 */
+  total: number
+  /** 另一口径下的总数（图注上两个都印，读者才知道百分比随口径变）；取不到为 null */
+  other_scope_total: number | null
+  series: EvidenceCountSeries[]
+  overlap: EvidenceOverlap | null
+  /** 每个维度下每种图能不能画、为什么不能（「不能画什么」与数据一起发出去） */
+  availability: Record<EvidenceDimensionId, EvidenceChartAvailability[]>
+  /**
+   * 站内层（0.2.0 加法）：编辑绑定到这个节点的标签下的站内文章。与外部 `series` **分开下发、分开画**。
+   * 旧服务端不下发、或这个节点没有绑定标签时，UI 当没有站内层。
+   */
+  onsite?: EvidenceOnsiteCounts | null
+}
+
+// ── 标签层：标签怎么变成主题（0.2.0 加法）──────────────────────────────────────────────
+// 站内标签是自由文本（folksonomy：同义、多义、大小写与全半角变体、语言混排，Golder & Huberman 2006）。
+// 引擎不翻译、不按语言分类；标签到外部主题的对应是一条**带出处的绑定**，图注必须印出它是人绑的还是机器猜的。
+
+/** 绑定是谁定的：`curated` 编辑人工确认 · `machine` 自动补全命中 · `rejected` 编辑确认「没有对应主题」（否决机器命中）。 */
+export type EvidenceTagBindingKind = 'curated' | 'machine' | 'rejected'
+export const EVIDENCE_TAG_BINDING_KINDS = ['curated', 'machine', 'rejected'] as const satisfies readonly EvidenceTagBindingKind[]
+
+/** 机器绑定的可信度：`exact` 主题名归一后与标签键逐字相同 · `first_hit` 只是自动补全的第一条（候选生成，不是消歧）。 */
+export type EvidenceTagBindingConfidence = 'exact' | 'first_hit'
+
+export interface EvidenceTagBinding {
+  /** 归一化后的标签键（见 `normalizeTag`），不是原文 */
+  tag_key: string
+  /** 绑到的主题 `<source>:<external_id>`；`rejected` 时为 null */
+  topic_id: string | null
+  /** 绑到的主题显示名（外部源给的原文）；`rejected` 时为 null */
+  topic_name: string | null
+  kind: EvidenceTagBindingKind
+  /** 只有 `machine` 有值 */
+  confidence: EvidenceTagBindingConfidence | null
+  /** ISO 时间串 */
+  bound_at: string
+  /** 谁绑的（宿主给的编辑标识，别放个人信息）；机器绑定为 null */
+  bound_by: string | null
+  note: string | null
+}
+
+/**
+ * 编辑的待办队列（`bindingQueue` 产出）：公开文章里出现过、还没有编辑结论（确认或否决）的标签，按文章数从多到少。
+ * 编辑从这里挑标签去确认——这是「机器猜的绑定」变成「有人负责的绑定」的入口（0.2.0 加法）。
+ */
+export interface EvidenceBindingQueueItem {
+  tag_key: string
+  /** 别名组里最常见的原文写法 */
+  label: string
+  /** 带这个标签的公开文章数 */
+  articles: number
+  /** 读者现在在这个标签页上看到的外部层状态 */
+  external_match: EvidenceExternalMatch
+  /** 读者现在看到的机器绑定（策略放行时）；没有为 null */
+  binding: EvidenceTagBinding | null
+  /** 外部源自动补全的第一条候选（`exact_only` 策略下没放行的也列出来）；没有为 null */
+  candidate: { topic_id: string; display_name: string } | null
+}
+
+/**
+ * 给编辑看的绑定候选（`suggestBindings` 产出，编辑确认后变成 `curated` 绑定）。两路证据分开列，不合成一个分数：
+ * `name_match` 按名字（自动补全的名次 + 名字是否相同）· `cited` 按引用（带这个标签的站内文章**引用的文献**里有多少落在这个主题）。
+ * 引用这一路是「按引用关系分类」的思路（Waltman & van Eck 2012），比按名字猜可靠，但要求文章申报参考文献 DOI。
+ */
+export interface EvidenceBindingSuggestion {
+  topic_id: string
+  display_name: string
+  works_count: number | null
+  /** 在自动补全结果里的名次（0 起）；不在自动补全里为 null */
+  rank: number | null
+  name_match: 'exact' | 'contains' | 'none'
+  cited: {
+    /** 能查到主题的被引文献数（分母） */
+    works: number
+    /** 其中主主题是这个主题的 */
+    in_topic: number
+    share: number
+    /** Wilson 95% 区间 */
+    ci_low: number
+    ci_high: number
+  } | null
+}
+
 // ── 标签共现图（站内 folksonomy 的结构；0.2.0 加法）────────────────────────────────────────
 // 共现 ≠ 语义关系、≠ 引用、≠ 合作：两个标签被同一位作者打在同一篇文章上，仅此而已（图注键 `cooccurrence_not_citation`）。
 // 布局用关联强度（van Eck & Waltman 2009：观察共现 / 独立假设下的期望共现），线宽用原始共现数——两个量都下发。
@@ -772,39 +805,6 @@ export interface EvidenceTagGraph {
   provenance: EvidenceCountProvenance
   /** 还有几篇在等审阅、没有计入（0.4.0 加法；开了审阅门槛时才有） */
   pending?: number
-}
-
-/** 站内层（0.2.0 加法）：一个标签（或一个主题下编辑绑定过的全部标签）的站内文章，按站内维度分组。 */
-export interface EvidenceOnsiteCounts {
-  /** 这一层是按什么圈出来的：`tag` 一个标签键 · `topic` 编辑绑定到这个主题的全部标签 */
-  scope: { level: 'tag' | 'topic'; id: string; display_name: string; tag_keys: string[] }
-  /** 圈进来的站内记录数 */
-  total: number
-  series: EvidenceCountSeries<OnsiteDimensionId>[]
-  /** 每个站内维度下每种图能不能画（记录级的四张——阳性率 / 收获 / 信天翁 / 森林——按站内记录真实具备的字段判） */
-  availability: Record<OnsiteDimensionId, EvidenceChartAvailability[]>
-  tag_graph: EvidenceTagGraph | null
-  /** 还有几篇在等审阅、没有计入（0.4.0 加法；开了审阅门槛时才有） */
-  pending?: number
-}
-
-/** 格子计数读口的响应体。 */
-export interface EvidenceCountsData {
-  node: { id: string; level: EvidenceScaleLevel; display_name: string }
-  scope: EvidenceCountScope
-  /** 本口径下的作品总数 */
-  total: number
-  /** 另一口径下的总数（图注上两个都印，读者才知道百分比随口径变）；取不到为 null */
-  other_scope_total: number | null
-  series: EvidenceCountSeries[]
-  overlap: EvidenceOverlap | null
-  /** 每个维度下每种图能不能画、为什么不能（「不能画什么」与数据一起发出去） */
-  availability: Record<EvidenceDimensionId, EvidenceChartAvailability[]>
-  /**
-   * 站内层（0.2.0 加法）：编辑绑定到这个节点的标签下的站内文章。与外部 `series` **分开下发、分开画**。
-   * 旧服务端不下发、或这个节点没有绑定标签时，UI 当没有站内层。
-   */
-  onsite?: EvidenceOnsiteCounts | null
 }
 
 // ── 标签账本：论文的标签从哪来、谁说了算（0.2.0 加法）─────────────────────────────────────
@@ -906,123 +906,47 @@ export type EvidenceContributionIssueCode = (typeof EVIDENCE_CONTRIBUTION_ISSUES
 /** `index` 是出问题的条目在 `items` 里的下标；整包的问题为 null */
 export interface EvidenceContributionIssue { code: EvidenceContributionIssueCode; index: number | null }
 
-// ── 插件设置与清单（0.2.0 加法）────────────────────────────────────────────────────
-// 接入方把本引擎当「插件」装进自己的后台：设置页按下面的清单**自动生成**，值存在接入方自己的库里，服务每次请求现读。
-// 新版本加了设置项 ⇒ 接入方同步（升级依赖）后，新条目自动出现在设置页、带着缺省值直接生效；旧值里认不出的键忽略，不报错。
-// 设置只同步**数据**；代码只随依赖升级、构建、测试进来，绝不在运行时从网上取代码执行。
+// ── 打标签质量（0.6.2） ─────────────────────────────────────────────────────────
+// 把一组标签建议与人标的标准答案对照。单位是（作品, 标签键）；只评标准答案覆盖到的作品。
+// 分母为 0 的指标是 null，不是 0——「算不出」与「全错」是两回事。
 
-export const EVIDENCE_SETTING_GROUPS = ['binding', 'external', 'cache', 'onsite', 'graph', 'http', 'ledger', 'community'] as const
-export type EvidenceSettingGroup = (typeof EVIDENCE_SETTING_GROUPS)[number]
-
-/** 全部设置项与它们的值类型（键永不改名；废弃的键只标记，不删除）。 */
-export interface EvidenceSettings {
-  'binding.machinePolicy': 'first_hit' | 'exact_only' | 'off'
-  'external.gate': 'onsite_tags_only' | 'any'
-  'external.dailyCreditBudget': number
-  'external.sampleSize': number
-  'external.maxReferenceDois': number
-  'cache.resolveDays': number
-  'cache.bundleDays': number
-  'cache.sampleDays': number
-  'cache.countsDays': number
-  'onsite.label': string
-  'onsite.license': string
-  /** 0.4.0：审阅门槛——`reviewed_only` 时只有接入方标了审阅时间的站内文章才进标签与研究图谱 */
-  'onsite.reviewGate': 'off' | 'reviewed_only'
-  'graph.minSupport': number
-  'graph.maxNodes': number
-  'http.cacheMaxAge': number
-  'http.route.map': boolean
-  'http.route.counts': boolean
-  'http.route.tagCounts': boolean
-  'http.route.tagGraph': boolean
-  'ledger.modelMinConfidence': number
-  'ledger.reviewTier': 'maintainer' | 'editor' | 'contributor'
-  'ledger.apply': 'merge' | 'ledger_only' | 'off'
-  /** 0.6.0：社区标注导出怎么用——`off` 不用；`tags_only` 只把社区标签并进账本（宿主自己 merge）；`tags_and_records` 社区记录也进标签级 / 主题级图谱 */
-  'community.apply': 'off' | 'tags_only' | 'tags_and_records'
-  /** 0.6.0：社区抄录的数字至少要到哪一档核验才计入（`single` 一人抄 · `double` 另一人盲复录一致 · `editor` 编辑层） */
-  'community.minVerification': 'single' | 'double' | 'editor'
-  /** 0.6.0：社区的「没有」「有争议」要不要一起下发（缺省只下发「有」，免得一张反对票删掉作者自己打的标签） */
-  'community.tagStates': 'present_only' | 'with_negative'
+/** 一组计数与由它算出的指标 */
+export interface EvidenceQualityScore {
+  /** 标准答案里有、建议里也有 */
+  tp: number
+  /** 建议里有、标准答案里没有 */
+  fp: number
+  /** 标准答案里有、建议里没有 */
+  fn: number
+  /** tp / (tp + fp)；没有任何建议 ⇒ null */
+  precision: number | null
+  /** tp / (tp + fn)；标准答案里没有 ⇒ null */
+  recall: number | null
+  /** 2·tp / (2·tp + fp + fn)；三项全 0 ⇒ null */
+  f1: number | null
 }
-export type EvidenceSettingKey = keyof EvidenceSettings
-
-/** 一个设置项的声明（后台据此渲染表单、验值；文案在词典的 `setting` 一节）。 */
-export interface EvidenceSettingDef {
-  key: EvidenceSettingKey
-  group: EvidenceSettingGroup
-  type: 'enum' | 'integer' | 'boolean' | 'string'
-  default: string | number | boolean
-  /** enum 的可选值 */
-  options?: readonly string[]
-  /** integer 的范围（含端点） */
-  min?: number
-  max?: number
-  /** string 的最大长度 */
-  maxLength?: number
-  unit: 'credits' | 'days' | 'seconds' | 'items' | 'percent' | null
-  /** 从哪个版本起有 */
-  since: string
-  /** `live` 改了下一次请求就生效 · `restart` 要重建服务 */
-  apply: 'live' | 'restart'
-  /** `public` 可以下发到浏览器 · `server` 只在服务端用 */
-  scope: 'server' | 'public'
+export interface EvidenceTagQuality {
+  /** `gold` 标准答案里的作品数；`predicted` 给了建议的作品数（含标准答案之外的）；`with_predictions` 标准答案里至少有一条建议的作品数 */
+  works: { gold: number; predicted: number; with_predictions: number }
+  /** with_predictions / gold；没有标准答案 ⇒ null */
+  coverage: number | null
+  /** 全部（作品, 标签）对合在一起算 */
+  micro: EvidenceQualityScore
+  /** 标准答案里出现过的标签各算 F1 再取平均；没有这样的标签 ⇒ null */
+  macro_f1: number | null
+  /** 标准答案或建议里出现过的标签，按标准答案里的篇数从多到少 */
+  per_tag: Array<EvidenceQualityScore & { tag_key: string; label: string; support: number }>
 }
-
-export const EVIDENCE_SETTING_ISSUES = ['not_an_object', 'unknown_key', 'wrong_type', 'out_of_range', 'not_an_option', 'too_long'] as const
-export type EvidenceSettingIssueCode = (typeof EVIDENCE_SETTING_ISSUES)[number]
-/** 验值问题：值不合法时一律退回缺省值（不抛），并记一条问题给后台显示。 */
-export interface EvidenceSettingIssue { key: string; code: EvidenceSettingIssueCode }
-
-/**
- * 插件清单（仓根 `scholar-meta.manifest.json`，由构建生成并核对）：接入方的后台可以直接从 GitHub 取最新一份，
- * 与已安装版本比对（`diffPluginManifests`），在升级之前就看到新版本会多出哪些设置、功能。文案带中英两份。
- */
-export interface EvidencePluginManifest {
-  manifest_version: 1
-  id: 'scholar-meta'
-  version: string
-  contract_version: string
-  repository: string
-  /** 变更记录在仓里的相对路径 */
-  changelog: string
-  entries: string[]
-  routes: Record<string, string>
-  features: Array<{ id: string; audience: 'reader' | 'author' | 'editor'; route: string | null }>
-  settings: Array<EvidenceSettingDef & { label: Record<string, string>; help: Record<string, string>; option_labels?: Record<string, Record<string, string>> }>
-  /** 要用、但不是设置值的密钥（值只在接入方的环境变量里；后台只显示配没配） */
-  secrets: Array<EvidencePluginSecretDef & { label: Record<string, string>; help: Record<string, string> }>
-}
-
-/**
- * 插件要用的密钥（0.2.0 加法）。**不是设置值**：不进设置包、不进库、不进表单、不进清单的值——
- * 清单只说「要哪个、建议放在哪个环境变量」，接入方从自己的环境变量读出来，交给对应的入口（比如 `createOpenAlexClient({ apiKey })`）。
- */
-export const EVIDENCE_PLUGIN_SECRET_KEYS = ['external.apiKey'] as const
-export type EvidencePluginSecretKey = (typeof EVIDENCE_PLUGIN_SECRET_KEYS)[number]
-export interface EvidencePluginSecretDef {
-  key: EvidencePluginSecretKey
-  /** 建议的环境变量名（接入方可以映射到自己的名字） */
-  env: string
-  /** 不配也能用 ⇒ false */
-  required: boolean
-  /** 交给哪个入口的哪个选项，比如 `scholar-meta/openalex` 的 `apiKey` */
-  entry: string
-  option: string
-}
-
-/** 两份清单的差别（已安装 → 最新）。 */
-export interface EvidenceManifestDiff {
-  from: string
-  to: string
-  contract_changed: boolean
-  settings_added: string[]
-  settings_removed: string[]
-  /** 同一个键，哪些字段变了（default / options / min / max / apply / scope / type…） */
-  settings_changed: Array<{ key: string; fields: string[] }>
-  features_added: string[]
-  features_removed: string[]
+/** 单选项（如研究设计）的一致程度 */
+export interface EvidenceLabelAgreement {
+  n: number
+  agreed: number
+  /** agreed / n；n 为 0 ⇒ null */
+  agreement: number | null
+  /** Cohen κ（扣掉碰巧一致）；n 为 0 或两边都只用了同一个值 ⇒ null */
+  kappa: number | null
+  /** 出现过的取值（排序） */
+  labels: string[]
 }
 
 // ── 站内文章入库验形（0.2.0 加法）────────────────────────────────────────────────────
@@ -1293,47 +1217,6 @@ export interface EvidenceDataProvenance extends EvidenceProvenance {
   decided_by: EvidenceTrustTier
 }
 
-// ── frame：有方法学意义的「组合」（0.6.0 加法）──────────────────────────────────────
-/** 一个分面键元组下的证据：同结局、同比较、同时点、同单位、同分析口径、同设计、同度量、同方向 */
-export interface EvidenceFrame {
-  /** `synthesisFrameKey` 的键 */
-  key: string
-  facets: Partial<Record<EvidenceFacetId | 'unit' | 'analysis' | 'kind', string>>
-  /** 解析到概念时的显示名 */
-  concept_labels?: Partial<Record<EvidenceFacetId, string>>
-  study_type: string | null
-  metric: EvidenceEffectMetric | null
-  higher_is_better: boolean | null
-  record_ids: string[]
-  works: number
-  studies: number
-  view: EvidenceViewDecision
-  pooling: EvidencePooling | null
-  /** 阻止汇总的原因（`buildSynthesisTable` 的 issues 与数值判据的理由） */
-  blockers: string[]
-  topic_ids: string[]
-  tag_keys: string[]
-}
-export interface EvidenceFrameChange {
-  key: string
-  before: EvidenceFrame | null
-  after: EvidenceFrame
-  changed: Array<'view' | 'pooling' | 'count' | 'blockers'>
-}
-
-/** 「到下一级还差什么」：给标注者看的钩子，不改判据 */
-export interface EvidenceLadderGap {
-  current: EvidenceViewKind
-  /** 把草稿记录加进来之后能到哪一级；没有草稿为 null */
-  with_draft: EvidenceViewKind | null
-  /** 比 with_draft（或 current）更高的紧邻一级；已在最高级为 null */
-  next: EvidenceViewKind | null
-  /** 到 next 还差几条带哪个字段的记录 */
-  missing: Array<{ field: 'direction' | 'n' | 'p_value' | 'value' | 'ci'; count: number }>
-  /** 汇总菱形：数值这边的判定与到 5 项还差几项，不看来源；分面闸另算 */
-  pooling: { allowed: boolean; reason: EvidencePoolingReason; studies: number; need: number } | null
-}
-
 // ── 社区导出（标注平台产、宿主与演示页消费）────────────────────────────────────────────
 export interface EvidenceCommunityExportManifest {
   /** 产出时用的契约版本；读取方只接受同一主次版本 */
@@ -1386,47 +1269,45 @@ export const EVIDENCE_COMMUNITY_EXPORT_ISSUES = ['not_an_object', 'contract_mism
 export type EvidenceCommunityExportIssueCode = (typeof EVIDENCE_COMMUNITY_EXPORT_ISSUES)[number]
 export interface EvidenceCommunityExportIssue { code: EvidenceCommunityExportIssueCode; path: string }
 
-// ── 打标签质量（0.6.2） ─────────────────────────────────────────────────────────
-// 把一组标签建议与人标的标准答案对照。单位是（作品, 标签键）；只评标准答案覆盖到的作品。
-// 分母为 0 的指标是 null，不是 0——「算不出」与「全错」是两回事。
+// ── frame：有方法学意义的「组合」（0.6.0 加法）──────────────────────────────────────
+/** 一个分面键元组下的证据：同结局、同比较、同时点、同单位、同分析口径、同设计、同度量、同方向 */
+export interface EvidenceFrame {
+  /** `synthesisFrameKey` 的键 */
+  key: string
+  facets: Partial<Record<EvidenceFacetId | 'unit' | 'analysis' | 'kind', string>>
+  /** 解析到概念时的显示名 */
+  concept_labels?: Partial<Record<EvidenceFacetId, string>>
+  study_type: string | null
+  metric: EvidenceEffectMetric | null
+  higher_is_better: boolean | null
+  record_ids: string[]
+  works: number
+  studies: number
+  view: EvidenceViewDecision
+  pooling: EvidencePooling | null
+  /** 阻止汇总的原因（`buildSynthesisTable` 的 issues 与数值判据的理由） */
+  blockers: string[]
+  topic_ids: string[]
+  tag_keys: string[]
+}
+export interface EvidenceFrameChange {
+  key: string
+  before: EvidenceFrame | null
+  after: EvidenceFrame
+  changed: Array<'view' | 'pooling' | 'count' | 'blockers'>
+}
 
-/** 一组计数与由它算出的指标 */
-export interface EvidenceQualityScore {
-  /** 标准答案里有、建议里也有 */
-  tp: number
-  /** 建议里有、标准答案里没有 */
-  fp: number
-  /** 标准答案里有、建议里没有 */
-  fn: number
-  /** tp / (tp + fp)；没有任何建议 ⇒ null */
-  precision: number | null
-  /** tp / (tp + fn)；标准答案里没有 ⇒ null */
-  recall: number | null
-  /** 2·tp / (2·tp + fp + fn)；三项全 0 ⇒ null */
-  f1: number | null
-}
-export interface EvidenceTagQuality {
-  /** `gold` 标准答案里的作品数；`predicted` 给了建议的作品数（含标准答案之外的）；`with_predictions` 标准答案里至少有一条建议的作品数 */
-  works: { gold: number; predicted: number; with_predictions: number }
-  /** with_predictions / gold；没有标准答案 ⇒ null */
-  coverage: number | null
-  /** 全部（作品, 标签）对合在一起算 */
-  micro: EvidenceQualityScore
-  /** 标准答案里出现过的标签各算 F1 再取平均；没有这样的标签 ⇒ null */
-  macro_f1: number | null
-  /** 标准答案或建议里出现过的标签，按标准答案里的篇数从多到少 */
-  per_tag: Array<EvidenceQualityScore & { tag_key: string; label: string; support: number }>
-}
-/** 单选项（如研究设计）的一致程度 */
-export interface EvidenceLabelAgreement {
-  n: number
-  agreed: number
-  /** agreed / n；n 为 0 ⇒ null */
-  agreement: number | null
-  /** Cohen κ（扣掉碰巧一致）；n 为 0 或两边都只用了同一个值 ⇒ null */
-  kappa: number | null
-  /** 出现过的取值（排序） */
-  labels: string[]
+/** 「到下一级还差什么」：给标注者看的钩子，不改判据 */
+export interface EvidenceLadderGap {
+  current: EvidenceViewKind
+  /** 把草稿记录加进来之后能到哪一级；没有草稿为 null */
+  with_draft: EvidenceViewKind | null
+  /** 比 with_draft（或 current）更高的紧邻一级；已在最高级为 null */
+  next: EvidenceViewKind | null
+  /** 到 next 还差几条带哪个字段的记录 */
+  missing: Array<{ field: 'direction' | 'n' | 'p_value' | 'value' | 'ci'; count: number }>
+  /** 汇总菱形：数值这边的判定与到 5 项还差几项，不看来源；分面闸另算 */
+  pooling: { allowed: boolean; reason: EvidencePoolingReason; studies: number; need: number } | null
 }
 
 // ── 研究框架（0.6.4 加法）──────────────────────────────────────────────────────────
@@ -1526,4 +1407,123 @@ export interface EvidenceFrameNeighborhood {
   /** 内容上做同一件事（干预与结局都一样）、还没有结果行的原始研究（含种子自己）：下一步该去抽数字的。0.6.7 起不论它在核心还是相近圈（种子是综述时这些试验在相近圈） */
   queue: string[]
   caveats: EvidenceFrameCaveat[]
+}
+
+// ── 插件设置与清单（0.2.0 加法）────────────────────────────────────────────────────
+// 接入方把本引擎当「插件」装进自己的后台：设置页按下面的清单**自动生成**，值存在接入方自己的库里，服务每次请求现读。
+// 新版本加了设置项 ⇒ 接入方同步（升级依赖）后，新条目自动出现在设置页、带着缺省值直接生效；旧值里认不出的键忽略，不报错。
+// 设置只同步**数据**；代码只随依赖升级、构建、测试进来，绝不在运行时从网上取代码执行。
+
+export const EVIDENCE_SETTING_GROUPS = ['binding', 'external', 'cache', 'onsite', 'graph', 'http', 'ledger', 'community'] as const
+export type EvidenceSettingGroup = (typeof EVIDENCE_SETTING_GROUPS)[number]
+
+/** 全部设置项与它们的值类型（键永不改名；废弃的键只标记，不删除）。 */
+export interface EvidenceSettings {
+  'binding.machinePolicy': 'first_hit' | 'exact_only' | 'off'
+  'external.gate': 'onsite_tags_only' | 'any'
+  'external.dailyCreditBudget': number
+  'external.sampleSize': number
+  'external.maxReferenceDois': number
+  'cache.resolveDays': number
+  'cache.bundleDays': number
+  'cache.sampleDays': number
+  'cache.countsDays': number
+  'onsite.label': string
+  'onsite.license': string
+  /** 0.4.0：审阅门槛——`reviewed_only` 时只有接入方标了审阅时间的站内文章才进标签与研究图谱 */
+  'onsite.reviewGate': 'off' | 'reviewed_only'
+  'graph.minSupport': number
+  'graph.maxNodes': number
+  'http.cacheMaxAge': number
+  'http.route.map': boolean
+  'http.route.counts': boolean
+  'http.route.tagCounts': boolean
+  'http.route.tagGraph': boolean
+  'ledger.modelMinConfidence': number
+  'ledger.reviewTier': 'maintainer' | 'editor' | 'contributor'
+  'ledger.apply': 'merge' | 'ledger_only' | 'off'
+  /** 0.6.0：社区标注导出怎么用——`off` 不用；`tags_only` 只把社区标签并进账本（宿主自己 merge）；`tags_and_records` 社区记录也进标签级 / 主题级图谱 */
+  'community.apply': 'off' | 'tags_only' | 'tags_and_records'
+  /** 0.6.0：社区抄录的数字至少要到哪一档核验才计入（`single` 一人抄 · `double` 另一人盲复录一致 · `editor` 编辑层） */
+  'community.minVerification': 'single' | 'double' | 'editor'
+  /** 0.6.0：社区的「没有」「有争议」要不要一起下发（缺省只下发「有」，免得一张反对票删掉作者自己打的标签） */
+  'community.tagStates': 'present_only' | 'with_negative'
+}
+export type EvidenceSettingKey = keyof EvidenceSettings
+
+/** 一个设置项的声明（后台据此渲染表单、验值；文案在词典的 `setting` 一节）。 */
+export interface EvidenceSettingDef {
+  key: EvidenceSettingKey
+  group: EvidenceSettingGroup
+  type: 'enum' | 'integer' | 'boolean' | 'string'
+  default: string | number | boolean
+  /** enum 的可选值 */
+  options?: readonly string[]
+  /** integer 的范围（含端点） */
+  min?: number
+  max?: number
+  /** string 的最大长度 */
+  maxLength?: number
+  unit: 'credits' | 'days' | 'seconds' | 'items' | 'percent' | null
+  /** 从哪个版本起有 */
+  since: string
+  /** `live` 改了下一次请求就生效 · `restart` 要重建服务 */
+  apply: 'live' | 'restart'
+  /** `public` 可以下发到浏览器 · `server` 只在服务端用 */
+  scope: 'server' | 'public'
+}
+
+export const EVIDENCE_SETTING_ISSUES = ['not_an_object', 'unknown_key', 'wrong_type', 'out_of_range', 'not_an_option', 'too_long'] as const
+export type EvidenceSettingIssueCode = (typeof EVIDENCE_SETTING_ISSUES)[number]
+/** 验值问题：值不合法时一律退回缺省值（不抛），并记一条问题给后台显示。 */
+export interface EvidenceSettingIssue { key: string; code: EvidenceSettingIssueCode }
+
+/**
+ * 插件清单（仓根 `scholar-meta.manifest.json`，由构建生成并核对）：接入方的后台可以直接从 GitHub 取最新一份，
+ * 与已安装版本比对（`diffPluginManifests`），在升级之前就看到新版本会多出哪些设置、功能。文案带中英两份。
+ */
+export interface EvidencePluginManifest {
+  manifest_version: 1
+  id: 'scholar-meta'
+  version: string
+  contract_version: string
+  repository: string
+  /** 变更记录在仓里的相对路径 */
+  changelog: string
+  entries: string[]
+  routes: Record<string, string>
+  features: Array<{ id: string; audience: 'reader' | 'author' | 'editor'; route: string | null }>
+  settings: Array<EvidenceSettingDef & { label: Record<string, string>; help: Record<string, string>; option_labels?: Record<string, Record<string, string>> }>
+  /** 要用、但不是设置值的密钥（值只在接入方的环境变量里；后台只显示配没配） */
+  secrets: Array<EvidencePluginSecretDef & { label: Record<string, string>; help: Record<string, string> }>
+}
+
+/**
+ * 插件要用的密钥（0.2.0 加法）。**不是设置值**：不进设置包、不进库、不进表单、不进清单的值——
+ * 清单只说「要哪个、建议放在哪个环境变量」，接入方从自己的环境变量读出来，交给对应的入口（比如 `createOpenAlexClient({ apiKey })`）。
+ */
+export const EVIDENCE_PLUGIN_SECRET_KEYS = ['external.apiKey'] as const
+export type EvidencePluginSecretKey = (typeof EVIDENCE_PLUGIN_SECRET_KEYS)[number]
+export interface EvidencePluginSecretDef {
+  key: EvidencePluginSecretKey
+  /** 建议的环境变量名（接入方可以映射到自己的名字） */
+  env: string
+  /** 不配也能用 ⇒ false */
+  required: boolean
+  /** 交给哪个入口的哪个选项，比如 `scholar-meta/openalex` 的 `apiKey` */
+  entry: string
+  option: string
+}
+
+/** 两份清单的差别（已安装 → 最新）。 */
+export interface EvidenceManifestDiff {
+  from: string
+  to: string
+  contract_changed: boolean
+  settings_added: string[]
+  settings_removed: string[]
+  /** 同一个键，哪些字段变了（default / options / min / max / apply / scope / type…） */
+  settings_changed: Array<{ key: string; fields: string[] }>
+  features_added: string[]
+  features_removed: string[]
 }
