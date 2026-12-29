@@ -27,5 +27,5 @@
 - [P0：仓库洁净与代码可读可改](Repository-readability.md)
 - [交接：换到本地接着做](Handoff.md)
 - [待定事项的决定](Decisions.md)
-- [文刊功能交接（给网站会话）](Publication-integration-handoff.md)
+- [文刊功能交接（给接入方）](Publication-integration-handoff.md)
 - [外部源约定](Provider-contract-matrix.md)

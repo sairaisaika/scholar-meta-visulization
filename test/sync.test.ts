@@ -1,7 +1,7 @@
 /**
  * 同步钩子（接入方靠这些跟上本仓）：
  *   ① 契约版本是合法的版本号，不超过包版本，CHANGELOG 里有这一版的一节；
- *   ② 规则文件在：CONTRIBUTING.md 写着边界，CLAUDE.md 导入它（AI 会话一进仓就读到）。
+ *   ② 规则文件在：CONTRIBUTING.md 写着边界。
  */
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -26,6 +26,5 @@ describe('同步钩子', () => {
   it('② 规则文件', () => {
     expect(existsSync(join(root, 'CONTRIBUTING.md'))).toBe(true)
     expect(read('CONTRIBUTING.md')).toContain('判断标准只有一条')
-    expect(read('CLAUDE.md')).toMatch(/^@CONTRIBUTING\.md$/m)
   })
 })
