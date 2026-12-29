@@ -236,7 +236,7 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
 /** 真人对某个结局位置说出的一份数字（语境加数字），`by` 是说出它的那条断言 */
 export interface RowClaim { by: EvidenceAnnotation; payload: RowPayload }
 /**
- * 这一行里还站得住的说法：每个真人说出、没收回的数字（被挡下的也算），各按他说的那个结局位置；生效的那份另有真人光点认可着的，也算一份。
+ * 这一行里还站得住的说法：每个真人说出、没收回的数字（被挡下的也算），各按他说的那个结局位置；生效的那份另有真人光点认可着的，也算，按点认可的那一刻。
  * 提出的人收回了、或只有模型提过，又没有真人认可的数，没人主张，不在内。
  */
 export function rowClaims({ said, refused, seen, latest, content }: RowHistory, rules: RowRules): RowClaim[] {
@@ -250,7 +250,7 @@ export function rowClaims({ said, refused, seen, latest, content }: RowHistory, 
     const then = isPerson(a) && a.op === 'endorse' && !figures(a) ? seen.get(a) : null
     return !!content && !!then && agrees(content, then, rules)
   }
-  if (content && [...latest.values()].some(backs)) out.push({ by: content, payload: content.payload })
+  if (content) for (const by of [...latest.values()].filter(backs)) out.push({ by, payload: content.payload })
   return out
 }
 

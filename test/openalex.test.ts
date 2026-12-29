@@ -321,6 +321,8 @@ describe('OpenAlex · fetchNodeBundle（四级节点：实体 + 同父兄弟列�
     }
     expect(await kids(page(120, 100), page(120, 0))).toEqual([2, 100, true])
     expect(await kids(page(2, 0))).toEqual([1, undefined, undefined]) // 一个都没拿到 ⇒ null（这次没取到），不是「没有往里的一层」
+    const bare = res(200, { results: [] })
+    expect(await kids(page(120, 100), bare)).toEqual([2, 100, true]) // 后一页没写总数：前一页写过的还算数
     expect(await kids(page(40, 40))).toEqual([1, 40, undefined])
     expect(await kids(page(0, 0))).toEqual([1, 0, undefined])
   })

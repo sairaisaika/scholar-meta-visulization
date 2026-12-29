@@ -728,7 +728,7 @@
           ],
           "visibility": "internal",
           "line": 52,
-          "sha256": "66df0ba2ff4c2a01ad7e2a5f4518ad4e88154085e656576be143deca2715c984"
+          "sha256": "26ae66de861f7c049adcb47ffcdfd5a9c11965be3a21311614dab761d7b4471b"
         },
         {
           "id": "records",
@@ -3788,7 +3788,7 @@
           "role": "implementation",
           "reason": "全部断言种类的裁决（标签 / 分面单选 / 结果行整行原子）",
           "line": 90,
-          "sha256": "944f71ae9f56dfa9129b6d31ea58d012e7182276b941fff2601275a04e70405b"
+          "sha256": "40db04216831139a056410ff6c391bfccb8d5fd88d408152a70d12bf2e5b3275"
         },
         {
           "id": "read",

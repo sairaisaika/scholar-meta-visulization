@@ -422,8 +422,9 @@ export function reconcileRows(
   const side = (r: (typeof rows)[number]) => ({ effect: r.input.effect, direction: r.input.direction })
   const agree = (r: (typeof rows)[number], o: (typeof rows)[number]) =>
     matchReExtraction(side(r), side(o), policy.row.tolerance).match && matchReExtraction(side(o), side(r), policy.row.tolerance).match
-  const claims = claimsBySlot(rows.filter((r) => settledOrWaiting(r.decision) || comparable(r)
-    || (r.decision.state === 'disputed' && !!text(r.input.context.locator))), slot)
+  // 出处逐条看：同一行后来的一份缺出处，抹不掉先前有出处的
+  const claims = claimsBySlot(rows, slot, (r, c) => settledOrWaiting(r.decision)
+    || (['pending', 'disputed'].includes(r.decision.state) && !!text(c.payload.context.locator)))
   for (const g of groups.values()) {
     if (g.length < 2) continue
     // 两两比：容差不传递（甲乙一致、甲丙一致，乙丙可以不一致），只与第一行比的话结论会随顺序变
@@ -455,14 +456,17 @@ export function reconcileRows(
 }
 /** 一个行号上对某个结局位置的一份说法；`by` 为 null：裁决是存过再读回来的，不知道谁何时说的，一律当没回应过 */
 interface SlotClaim { row: EvidenceCommunityDecision; by: EvidenceAnnotation | null; payload: RowInput['input'] }
-/** 把各行的说法按结局位置归拢；那一行自己的编辑回应过的不算 */
-function claimsBySlot(rows: readonly RowInput[], slot: (r: RowInput) => string): Map<string, SlotClaim[]> {
+/** 把各行的说法按结局位置归拢；那一行自己的编辑回应过的不算：写理由重交的管整行，只是重抄的只管他抄的那个位置 */
+function claimsBySlot(
+  rows: readonly RowInput[], slot: (r: RowInput) => string, usable: (r: RowInput, c: Pick<SlotClaim, 'payload'>) => boolean,
+): Map<string, SlotClaim[]> {
   const out = new Map<string, SlotClaim[]>()
   for (const r of rows) {
     const known = COPIES.get(r.decision)
-    const list = known ? known.claims.filter((c) => !answered(c.by, known.settledBy)) : [{ by: null, payload: r.input }]
-    for (const c of list) {
+    const whole = known?.settledBy?.kind === 'row' && !!text(known.settledBy.note)
+    for (const c of known?.claims ?? [{ by: null, payload: r.input }]) {
       const k = slot({ ...r, input: c.payload })
+      if (!usable(r, c) || (c.by && answered(c.by, known?.settledBy ?? null) && (whole || k === slot(r)))) continue
       out.set(k, [...(out.get(k) ?? []), { ...c, row: r.decision }])
     }
   }

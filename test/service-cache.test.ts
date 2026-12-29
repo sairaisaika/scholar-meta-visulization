@@ -135,6 +135,16 @@ describe('服务缓存：没问成之后的退避', () => {
     expect(await read()).toEqual({ partial: true, n: 2 })
   })
   // @spec SMV-SOURCE-022
+  it('两个请求同时进来，一个读到取全的、一个没读到：没读到的那个取回的残缺不记下', async () => {
+    let gets = 0
+    const hostCache = { get: async () => (++gets === 2 ? { partial: false, n: 500 } : null), set: async () => {} }
+    const cached = createCachedRead({ hostCache, clock: () => 0, log: () => {} })
+    let n = 0
+    const read = () => cached('sm1|a', 60, async () => ({ partial: true, n: ++n }), (x: { partial: boolean; n: number }) => !x.partial)
+    expect(await Promise.all([read(), read()])).toEqual([{ partial: true, n: 1 }, { partial: false, n: 500 }])
+    expect(await read()).toEqual({ partial: true, n: 2 })
+  })
+  // @spec SMV-SOURCE-022
   it('取的途中已经读到取全的：晚回来的残缺那份不再记下', async () => {
     const store = createMemoryCache({ now: () => 0 })
     const cached = createCachedRead({ hostCache: store, clock: () => 0, log: () => {} })

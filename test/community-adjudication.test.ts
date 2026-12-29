@@ -922,6 +922,17 @@ describe('编辑回应之后又有新的分歧', () => {
     // 对别的结局说的数字，不算这个位置上的分歧
     const elsewhere = [say(3, c2, -0.72), answer(4), say(5, c3, -0.6, 'sleep'), review(6, c4, 'endorse', O2, -0.6), review(7, c3, 'unsure', O2)]
     expect(first(elsewhere)).toEqual([])
+    // 那边的编辑只抄了别的结局，不算回应了这个位置上的数；写理由重交整行（换过结局）的算
+    const moved = [say(3, c2, -0.72), say(4, c3, -0.6, 'sleep')]
+    expect(first([...moved, review(5, ed2, 'endorse', O2, -0.6)])).toEqual(marked)
+    expect(first([...moved, say(5, ed2, -0.6, 'sleep', 'wrong outcome')])).toEqual([])
+    // 后来的一份缺出处，抹不掉先前有出处的；缺出处的那份自己不拿来比
+    const nowhere = (n: number, value: number) => ann(n, c3, 'row', 'add', O2, { ...input(value, 'o2'), context: { ...input(value, 'o2').context, locator: '' } })
+    expect(first([say(3, c2, -0.72), nowhere(4, -0.42)])).toEqual(marked)
+    // 光点的认可按点的那一刻算：之后别人再提同一个数又收回，不翻出来
+    const again = [say(3, c2, -0.72), review(4, c3, 'endorse', O2), review(5, c4, 'endorse', O2, -0.42), answer(6), say(7, c2, -0.72)]
+    expect(first(again)).toEqual(marked)
+    expect(first([...again, review(8, c2, 'unsure', O2)])).toEqual([])
     // 那边的编辑已经回应过的，这边不再标
     expect(first([say(3, c2, -0.72), say(4, ed2, -0.42, 'ADHD-RS', 'checked')])).toEqual([])
   })

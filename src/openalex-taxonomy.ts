@@ -104,6 +104,7 @@ async function listNodes(
   const nodes: EvidenceTopic[] = []
   let partial = false
   let seen = 0
+  let total = 0 // 各页写过的总数里最大的：后一页没写，前一页的还算数
   for (let page = 1; page <= SIBLING_MAX_PAGES; page++) {
     const list = await getJson(page === 1 ? listPath : `${listPath}&page=${page}`)
     const j = list ? (list.json as { meta?: { count?: unknown }; results?: unknown }) : null
@@ -120,9 +121,10 @@ async function listNodes(
     }
     const count = j.meta?.count
     seen += j.results.length
+    if (typeof count === 'number' && Number.isSafeInteger(count)) total = Math.max(total, count)
     if (j.results.length < SIBLING_PER_PAGE) {
-      if (typeof count === 'number' && Number.isSafeInteger(count) && count > seen) {
-        log(`[evidence.openalex] ${opts.what} ended before the stated total, partial bundle`, { route: routeOf(listPath), page, count })
+      if (total > seen) {
+        log(`[evidence.openalex] ${opts.what} ended before the stated total, partial bundle`, { route: routeOf(listPath), page, count: total })
         partial = true
       }
       break
