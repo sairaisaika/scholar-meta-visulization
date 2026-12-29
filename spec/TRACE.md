@@ -205,9 +205,9 @@
 | SMV-ROW-007 | 同一个位置上两条成立的行数字不同，两条都是争议 | 已实现 | `test/community.test.ts` ×2 |
 | SMV-ROW-008 | 同一个位置上三条数字，不论先后，冲突的结论相同 | 已实现 | `test/community.test.ts` |
 | SMV-ROW-009 | 两条数字的差落在容差边上时，谁先谁后结论都一样 | 已实现 | `test/community.test.ts` |
-| SMV-ROW-010 | 编辑核过一条结果行之后，贡献者再提不同的数字，生效的仍是编辑核过的那份 | 已实现 | `test/community-adjudication.test.ts` ×5 |
+| SMV-ROW-010 | 编辑核过一条结果行之后，贡献者再提不同的数字，生效的仍是编辑核过的那份 | 已实现 | `test/community-adjudication.test.ts` ×6 |
 | SMV-ROW-011 | 两位贡献者对同一行提出不同的数字，不算互相支持 | 已实现 | `test/community-adjudication.test.ts` ×3 |
-| SMV-ROW-012 | 编辑要改已经核过的数字，得自己提交这一行并写理由 | 已实现 | `test/community-adjudication.test.ts` ×8 |
+| SMV-ROW-012 | 编辑要改已经核过的数字，得自己提交这一行并写理由 | 已实现 | `test/community-adjudication.test.ts` ×10 |
 | SMV-ROW-013 | 换一个行号再提，也打不掉编辑核过的数字 | 已实现 | `test/community-adjudication.test.ts` ×2 |
 | SMV-ROW-014 | 以「不认可」提交、附的复录对不上，标出冲突，状态照挑战规则走 | 已实现 | `test/community-adjudication.test.ts` |
 | SMV-ROW-015 | 差恰好等于容差，算一致 | 已实现 | `test/community-adjudication.test.ts`、`test/community.test.ts` |

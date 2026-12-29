@@ -57,6 +57,13 @@ function onlyFillsLocator(held: RowPayload, next: RowPayload, identical: RowRule
   return untouched && !text(held.context?.locator) && text(next.context?.locator) && identical(held, next)
 }
 const newestFirst = (x: { by: EvidenceAnnotation }, y: { by: EvidenceAnnotation }) => (later(x.by, y.by) ? -1 : 1)
+/** 先前认可时附的复录当时对不上、现在与生效的对上了：从这时起算他核过 */
+function caughtUp(now: EvidenceAnnotation, content: RowProposal, seen: RowHistory['seen'], { same }: RowRules): boolean {
+  const own = now.op === 'endorse' ? figures(now) : null
+  const then = seen.get(now)
+  return !!own && !!then && sameSlot(content.payload, then.payload) && same(content.payload, own)
+}
+
 /** 名次高的在前，同层取最新 */
 const byRank = (x: Approval, y: Approval) => x.rank - y.rank || newestFirst(x, y)
 
@@ -108,7 +115,9 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     if (!editorial(a)) return true
     // 对得上又没写理由：算一次认可，生效的仍是原来那份——不然容差以内一次挪一点，数字就悄悄变了
     if (held && !onlyFillsLocator(held.payload, a.payload, rules.identical)) { seen.set(a, held); approve(a, held); return true }
-    const others = [...approvals].filter(([, given]) => given.rank >= rank && !agrees(a, given.content, rules))
+    // 认可的那份与他自己写的数都要对得上新的，这份认可才留着：计票比的就是他自己写的
+    const stands = ({ content, by }: Approval) => agrees(a, content, rules) && rules.same(a.payload, figures(by) ?? content.payload)
+    const others = [...approvals].filter(([, given]) => given.rank >= rank && !stands(given))
     for (const [key] of others) approvals.delete(key)
     if (others.length > 0) replaced.push(others.map(([, given]) => given))
     approve(a, a)
@@ -144,15 +153,13 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     // 没有可退的：先前被挡下的提交重新算
     const waiting = [...refused.values()].sort((x, y) => (later(x, y) ? 1 : -1))
     refused.clear(); waiting.forEach(take)
-    // 编辑先前附的复录当时对不上、现在与生效的对上了：从这时起算他核过
-    const content = current()
-    for (const now of latest.values()) {
-      const own = now.op === 'endorse' && editorial(now) ? figures(now) : null
-      const then = seen.get(now)
-      if (approvals.size === 0 && content && own && then && sameSlot(content.payload, then.payload) && rules.same(content.payload, own)) approve(now, content)
-    }
   }
-  ordered.forEach(take)
+  for (const a of ordered) {
+    take(a)
+    const content = current()
+    const late = [...latest.values()].filter((now) => content && editorial(now) && !approvals.has(actorKey(now.by)) && caughtUp(now, content, seen, rules))
+    for (const now of late) approve(now, content!)
+  }
   const superseded = new Set(replaced.flat().map((given) => given.by).filter((by) => approvals.get(actorKey(by.by))?.by !== by))
   return { latest, content: current(), proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen, refused: [...refused.values()] }
 }
@@ -189,5 +196,7 @@ export function weighRowStance(a: EvidenceAnnotation, { content, proposers, supe
     const unseen = a.op === 'endorse' && a.payload.kind === 'review' && !a.payload.peeked
     return { ...plain, blind: unseen && isPerson(a) && !proposers.has(actorKey(a.by)) }
   }
+  // 认可发出时对得上、后来换了结局：他认的是旧结局，不算票。当时就对不上的仍算反对，换个结局名抹不掉冲突
+  if (then && then !== a && content && !samePlace && rules.same(then.payload, own!)) return { ...plain, counted: false }
   return { ...plain, against: true, conflict: !isPerson(a) ? 'none' : tierRank(a.by.tier) <= rules.quorumRank ? 'contests' : 'noted' }
 }

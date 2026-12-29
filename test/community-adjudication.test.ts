@@ -257,6 +257,35 @@ it('写了理由改数、差在相对容差边上：先前的认可算不算取�
   expect(one([wide(1, ed, 2), wide(2, ed2, 2.01002, 'correction')])).toMatchObject({ ...clean, support: { editor: { add: 2, remove: 0 } } })
 })
 
+// @spec SMV-ROW-010, SMV-ROW-012
+describe('先前的表态与新数字：判取代与计票看同一个数', () => {
+  const wide = (value: number) => ({ ...input(value), effect: { ...input(value).effect, ci_low: 1, ci_high: 3 } })
+  const extracted = (n: number, by: EvidenceTagActor, value: number) =>
+    ann(n, by, 'review', 'endorse', ROW, { kind: 'review', reason: null, re_extraction: { effect: wide(value).effect, direction: null }, peeked: false })
+  it('第二位编辑认可时自己写的数与新数对不上：他那份被取代，不变成反对票', () => {
+    const [first, last] = [ann(1, ed, 'row', 'add', ROW, wide(2)), ann(3, mt, 'row', 'add', ROW, wide(2.01002), 'correction')]
+    const ed3 = person('gh:12', 'editor')
+    for (const second of [ann(2, ed2, 'row', 'add', ROW, wide(1.991)), extracted(2, ed2, 1.991)]) {
+      expect(one([first, second, last])).toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: [], support: { editor: { add: 1, remove: 0 }, maintainer: { add: 1, remove: 0 } } })
+      expect(one([first, second, { ...last, by: ed3 }])).toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: [], support: { editor: { add: 2, remove: 0 } } })
+    }
+  })
+  it('几份复录同时变得对得上：都算核过，维护者那份锁得住；生效的已有别人核过时也一样', () => {
+    const late = [row(1, c1, -0.42), review(2, ed, 'endorse', ROW, -0.24), review(3, mt, 'endorse', ROW, -0.24), row(4, c1, -0.24)]
+    expect(one([...late, row(5, ed2, -0.6, 'reread')])).toMatchObject({ state: 'confirmed', decided_by: 'maintainer', effective_id: 'a04' })
+    const corrected = [row(1, ed, -0.42), review(2, mt, 'endorse', ROW, -0.24), row(3, ed, -0.24, 'my typo')]
+    expect(one([...corrected, row(4, ed2, -0.6, 'reread')])).toMatchObject({ state: 'confirmed', decided_by: 'maintainer', effective_id: 'a03' })
+  })
+})
+
+// @spec SMV-ROW-012
+it('结局与数字一起换：当时对得上的旧复录不再计票；当时就对不上的仍算反对，换个结局名抹不掉冲突', () => {
+  const swap = (by: EvidenceTagActor) => [about(1, by, 'ADHD-RS', -0.42), review(2, c2, 'endorse', ROW, -0.42), about(3, by, 'sleep', -0.24, 'wrong outcome')]
+  expect(one(swap(c1))).toMatchObject({ state: 'pending', effective_id: 'a03', issues: ['needs_re_extraction'], support: { contributor: { add: 1, remove: 0 } } })
+  expect(one(swap(ed))).toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: [], support: { editor: { add: 1, remove: 0 } } })
+  expect(one([about(1, c1, 'ADHD-RS', -0.42), review(2, c2, 'endorse', ROW, -0.6), about(3, c1, 'sleep', -0.42)])).toMatchObject({ state: 'disputed', issues: ['extraction_conflict'] })
+})
+
 // @spec SMV-ROW-012
 it('只补出处的例外不许顺带改数，差在第四位有效数字的 p 值也不行', () => {
   const at = (n: number, by: EvidenceTagActor, p_value: number, locator: string) =>
