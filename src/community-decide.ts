@@ -426,8 +426,9 @@ export function reconcileRows(
   const agree = (r: (typeof rows)[number], o: (typeof rows)[number]) =>
     matchReExtraction(side(r), side(o), policy.row.tolerance).match && matchReExtraction(side(o), side(r), policy.row.tolerance).match
   // 出处逐条看：同一行后来的一份缺出处，抹不掉先前有出处的
-  const claims = claimsBySlot(rows, slot, (r, c) => settledOrWaiting(r.decision)
-    || (['pending', 'disputed'].includes(r.decision.state) && !!text(c.payload.context.locator)))
+  // 整行到现在都没有出处的，已成立或等着复录时照比（与上面分组同一条规矩）
+  const claims = claimsBySlot(rows, slot, (r, c) => text(c.payload.context.locator)
+    ? [...COUNTED, 'pending', 'disputed'].includes(r.decision.state) : settledOrWaiting(r.decision) && !text(r.input.context.locator))
   for (const g of groups.values()) {
     if (g.length < 2) continue
     // 两两比：容差不传递（甲乙一致、甲丙一致，乙丙可以不一致），只与第一行比的话结论会随顺序变

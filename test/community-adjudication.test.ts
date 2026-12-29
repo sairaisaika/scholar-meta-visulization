@@ -937,6 +937,8 @@ describe('编辑回应之后又有新的分歧', () => {
     // 后来的一份缺出处，抹不掉先前有出处的；缺出处的那份自己不拿来比
     const nowhere = (n: number, value: number) => ann(n, c3, 'row', 'add', O2, { ...input(value, 'o2'), context: { ...input(value, 'o2').context, locator: '' } })
     expect(first([say(3, c2, -0.72), nowhere(4, -0.42)])).toEqual(marked)
+    const unsourced = ann(3, c2, 'row', 'add', O2, { ...input(-0.428, 'o2'), context: { ...input(-0.428, 'o2').context, locator: '' } })
+    expect(first([unsourced, review(4, c4, 'endorse', O2), say(5, c2, -0.424)])).toEqual([])
     // 光点的认可按点的那一刻算：之后别人再提同一个数又收回，不翻出来
     const again = [say(3, c2, -0.72), review(4, c3, 'endorse', O2), review(5, c4, 'endorse', O2, -0.42), answer(6), say(7, c2, -0.72)]
     expect(first(again)).toEqual(marked)
