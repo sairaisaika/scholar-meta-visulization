@@ -380,6 +380,12 @@ it('一份独立抄录都没有的行，不拿来与另一行互相印证；数�
   expect(pair(gone('o1', 0), [add(1, c(6), 'o2'), seen(2, c(7), 'row:o2')])).toEqual([['pending', 'single'], ['pending', 'single']])
   // 两边各有一份还在主张的抄录：照旧互相印证
   expect(pair([add(1, c(0), 'o1'), seen(2, c(1), 'row:o1')], [add(1, c(6), 'o2'), seen(2, c(7), 'row:o2')])).toEqual([['accepted', 'double'], ['accepted', 'double']])
+  // 编辑光点认可的是数字对不对，不是又抄了一遍；编辑自己盲抄过的算一份
+  const model1 = add(1, model(), 'o1')
+  expect(pair([model1, review(2, ed, 'endorse', 'row:o1')], [add(1, c(6), 'o2'), seen(2, c(7), 'row:o2')])).toEqual([['confirmed', 'editor'], ['pending', 'single']])
+  expect(pair([model1, review(2, ed, 'endorse', 'row:o1', 2)], [add(1, c(6), 'o2'), seen(2, c(7), 'row:o2')])).toEqual([['confirmed', 'editor'], ['accepted', 'double']])
+  // 模型的数在中间，两边真人抄的彼此超出容差：不互相印证
+  expect(pair([model1, review(2, c(0), 'endorse', 'row:o1', 1.992)], [add(1, c(6), 'o2', 2.008), seen(2, c(7), 'row:o2', 2.008)], 2.008)[1]).toEqual(['pending', 'single'])
   expect(pair(gone('o1', 0), [add(1, c(6), 'o2', 3), seen(2, c(7), 'row:o2', 3)], 3).map((r) => r[0])).toEqual(['disputed', 'disputed'])
 })
 
@@ -395,6 +401,13 @@ it('单位只差大小写也是两个单位（mPa 与 MPa）：旧单位的认�
   expect(rows.map((r) => r.decision.verification)).toEqual(['single', 'single'])
 })
 
+// @spec SMV-ROW-010
+it('编辑改了自己核过的数又收回：他的表态都收回了，没有别人核过，就没有可退的；有别人核过才退回那份', () => {
+  const list = [row(1, ed, 2), row(2, ed, 3, 'reread'), row(3, c1, 4), review(5, ed, 'unsure')]
+  expect(one(list)).toMatchObject({ state: 'pending', effective_id: 'a03' })
+  expect(one([row(1, ed2, 2), ...list.slice(1)])).toMatchObject({ state: 'confirmed', effective_id: 'a01' })
+})
+
 // @spec SMV-ROW-012
 it('以「不认可」附的复录，换了单位后恰好等于新的数：两边都不替他投；同一单位、或没附数字的照旧算反对', () => {
   const unit = (n: number, value: number, u: string, note: string | null = null) =>
@@ -404,6 +417,9 @@ it('以「不认可」附的复录，换了单位后恰好等于新的数：两�
   expect(one([unit(1, 2, 'mPa'), review(2, ed2, 'dispute'), unit(3, 3, 'Pa', 'unit')])).toMatchObject({ state: 'disputed' })
   expect(one([unit(1, 2, 'mPa'), review(2, ed2, 'dispute', ROW, 4), unit(3, 3, 'Pa', 'unit')])).toMatchObject({ state: 'disputed', issues: ['extraction_conflict'] })
   expect(one([unit(1, 3, 'Pa'), review(2, ed2, 'dispute', ROW, 3)])).toMatchObject({ state: 'disputed', issues: [] })
+  // 当时对得上旧的数：他认的数字与反对的理由都是旧单位那份的
+  expect(one([unit(1, 2, 'mPa'), review(2, ed2, 'dispute', ROW, 2), unit(3, 3, 'Pa', 'unit')]))
+    .toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: [], support: { editor: { add: 1, remove: 0 } } })
 })
 
 // @spec SMV-ROW-012
@@ -542,6 +558,16 @@ describe('模型抄的数字不影响人的结论', () => {
     expect(one([...list, { ...peek, payload: { ...peek.payload, peeked: true } as EvidenceAnnotation['payload'] }]))
       .toMatchObject({ state: 'pending', verification: 'single', re_extractions: 0, issues: ['needs_re_extraction'] })
     expect(one([...list, peek])).toMatchObject({ state: 'accepted', verification: 'double', re_extractions: 1 })
+  })
+  it('只有模型提过、或提出的人收回了：两份盲抄各自贴着那个数、彼此却超出容差，是抄录冲突', () => {
+    const near = (n: number, by: EvidenceTagActor, value: number) =>
+      ann(n, by, 'review', 'endorse', ROW, { kind: 'review', reason: null, re_extraction: { effect: { ...input(2).effect, value }, direction: null }, peeked: false })
+    const apart = { state: 'disputed', verification: 'single', re_extractions: 0, issues: ['extraction_conflict'], support: { contributor: { add: 1, remove: 1 } } }
+    expect(one([row(1, model(), 2), near(2, c1, 1.992), near(3, c2, 2.008)])).toMatchObject(apart)
+    expect(one([row(1, c3, 2), review(2, c3, 'unsure'), near(3, c1, 1.992), near(4, c2, 2.008)])).toMatchObject(apart)
+    expect(one([row(1, model(), 2), near(2, c1, 1.992), near(3, c2, 1.995)])).toMatchObject({ state: 'accepted', verification: 'double' })
+    // 编辑核过的，以编辑核过的那份为准
+    expect(one([row(1, model(), 2), review(2, ed, 'endorse'), near(3, c1, 1.992), near(4, c2, 2.008)])).toMatchObject({ state: 'confirmed', issues: [] })
   })
   it('只有模型提过、编辑认可：可以，核的是模型那份；之后真人提不同的数换不掉', () => {
     expect(one([row(1, model(), -0.42), review(2, ed, 'endorse'), row(3, c1, -0.24)])).toMatchObject({ state: 'confirmed', effective_id: 'a01', issues: ['extraction_conflict'] })

@@ -30,6 +30,8 @@ export interface RowHistory {
   content: RowProposal | null
   /** 提出生效那份的是真人、还在主张它；收回了的或模型提的，头一个独立抄出同一个数的人补的是他那一份 */
   vouched: boolean
+  /** 生效那份有编辑层的人核过、还在册 */
+  verified: boolean
   proposers: ReadonlySet<string>
   /** 已被后来的改数取代的认可：不再计票 */
   superseded: ReadonlySet<EvidenceAnnotation>
@@ -42,7 +44,7 @@ export interface RowHistory {
 interface Approval { rank: number; content: RowProposal; by: EvidenceAnnotation; since: EvidenceAnnotation }
 
 /** 这一条里写的数字：提出的那行，或评议附的复录；没有 ⇒ null */
-const figures = ({ payload }: EvidenceAnnotation): RowFigures | null =>
+export const figures = ({ payload }: EvidenceAnnotation): RowFigures | null =>
   (payload?.kind === 'row' ? payload : payload?.kind === 'review' ? payload.re_extraction ?? null : null)
 const isRowProposal = (a: EvidenceAnnotation): a is RowProposal => a.op === 'add' && a.payload?.kind === 'row'
 const SLOT = ['outcome', 'comparison', 'population', 'timepoint', 'unit', 'analysis', 'kind'] as const
@@ -173,7 +175,8 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const superseded = new Set([...approvals.values()].filter((x) => !inForce.has(x)).map((x) => x.by))
   const content = current()
   const vouched = !!content && isPerson(content) && stillClaimed(content, latest, seen, rules)
-  return { latest, content, vouched, proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen, refused: [...refused.values()] }
+  const verified = governing() !== null
+  return { latest, content, vouched, verified, proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen, refused: [...refused.values()] }
 }
 
 /** 一个人最后的表态对生效的那份算什么 */
@@ -191,10 +194,10 @@ export function weighRowStance(a: EvidenceAnnotation, { content, proposers, supe
   const own = figures(a)
   const matches = !!own && !!content && rules.same(content.payload, own)
   if (a.op === 'dispute') {
-    if (own && !matches && isPerson(a)) return { ...plain, conflict: 'noted' }
-    // 他反对的是旧结局那份，新的数又正是他抄出的：两边都不替他投
     const at = seen.get(a)
-    return { ...plain, counted: !(matches && at && !sameSlot(content.payload, at.payload)) }
+    // 换了结局：他抄的数当时对得上旧的，或正好等于新的，两边都不替他投
+    if (own && at && content && !sameSlot(content.payload, at.payload) && (matches || rules.same(at.payload, own))) return { ...plain, counted: false }
+    return own && !matches && isPerson(a) ? { ...plain, conflict: 'noted' } : plain
   }
   if (a.op !== 'add' && a.op !== 'endorse') return plain
   if (superseded.has(a)) return { ...plain, counted: false }
