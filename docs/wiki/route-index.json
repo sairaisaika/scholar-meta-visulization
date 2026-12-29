@@ -3788,7 +3788,7 @@
           "role": "implementation",
           "reason": "全部断言种类的裁决（标签 / 分面单选 / 结果行整行原子）",
           "line": 90,
-          "sha256": "5b8425ba70e81c93476e2f6b7643a2fd2a4ff80ea43786ac56eb135cea5fd5c9"
+          "sha256": "2b7cc4a5b47b22822a5fd31db34235463fd927c605d24c28922d5716d5186dbf"
         },
         {
           "id": "read",
@@ -3823,8 +3823,8 @@
           "needle": "export function presentCommunityWork",
           "role": "consumer",
           "reason": "「这篇现在被说成什么」的人话",
-          "line": 107,
-          "sha256": "4a95b555c1237a656e2ea6745ac705146de52ef92dc65e128f36d14124924c07"
+          "line": 108,
+          "sha256": "f2e1148650255192d9fd8c568dc90458a75ab62d32ce129c9202604797acecc6"
         },
         {
           "id": "latest-per-actor",

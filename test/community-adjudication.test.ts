@@ -235,6 +235,20 @@ describe('换了结局，给旧结局的认可不跟着走', () => {
 })
 
 // @spec SMV-ROW-012
+describe('编辑没写理由、数字一样却换了结局', () => {
+  it('不换、不标冲突，也不当成对旧结局的认可；原先核过的人收回之后才轮到他那份', () => {
+    const list = [about(1, ed, 'ADHD-RS', -0.42), about(2, ed2, 'sleep', -0.42)]
+    expect(one(list)).toMatchObject({ state: 'confirmed', effective_id: 'a01', issues: [], support: { editor: { add: 1, remove: 0 } } })
+    expect(one([...list, review(3, ed, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a02', support: { editor: { add: 1, remove: 0 } } })
+  })
+  it('只有维护者核过旧结局：维护者收回之后，生效的是编辑自己提的那份，不是维护者那份', () => {
+    const list = [about(1, mt, 'ADHD-RS', -0.42), about(2, ed, 'sleep', -0.42)]
+    expect(one(list)).toMatchObject({ decided_by: 'maintainer', effective_id: 'a01' })
+    expect(one([...list, review(3, mt, 'unsure')])).toMatchObject({ state: 'confirmed', decided_by: 'editor', effective_id: 'a02' })
+  })
+})
+
+// @spec SMV-ROW-012
 it('只补出处的例外不许顺带改数，差在第四位有效数字的 p 值也不行', () => {
   const at = (n: number, by: EvidenceTagActor, p_value: number, locator: string) =>
     ann(n, by, 'row', 'add', ROW, { ...input(-0.42), effect: { ...input(-0.42).effect, p_value }, context: { ...input(-0.42).context, locator } })
@@ -254,6 +268,13 @@ it('平台不要求复录时，换行号提的不同数字同样标得出来；�
   const unlocated = [made('o1', -0.42, ed), made('o2', -0.24, ed2, '')]
   reconcileRows(unlocated, LAX)
   expect(unlocated.map((r) => [r.decision.state, r.decision.issues])).toEqual([['confirmed', []], ['pending', ['missing_locator']]])
+  const few = [made('o1', -0.42, ed), made('o2', -0.24, c1, '')] // 票还不够、又缺出处：同样不比
+  reconcileRows(few, LAX)
+  expect(few.map((r) => [r.decision.state, r.decision.issues])).toEqual([['confirmed', []], ['pending', []]])
+  // 票还不够的待定行只拿来找冲突，不算一次独立复录：引擎不知道两行是不是同一个人提的
+  const agree = [made('o1', -0.42, ed), made('o2', -0.42, c1), made('o3', -0.42, c1)]
+  reconcileRows(agree, LAX)
+  expect(agree.map((r) => [r.decision.state, r.decision.verification, r.decision.re_extractions])).toEqual([['confirmed', 'editor', 0], ['pending', 'single', 0], ['pending', 'single', 0]])
 })
 
 // @spec SMV-ROW-013

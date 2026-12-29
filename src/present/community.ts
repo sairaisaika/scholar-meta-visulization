@@ -7,6 +7,7 @@ import { effectDecimals } from '../effect-traits'
 import { formatMessage } from '../messages'
 import type { PresentOptions, Ctx } from './context'
 import { context, joinList, labelOf } from './context'
+import { safeHttpUrl } from '../url'
 import { viewShortName } from './view'
 import type { WorkTagRowView } from './ledger'
 import { quorumText, presentWorkTags } from './ledger'
@@ -46,7 +47,7 @@ export function presentWorkCard(card: EvidenceWorkCard, opts: PresentOptions = {
     mesh_text: card.mesh.length > 0 ? formatMessage(c.m.text.card_mesh, { list: joinList(card.mesh, c) }) : null,
     retracted_text: card.is_retracted ? c.m.text.card_retracted : null,
     open_access: card.is_open_access,
-    oa_url: card.oa_url,
+    oa_url: safeHttpUrl(card.oa_url),
     abstract: card.abstract,
   }
 }
@@ -142,7 +143,7 @@ export interface FrameView {
   can_pool: boolean
 }
 
-/** frame 列表的人话：标题（结局 · 比较 · 时点）、几篇几项几条、能画到哪一级、为什么不能汇总。 */
+/** frame 列表的人话：标题（干预 · 结局 · 比较 · 时点）、几篇几项几条、能画到哪一级、为什么不能汇总。 */
 export function presentFrames(frames: readonly EvidenceFrame[], opts: PresentOptions = {}): FrameView[] {
   const c = context(opts)
   return frames.map((f) => ({
@@ -155,7 +156,9 @@ export function presentFrames(frames: readonly EvidenceFrame[], opts: PresentOpt
   }))
 }
 
-const frameTitle = (f: EvidenceFrame, c: Ctx) => formatMessage(c.m.text.frame_title, {
+/** 解析到干预的写在最前面：只差干预的两格，标题要分得开 */
+const interventionOf = (f: EvidenceFrame) => (f.facets.intervention ? `${f.concept_labels?.intervention ?? f.facets.intervention} · ` : '')
+const frameTitle = (f: EvidenceFrame, c: Ctx) => interventionOf(f) + formatMessage(c.m.text.frame_title, {
   outcome: f.concept_labels?.outcome ?? f.facets.outcome ?? '—', comparison: f.concept_labels?.comparison ?? f.facets.comparison ?? '—',
   timepoint: f.concept_labels?.timepoint ?? f.facets.timepoint ?? '—',
   design: f.study_type ? labelOf(c.m.studyDesign, f.study_type) : '—', metric: f.metric ? labelOf(c.m.metric, f.metric) : '—',

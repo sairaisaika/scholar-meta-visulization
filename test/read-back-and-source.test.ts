@@ -33,6 +33,8 @@ describe('读回：数值范围与问题码', () => {
   it.each([['https://example.org:99999/'], ['https://real.org@evil.example/'], ['javascript:alert(1)']])('名片的全文链接 %s 不交给界面', (oa_url) => {
     const { work } = readWork({ card: { title: 'T', oa_url } })
     expect(work.card!.oa_url).toBeNull()
+    // 旧版存下的分片里还留着原样的链接：显示时再过一遍
+    expect(presentCommunityWork({ ...work, card: { ...work.card!, oa_url } }, { locale: 'zh' }).card!.oa_url).toBeNull()
     expect(readWork({ card: { title: 'T', oa_url: 'https://example.org:8443/a?b=c' } }).work.card!.oa_url).toBe('https://example.org:8443/a?b=c')
   })
   // @spec SMV-HOST-020
@@ -115,6 +117,9 @@ describe('合成表：不认识的度量与分格', () => {
     const table = buildSynthesisTable(ids.map((id) => rec(id)), ids.map((id, i) => on(id, i < 2 ? 'c:intervention/a' : 'c:intervention/b', i < 2 ? 'ITT' : 'itt')))
     expect(table.facets.map((f) => [f.record_ids, f.pooling?.allowed ?? false])).toEqual([[['a', 'b'], false], [['c', 'd', 'e'], false]])
     expect(summarizeFrames(table).map((f) => f.facets.intervention).sort()).toEqual(['c:intervention/a', 'c:intervention/b'])
+    const concepts = [{ id: 'c:intervention/a', facet: 'intervention', label: { en: 'Drug A' }, aliases: [], status: 'active' }] as never
+    const titles = presentFrames(summarizeFrames(table, { concepts }), { locale: 'en' }).map((f) => f.title).sort()
+    expect(titles.map((t) => t.split(' · ')[0])).toEqual(['Drug A', 'c:intervention/b'])
     expect(buildSynthesisTable([rec('a'), rec('b')], [on('a', 'c:intervention/a'), on('b')]).facets).toHaveLength(2)
     expect(buildSynthesisTable([rec('a'), rec('b')], [on('a'), on('b')]).facets).toHaveLength(1)
     expect(JSON.parse(synthesisFrameKey(on('a'), rec('a')))).toHaveLength(10)

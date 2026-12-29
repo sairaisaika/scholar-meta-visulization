@@ -221,10 +221,14 @@ function latestStances({ kind, voices, rowRules }: Standing): Latest {
   return { stances, row: null, claims: kind === 'facet' || kind === 'binding' ? attributeClaims(voices) : null }
 }
 
+/** 被挡下的提交与生效的那份数字一样（只是换了结局又没写理由）：不算抄录冲突 */
+const sameFigures = (a: EvidenceAnnotation, content: RowHistory['content'], rules: RowRules) =>
+  a.payload?.kind === 'row' && !!content && rules.same(content.payload, a.payload)
+
 /** ③ 复录比对：每条最新立场折成 赞成 / 反对 / 不确定。结果行上数字与生效的那份对不上的变反对，并记抄录冲突；说不清算给哪个值的认可不算票。 */
 function compareReExtractions({ stances: latest, row, claims }: Latest, { rowRules }: Standing): Compared {
   const reExtractors = new Set<string>()
-  const found = new Set<Compared['conflict']>(row && row.refused.length > 0 ? ['noted'] : [])
+  const found = new Set<Compared['conflict']>(row && row.refused.some((a) => !sameFigures(a, row.content, rowRules)) ? ['noted'] : [])
   const stances: Stance[] = []
   for (const a of latest.values()) {
     const op: Stance['op'] = a.op === 'add' || a.op === 'endorse' ? 'add' : a.op === 'remove' || a.op === 'dispute' ? 'remove' : 'unsure'
@@ -352,10 +356,12 @@ export function reconcileRows(
       c.kind, r.input.effect?.metric ?? '-',
     ].join('\u0000')
   }
+  const settledOrWaiting = (d: EvidenceCommunityDecision) => COUNTED.includes(d.state) || (d.state === 'pending' && d.issues.includes('needs_re_extraction'))
+  // 只因票数不够而待定的：拿来找冲突，不拿来互相印证（不知道是不是同一个人提的）；缺出处的不比
+  const comparable = (r: (typeof rows)[number]) => r.decision.state === 'pending' && !!text(r.input.context.locator)
   const groups = new Map<string, Array<(typeof rows)[number]>>()
   for (const r of rows) {
-    // 票还不够的待定行也比；缺出处而待定的不比
-    if (!COUNTED.includes(r.decision.state) && !(r.decision.state === 'pending' && !r.decision.issues.includes('missing_locator'))) continue
+    if (!settledOrWaiting(r.decision) && !comparable(r)) continue
     const k = slot(r)
     groups.set(k, [...(groups.get(k) ?? []), r])
   }
@@ -367,7 +373,12 @@ export function reconcileRows(
     const agree = (r: (typeof rows)[number], o: (typeof rows)[number]) =>
       matchReExtraction(side(r), side(o), policy.row.tolerance).match && matchReExtraction(side(o), side(r), policy.row.tolerance).match
     const allAgree = (list: typeof g) => list.every((r, i) => list.slice(i + 1).every((o) => agree(r, o)))
-    if (allAgree(g)) { g.forEach((r) => corroborate(r.decision)); continue }
+    // 互为一次独立复录：只算已成立的与等着复录的
+    const support = (list: typeof g) => {
+      const full = list.filter((r) => settledOrWaiting(r.decision))
+      if (full.length > 1) full.forEach((r) => corroborate(r.decision))
+    }
+    if (allAgree(g)) { support(g); continue }
     const settled = g.filter((r) => r.decision.state === 'confirmed')
     if (settled.length === 0 || !allAgree(settled)) { g.forEach((r) => flag(r.decision, 'competing_value', 'disputed')); continue }
     // 先剔出对不上编辑的低层行，剩下的再照常互相比：多一条对不上的，不改变别的行之间的结论
@@ -375,7 +386,7 @@ export function reconcileRows(
     for (const s of settled) if (rivals.some((r) => !agree(s, r))) flag(s.decision, 'extraction_conflict')
     const rest = g.filter((r) => !rivals.includes(r))
     const restAgree = allAgree(rest)
-    if (restAgree && rest.length > 1) rest.forEach((r) => corroborate(r.decision))
+    if (restAgree) support(rest)
     for (const r of restAgree ? rivals : g.filter((x) => !settled.includes(x))) flag(r.decision, 'competing_value', 'disputed')
   }
 }

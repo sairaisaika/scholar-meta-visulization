@@ -33,7 +33,7 @@ export interface RowHistory {
   superseded: ReadonlySet<EvidenceAnnotation>
   /** 每条表态说的是哪一份：认可看发出时生效的那份（那时还没有人提 ⇒ null）；没写理由、当成认可收下的提交看它认可的那份；自己提的不在里面 */
   seen: ReadonlyMap<EvidenceAnnotation, RowProposal | null>
-  /** 编辑层改数没写理由、被挡下的提交 */
+  /** 编辑层改数（或换结局）没写理由、被挡下的提交 */
   refused: readonly EvidenceAnnotation[]
 }
 interface Approval { rank: number; content: RowProposal; by: EvidenceAnnotation }
@@ -96,15 +96,15 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     // 与同层、更低层已核过的比：更高层的人在场时也一样，免得他一收回，没写理由的数就生效
     const bare = editorial(a) && !text(a.note)
     const top = bare ? governing()?.content : null
-    const held = !bare ? null : top && rules.same(top.payload, a.payload) ? top : (governing(rank) ?? displaced(rank))?.content ?? null
-    if (held && !rules.same(held.payload, a.payload)) return false
+    const agrees = (x: RowProposal) => rules.same(x.payload, a.payload) && sameSlot(x.payload, a.payload)
+    const held = !bare ? null : top && agrees(top) ? top : (governing(rank) ?? displaced(rank))?.content ?? null
+    if (held && !agrees(held)) return false
     proposals.push(a)
     latest.set(actorKey(a.by), a)
     if (!editorial(a)) return true
     // 对得上又没写理由：算一次认可，生效的仍是原来那份——不然容差以内一次挪一点，数字就悄悄变了
     if (held && !onlyFillsLocator(held.payload, a.payload, rules.identical)) { seen.set(a, held); approve(a, held); return true }
-    const moved = (from: RowPayload) => !rules.same(a.payload, from) || !sameSlot(a.payload, from)
-    const others = [...approvals].filter(([, given]) => given.rank >= rank && moved(given.content.payload))
+    const others = [...approvals].filter(([, given]) => given.rank >= rank && !agrees(given.content))
     for (const [key] of others) approvals.delete(key)
     if (others.length > 0) replaced.push(others.map(([, given]) => given))
     approve(a, a)
