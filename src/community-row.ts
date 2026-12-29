@@ -36,7 +36,8 @@ export interface RowHistory {
   /** 编辑层改数（或换结局）没写理由、被挡下的提交 */
   refused: readonly EvidenceAnnotation[]
 }
-interface Approval { rank: number; content: RowProposal; by: EvidenceAnnotation }
+/** `since`：从哪一条起算数——通常就是他那条表态；附的复录后来才对上的，是让它对上的那一条 */
+interface Approval { rank: number; content: RowProposal; by: EvidenceAnnotation; since: EvidenceAnnotation }
 
 /** 这一条里写的数字：提出的那行，或评议附的复录；没有 ⇒ null */
 const figures = ({ payload }: EvidenceAnnotation): RowFigures | null =>
@@ -62,10 +63,10 @@ const stands = ({ content, by }: Approval, next: RowProposal, rules: RowRules) =
   agrees(next, content, rules) && rules.same(next.payload, figures(by) ?? content.payload)
 
 /**
- * `y` 认的那份取代了 `x`：那份是在 `x` 表态之后提的，两者对不上，`y` 的层级又不低于 `x`。认可改成的那份的人与改数的人一样算——
+ * `y` 认的那份取代了 `x`：那份是在 `x` 起算之后提的，两者对不上，`y` 的层级又不低于 `x`。认可改成的那份的人与改数的人一样算——
  * 改数的人收回了，还有人认着，就仍取代着；都收回了，自然退回改之前的样子，与谁先收回无关。
  */
-const overrides = (y: Approval, x: Approval, rules: RowRules) => y.rank <= x.rank && later(y.content, x.by) && !stands(x, y.content, rules)
+const overrides = (y: Approval, x: Approval, rules: RowRules) => y.rank <= x.rank && later(y.content, x.since) && !stands(x, y.content, rules)
 /** 只看名次不小于 `from` 的层（同层与更低）时，还在册、没被取代的认可，最说了算的在前 */
 function standing(approvals: ReadonlyMap<string, Approval>, rules: RowRules, from = 0): Approval[] {
   const all = [...approvals.values()].filter((x) => x.rank >= from)
@@ -80,7 +81,7 @@ function caughtUp(now: EvidenceAnnotation, content: RowProposal, seen: RowHistor
 }
 
 /** 名次高的在前，同层取最新 */
-const byRank = (x: Approval, y: Approval) => x.rank - y.rank || newestFirst(x, y)
+const byRank = (x: Approval, y: Approval) => x.rank - y.rank || (x.since === y.since ? newestFirst(x, y) : newestFirst({ by: x.since }, { by: y.since }))
 
 /** 编辑层没人核过时取哪一份：真人在前、模型在后；比例裁决那一层及以上在前；提出的人还在主张的在前；都一样取最新。 */
 function freshest(
@@ -108,7 +109,8 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const editorial = (a: EvidenceAnnotation) => isPerson(a) && tierRank(a.by.tier) < rules.quorumRank
   const governing = (from = 0) => standing(approvals, rules, from)[0] ?? null
   const current = () => governing()?.content ?? freshest(proposals, latest, seen, rules)
-  const approve = (a: EvidenceAnnotation, content: RowProposal) => approvals.set(actorKey(a.by), { rank: tierRank(a.by.tier), content, by: a })
+  const approve = (a: EvidenceAnnotation, content: RowProposal, since = a) =>
+    approvals.set(actorKey(a.by), { rank: tierRank(a.by.tier), content, by: a, since })
 
   /** 提出一份数字；编辑层改已经核过的数又没写理由 ⇒ 挡下，回 false */
   const propose = (a: RowProposal): boolean => {
@@ -156,7 +158,7 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     take(a)
     const content = current()
     const absent = [...latest.values()].filter((now) => editorial(now) && !approvals.has(actorKey(now.by)))
-    if (content) for (const now of absent) if (caughtUp(now, content, seen, rules)) approve(now, content)
+    if (content) for (const now of absent) if (caughtUp(now, content, seen, rules)) approve(now, content, a)
   }
   const inForce = new Set(standing(approvals, rules))
   const superseded = new Set([...approvals.values()].filter((x) => !inForce.has(x)).map((x) => x.by))

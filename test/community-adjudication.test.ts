@@ -327,6 +327,15 @@ describe('先前的表态与新数字：判取代与计票看同一个数', () =
       expect(one([...list, review(5, mt, 'unsure'), review(6, ed3, 'unsure'), review(7, ed2, 'unsure')])).toMatchObject({ ...both, effective_id: 'a01' })
     }
   })
+  it('后来才对得上的复录从对上那时起算：不被之前的改数取代，改数的人收回后仍算他核过', () => {
+    const add = (n: number, by: EvidenceTagActor, value: number, note: string | null = null) => ann(n, by, 'row', 'add', ROW, wide(value), note)
+    const ed3 = person('gh:12', 'editor')
+    const list = [add(1, ed, 2), extracted(2, ed2, 2.03), add(3, ed, 1.95, 'reread'), add(4, ed3, 2.03, 'reread')]
+    const kept = { state: 'confirmed', effective_id: 'a04', issues: [] }
+    expect(one(list)).toMatchObject({ ...kept, support: { editor: { add: 2, remove: 0 } } })
+    expect(one([...list, review(5, ed3, 'unsure')])).toMatchObject({ ...kept, support: { editor: { add: 1, remove: 0 } } })
+    expect(one([...list, review(5, ed3, 'unsure'), add(6, c1, 2)])).toMatchObject({ state: 'confirmed', effective_id: 'a04' })
+  })
   it('几份复录同时变得对得上：都算核过，维护者那份锁得住；生效的已有别人核过时也一样', () => {
     const late = [row(1, c1, -0.42), review(2, ed, 'endorse', ROW, -0.24), review(3, mt, 'endorse', ROW, -0.24), row(4, c1, -0.24)]
     expect(one([...late, row(5, ed2, -0.6, 'reread')])).toMatchObject({ state: 'confirmed', decided_by: 'maintainer', effective_id: 'a04' })
