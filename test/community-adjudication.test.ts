@@ -298,6 +298,24 @@ describe('先前的表态与新数字：判取代与计票看同一个数', () =
     // 期间有人认可过新的一份：不退
     expect(one([...list, review(4, person('gh:14', 'editor'), 'endorse'), review(5, ed4, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a03' })
   })
+  it('维护者撤回改数：期间编辑提的别的数挡不住，退回原维护者那份；编辑认可过新数也一样，原先只是编辑核过的才挡得住', () => {
+    const mt2 = person('gh:15', 'maintainer')
+    const add = (n: number, by: EvidenceTagActor, value: number, note: string | null = null) => ann(n, by, 'row', 'add', ROW, wide(value), note)
+    const start = [add(1, mt, 2), add(2, mt2, 2.03, 'reread')]
+    const undo = review(5, mt2, 'unsure')
+    const back = { state: 'confirmed', decided_by: 'maintainer', effective_id: 'a01', issues: ['extraction_conflict'] }
+    expect(one([...start, add(3, ed, 1.95, 'reread'), undo])).toMatchObject({ ...back, support: { maintainer: { add: 1, remove: 0 }, editor: { add: 0, remove: 1 } } })
+    expect(one([...start, add(3, ed, 1.95), undo])).toMatchObject(back)
+    expect(one([add(1, mt, 2), review(2, ed2, 'endorse'), add(3, mt2, 2.03, 'reread'), add(4, ed, 1.95, 'reread'), undo])).toMatchObject(back)
+    expect(one([...start, review(3, ed, 'endorse'), undo])).toMatchObject({ ...back, issues: [], support: { maintainer: { add: 1, remove: 0 } } })
+    expect(one([add(1, ed2, 2), start[1]!, review(3, ed, 'endorse'), undo])).toMatchObject({ state: 'confirmed', decided_by: 'editor', effective_id: 'a02' })
+  })
+  it('维护者改数期间，编辑写理由改了先前编辑核过的数：维护者撤回后按编辑改的算；编辑也撤回，才退到最早那份', () => {
+    const add = (n: number, by: EvidenceTagActor, value: number, note: string | null = null) => ann(n, by, 'row', 'add', ROW, wide(value), note)
+    const list = [add(1, ed, 2), add(2, mt, 2.03, 'reread'), add(3, ed2, 1.95, 'reread'), review(4, mt, 'unsure')]
+    expect(one(list)).toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: [], support: { editor: { add: 1, remove: 0 } } })
+    expect(one([...list, review(5, ed2, 'unsure')])).toMatchObject({ state: 'confirmed', effective_id: 'a01', support: { editor: { add: 1, remove: 0 } } })
+  })
   it('几份复录同时变得对得上：都算核过，维护者那份锁得住；生效的已有别人核过时也一样', () => {
     const late = [row(1, c1, -0.42), review(2, ed, 'endorse', ROW, -0.24), review(3, mt, 'endorse', ROW, -0.24), row(4, c1, -0.24)]
     expect(one([...late, row(5, ed2, -0.6, 'reread')])).toMatchObject({ state: 'confirmed', decided_by: 'maintainer', effective_id: 'a04' })
