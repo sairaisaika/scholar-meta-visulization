@@ -365,6 +365,24 @@ it('提出的人收回之后，头一个独立抄出同一个数的人补的是�
   expect(one([row(1, c1, 2), review(3, c2, 'endorse', ROW, 2)])).toMatchObject({ state: 'accepted', verification: 'double', re_extractions: 1 })
 })
 
+// @spec SMV-ROW-011, SMV-ROW-013
+it('一份独立抄录都没有的行，不拿来与另一行互相印证；数字不同照样标争议', () => {
+  const c = (n: number) => person(`gh:2${n}`, 'contributor')
+  const seen = (n: number, by: EvidenceTagActor, s: string, value = 2) => { const a = review(n, by, 'endorse', s, value); return { ...a, payload: { ...a.payload, peeked: true } as EvidenceAnnotation['payload'] } }
+  const add = (n: number, by: EvidenceTagActor, id: string, value = 2) => ann(n, by, 'row', 'add', `row:${id}`, input(value, id))
+  const gone = (id: string, k: number) => [add(1, c(k), id), review(2, c(k), 'unsure', `row:${id}`), seen(3, c(k + 1), `row:${id}`), seen(4, c(k + 2), `row:${id}`)]
+  const pair = (x: EvidenceAnnotation[], y: EvidenceAnnotation[], other = 2) => {
+    const rows = [{ input: input(2, 'o1'), decision: one(x) }, { input: input(other, 'o2'), decision: one(y) }]
+    reconcileRows(rows)
+    return rows.map((r) => [r.decision.state, r.decision.verification])
+  }
+  expect(pair(gone('o1', 0), gone('o2', 3))).toEqual([['pending', 'single'], ['pending', 'single']])
+  expect(pair(gone('o1', 0), [add(1, c(6), 'o2'), seen(2, c(7), 'row:o2')])).toEqual([['pending', 'single'], ['pending', 'single']])
+  // 两边各有一份还在主张的抄录：照旧互相印证
+  expect(pair([add(1, c(0), 'o1'), seen(2, c(1), 'row:o1')], [add(1, c(6), 'o2'), seen(2, c(7), 'row:o2')])).toEqual([['accepted', 'double'], ['accepted', 'double']])
+  expect(pair(gone('o1', 0), [add(1, c(6), 'o2', 3), seen(2, c(7), 'row:o2', 3)], 3).map((r) => r[0])).toEqual(['disputed', 'disputed'])
+})
+
 // @spec SMV-ROW-012, SMV-ROW-013
 it('单位只差大小写也是两个单位（mPa 与 MPa）：旧单位的认可与复录不跟着走，换行号的两行也不拿来互相印证', () => {
   const unit = (n: number, by: EvidenceTagActor, u: string, rowId = 'o1', note: string | null = null) =>
@@ -375,6 +393,17 @@ it('单位只差大小写也是两个单位（mPa 与 MPa）：旧单位的认�
   const rows = [unit(1, c1, 'mPa'), unit(1, c2, 'MPa', 'o2')].map((a) => ({ input: a.payload as ReturnType<typeof input>, decision: resolveAnnotations([a])[0]! }))
   reconcileRows(rows)
   expect(rows.map((r) => r.decision.verification)).toEqual(['single', 'single'])
+})
+
+// @spec SMV-ROW-012
+it('以「不认可」附的复录，换了单位后恰好等于新的数：两边都不替他投；同一单位、或没附数字的照旧算反对', () => {
+  const unit = (n: number, value: number, u: string, note: string | null = null) =>
+    ann(n, ed, 'row', 'add', ROW, { ...input(value), context: { ...input(value).context, unit: u } }, note)
+  expect(one([unit(1, 2, 'mPa'), review(2, ed2, 'dispute', ROW, 3), unit(3, 3, 'Pa', 'unit')]))
+    .toMatchObject({ state: 'confirmed', effective_id: 'a03', issues: [], support: { editor: { add: 1, remove: 0 } } })
+  expect(one([unit(1, 2, 'mPa'), review(2, ed2, 'dispute'), unit(3, 3, 'Pa', 'unit')])).toMatchObject({ state: 'disputed' })
+  expect(one([unit(1, 2, 'mPa'), review(2, ed2, 'dispute', ROW, 4), unit(3, 3, 'Pa', 'unit')])).toMatchObject({ state: 'disputed', issues: ['extraction_conflict'] })
+  expect(one([unit(1, 3, 'Pa'), review(2, ed2, 'dispute', ROW, 3)])).toMatchObject({ state: 'disputed', issues: [] })
 })
 
 // @spec SMV-ROW-012
@@ -506,6 +535,13 @@ describe('模型抄的数字不影响人的结论', () => {
   it('模型的「复录」：对得上不算有人复录过，对不上不标冲突', () => {
     expect(one([row(1, c1, -0.42), review(2, model(), 'endorse', ROW, -0.42)])).toMatchObject({ state: 'pending', re_extractions: 0, issues: ['needs_re_extraction'] })
     expect(one([row(1, c1, -0.42), review(2, model(), 'endorse', ROW, -0.24)])).toMatchObject({ state: 'pending', issues: ['needs_re_extraction'] })
+  })
+  it('只有模型提过：头一个独立抄出同一个数的人是第一份抄录，再来一个才算两人复录', () => {
+    const peek = review(3, c2, 'endorse', ROW, 2)
+    const list = [row(1, model(), 2), review(2, c1, 'endorse', ROW, 2)]
+    expect(one([...list, { ...peek, payload: { ...peek.payload, peeked: true } as EvidenceAnnotation['payload'] }]))
+      .toMatchObject({ state: 'pending', verification: 'single', re_extractions: 0, issues: ['needs_re_extraction'] })
+    expect(one([...list, peek])).toMatchObject({ state: 'accepted', verification: 'double', re_extractions: 1 })
   })
   it('只有模型提过、编辑认可：可以，核的是模型那份；之后真人提不同的数换不掉', () => {
     expect(one([row(1, model(), -0.42), review(2, ed, 'endorse'), row(3, c1, -0.24)])).toMatchObject({ state: 'confirmed', effective_id: 'a01', issues: ['extraction_conflict'] })

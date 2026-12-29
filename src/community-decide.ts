@@ -117,8 +117,8 @@ interface Standing {
 }
 /** 每人最新立场；结果行另有它的来龙去脉，分面与绑定另有每条赞成算给哪个值 */
 interface Latest { stances: ReadonlyMap<string, EvidenceAnnotation>; row: RowHistory | null; claims: ReadonlyMap<EvidenceAnnotation, string | null> | null }
-/** 复录比对的结果；`conflict`：`noted` 只标抄录冲突，`contests` 还会让贡献者层变成有争议 */
-interface Compared { stances: Stance[]; reExtractors: Set<string>; conflict: 'none' | 'noted' | 'contests' }
+/** 复录比对的结果；`conflict`：`noted` 只标抄录冲突，`contests` 还会让贡献者层变成有争议；`uncopied`：生效的数字没有一份算数的独立抄录 */
+interface Compared { stances: Stance[]; reExtractors: Set<string>; uncopied: boolean; conflict: 'none' | 'noted' | 'contests' }
 /** 最高表态层的计票结果 */
 interface Tally {
   /** 算数的人的立场（模型与不算票的认可不在内） */
@@ -136,6 +136,12 @@ interface Tally {
   effective: EvidenceAnnotation | null
 }
 interface Verdict { state: EvidenceCommunityState; quorum: EvidenceCommunityDecision['quorum']; issues: EvidenceCommunityDecision['issues'] }
+
+/**
+ * 数字没有一份算数的独立抄录的行（提出的人收回了或是模型提的，也没人盲抄过）。`reconcileRows` 不拿它们互相印证；
+ * 契约里没有这一项，只在同一次运行里按对象记着——裁决存过再读回来就认不出了，所以两步要接着做。
+ */
+const UNCOPIED = new WeakSet<EvidenceCommunityDecision>()
 
 /** 一个 (作品, subject) 的裁决：六段按这个顺序做——筛资格、每人最新立场、复录比对、计票、定状态、挂问题。哪一段说「不裁决」就整条不出现（null）。 */
 function decideSubject(group: readonly EvidenceAnnotation[], policy: EvidenceCommunityPolicy): EvidenceCommunityDecision | null {
@@ -159,7 +165,7 @@ function decideSubject(group: readonly EvidenceAnnotation[], policy: EvidenceCom
     .filter((s) => s.op === 'remove' && s.a.payload.kind === 'review' && text(s.a.payload.reason))
     .map((s) => (s.a.payload as { reason: string }).reason.trim().slice(0, 200)))].slice(0, 10)
   const first = group[0]!
-  return {
+  const decision: EvidenceCommunityDecision = {
     work_id: first.work_id,
     subject: first.subject,
     kind,
@@ -184,6 +190,8 @@ function decideSubject(group: readonly EvidenceAnnotation[], policy: EvidenceCom
     last_changed: group.map((a) => a.at).sort().at(-1) ?? first.at,
     reasons,
   }
+  if (compared.uncopied && verification === 'single') UNCOPIED.add(decision)
+  return decision
 }
 
 /**
@@ -242,9 +250,10 @@ function compareReExtractions({ stances: latest, row, claims }: Latest, { rowRul
       stances.push({ op, a, counted: !claims || op !== 'add' || claim !== null, claim })
     }
   }
-  // 提出的人已经收回：头一个独立抄出的补他那一份，不算第二份
+  const uncopied = !!row && !row.vouched && reExtractors.size === 0
+  // 提出的人已经收回，或是模型提的：头一个独立抄出的算第一份，不算第二份
   if (row && !row.vouched) for (const first of [...reExtractors].slice(0, 1)) reExtractors.delete(first)
-  return { stances, reExtractors, conflict: found.has('contests') ? 'contests' : found.has('noted') ? 'noted' : 'none' }
+  return { stances, reExtractors, uncopied, conflict: found.has('contests') ? 'contests' : found.has('noted') ? 'noted' : 'none' }
 }
 
 /** ④ 计票：各层赞成 / 反对各几票；只看有人明确表态的最高一层，那一层的赞成、反对、不确定各几个。没有人明确表态 ⇒ null。 */
@@ -375,9 +384,9 @@ export function reconcileRows(
     const agree = (r: (typeof rows)[number], o: (typeof rows)[number]) =>
       matchReExtraction(side(r), side(o), policy.row.tolerance).match && matchReExtraction(side(o), side(r), policy.row.tolerance).match
     const allAgree = (list: typeof g) => list.every((r, i) => list.slice(i + 1).every((o) => agree(r, o)))
-    // 互为一次独立复录：只算已成立的与等着复录的
+    // 互为一次独立复录：只算已成立的与等着复录的，而且各自至少有一份独立抄录
     const support = (list: typeof g) => {
-      const full = list.filter((r) => settledOrWaiting(r.decision))
+      const full = list.filter((r) => settledOrWaiting(r.decision) && !UNCOPIED.has(r.decision))
       if (full.length > 1) full.forEach((r) => corroborate(r.decision))
     }
     if (allAgree(g)) { support(g); continue }

@@ -28,7 +28,7 @@ export interface RowHistory {
   latest: Map<string, EvidenceAnnotation>
   /** 生效的那一份 */
   content: RowProposal | null
-  /** 提出生效那份的人还在主张它；收回了的，头一个独立抄出同一个数的人补的是他那一份 */
+  /** 提出生效那份的是真人、还在主张它；收回了的或模型提的，头一个独立抄出同一个数的人补的是他那一份 */
   vouched: boolean
   proposers: ReadonlySet<string>
   /** 已被后来的改数取代的认可：不再计票 */
@@ -172,7 +172,7 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   const inForce = new Set(standing(approvals, rules))
   const superseded = new Set([...approvals.values()].filter((x) => !inForce.has(x)).map((x) => x.by))
   const content = current()
-  const vouched = !!content && stillClaimed(content, latest, seen, rules)
+  const vouched = !!content && isPerson(content) && stillClaimed(content, latest, seen, rules)
   return { latest, content, vouched, proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen, refused: [...refused.values()] }
 }
 
@@ -190,7 +190,12 @@ export function weighRowStance(a: EvidenceAnnotation, { content, proposers, supe
   const plain: RowVerdict = { against: false, counted: true, conflict: 'none', blind: false }
   const own = figures(a)
   const matches = !!own && !!content && rules.same(content.payload, own)
-  if (a.op === 'dispute') return own && !matches && isPerson(a) ? { ...plain, conflict: 'noted' } : plain
+  if (a.op === 'dispute') {
+    if (own && !matches && isPerson(a)) return { ...plain, conflict: 'noted' }
+    // 他反对的是旧结局那份，新的数又正是他抄出的：两边都不替他投
+    const at = seen.get(a)
+    return { ...plain, counted: !(matches && at && !sameSlot(content.payload, at.payload)) }
+  }
   if (a.op !== 'add' && a.op !== 'endorse') return plain
   if (superseded.has(a)) return { ...plain, counted: false }
   if (!own && a.op === 'add') return plain
