@@ -117,8 +117,8 @@ interface Standing {
 }
 /** 每人最新立场；结果行另有它的来龙去脉，分面与绑定另有每条赞成算给哪个值 */
 interface Latest { stances: ReadonlyMap<string, EvidenceAnnotation>; row: RowHistory | null; claims: ReadonlyMap<EvidenceAnnotation, string | null> | null }
-/** 复录比对的结果；`conflict`：`noted` 只标抄录冲突，`contests` 还会让贡献者层变成有争议；`copy`：生效的数字没人主张时，拿来算第一份抄录的那份（一份都没有 ⇒ null） */
-interface Compared { stances: Stance[]; reExtractors: Set<string>; copy: RowFigures | null | undefined; conflict: 'none' | 'noted' | 'contests' }
+/** 复录比对的结果；`conflict`：`noted` 只标抄录冲突，`contests` 还会让贡献者层变成有争议；`copies`：见 `COPIES` */
+interface Compared { stances: Stance[]; reExtractors: Set<string>; copies: Copies; conflict: 'none' | 'noted' | 'contests' }
 /** 最高表态层的计票结果 */
 interface Tally {
   /** 算数的人的立场（模型与不算票的认可不在内） */
@@ -137,11 +137,13 @@ interface Tally {
 }
 interface Verdict { state: EvidenceCommunityState; quorum: EvidenceCommunityDecision['quorum']; issues: EvidenceCommunityDecision['issues'] }
 
+/** 一行上算数的盲抄；`none`：生效的数字没人主张（提出的人收回了，或是模型提的）、也没人盲抄过，等于一份独立抄录都没有 */
+interface Copies { blind: readonly RowFigures[]; none: boolean }
 /**
- * 生效的数字没人主张（提出的人收回了，或是模型提的）的行：真正有人独立抄出的那份，一份都没有 ⇒ null。`reconcileRows` 按它判能不能互相印证。
+ * 每条结果行裁决背后的独立抄录。`reconcileRows` 按它判能不能互相印证。
  * 契约里没有这一项，只在同一次运行里按对象记着——裁决存过再读回来就认不出了，所以两步要接着做。
  */
-const COPIES = new WeakMap<EvidenceCommunityDecision, RowFigures | null>()
+const COPIES = new WeakMap<EvidenceCommunityDecision, Copies>()
 
 /** 一个 (作品, subject) 的裁决：六段按这个顺序做——筛资格、每人最新立场、复录比对、计票、定状态、挂问题。哪一段说「不裁决」就整条不出现（null）。 */
 function decideSubject(group: readonly EvidenceAnnotation[], policy: EvidenceCommunityPolicy): EvidenceCommunityDecision | null {
@@ -190,7 +192,7 @@ function decideSubject(group: readonly EvidenceAnnotation[], policy: EvidenceCom
     last_changed: group.map((a) => a.at).sort().at(-1) ?? first.at,
     reasons,
   }
-  if (compared.copy !== undefined) COPIES.set(decision, compared.copy)
+  if (kind === 'row') COPIES.set(decision, compared.copies)
   return decision
 }
 
@@ -235,19 +237,18 @@ const sameFigures = (a: EvidenceAnnotation, content: RowHistory['content'], rule
 
 /**
  * 提出的人已经收回，或是模型提的：最早的一份盲抄算第一份抄录，不算第二份，别人的盲抄除了与生效的数比，还要与它比——各自贴着那个没人主张的数、
- * 彼此却对不上的，后抄的算反对（编辑核过的以编辑那份为准，不另算）。会改 `stances`、`reExtractors` 与 `found`；回第一份抄录，没有 ⇒ null。
+ * 彼此却对不上的，后抄的算反对（编辑核过的以编辑那份为准，不另算）。会改 `stances`、`reExtractors` 与 `found`。
  */
-function firstCopy(stances: Stance[], reExtractors: Set<string>, row: RowHistory, { same }: RowRules, found: Set<Compared['conflict']>): RowFigures | null {
+function firstCopy(stances: Stance[], reExtractors: Set<string>, row: RowHistory, { same }: RowRules, found: Set<Compared['conflict']>): void {
   const blind = stances.filter((s) => reExtractors.has(actorKey(s.a.by))).sort((x, y) => (later(x.a, y.a) ? 1 : -1))
   const base = blind[0] ? figures(blind[0].a) : null
-  if (!blind[0] || !base) return null
+  if (!blind[0] || !base) return
   reExtractors.delete(actorKey(blind[0].a.by))
   for (const s of blind.slice(1)) {
     if (same(base, figures(s.a)!)) continue
     reExtractors.delete(actorKey(s.a.by))
     if (!row.verified) { s.op = 'remove'; found.add('contests') }
   }
-  return base
 }
 
 /** ③ 复录比对：每条最新立场折成 赞成 / 反对 / 不确定。结果行上数字与生效的那份对不上的变反对，并记抄录冲突；说不清算给哪个值的认可不算票。 */
@@ -267,8 +268,10 @@ function compareReExtractions({ stances: latest, row, claims }: Latest, { rowRul
       stances.push({ op, a, counted: !claims || op !== 'add' || claim !== null, claim })
     }
   }
-  const copy = row && !row.vouched ? firstCopy(stances, reExtractors, row, rowRules, found) : undefined
-  return { stances, reExtractors, copy, conflict: found.has('contests') ? 'contests' : found.has('noted') ? 'noted' : 'none' }
+  const blind = stances.filter((s) => reExtractors.has(actorKey(s.a.by))).map((s) => figures(s.a)!)
+  const copies: Copies = { blind, none: !!row && !row.vouched && blind.length === 0 }
+  if (row && !row.vouched) firstCopy(stances, reExtractors, row, rowRules, found)
+  return { stances, reExtractors, copies, conflict: found.has('contests') ? 'contests' : found.has('noted') ? 'noted' : 'none' }
 }
 
 /** ④ 计票：各层赞成 / 反对各几票；只看有人明确表态的最高一层，那一层的赞成、反对、不确定各几个。没有人明确表态 ⇒ null。 */
@@ -399,11 +402,12 @@ export function reconcileRows(
     const agree = (r: (typeof rows)[number], o: (typeof rows)[number]) =>
       matchReExtraction(side(r), side(o), policy.row.tolerance).match && matchReExtraction(side(o), side(r), policy.row.tolerance).match
     const allAgree = (list: typeof g) => list.every((r, i) => list.slice(i + 1).every((o) => agree(r, o)))
-    // 互为一次独立复录：只算已成立的与等着复录的，而且各自至少有一份独立抄录；每份抄录与每一行生效的数都要两两对得上
+    // 互为一次独立复录：只算已成立的与等着复录的，而且各自至少有一份独立抄录；这一行的每份抄录与生效的数，同那一行的逐个都要对得上
+    const withCopies = (r: (typeof rows)[number]) => [r, ...(COPIES.get(r.decision)?.blind ?? []).map((own) => ({ ...r, input: { ...r.input, ...own } }))]
     const support = (list: typeof g) => {
-      const full = list.filter((r) => settledOrWaiting(r.decision) && COPIES.get(r.decision) !== null)
-      const copied = full.flatMap((r) => { const own = COPIES.get(r.decision); return own ? [r, { ...r, input: { ...r.input, ...own } }] : [r] })
-      if (full.length > 1 && allAgree(copied)) full.forEach((r) => corroborate(r.decision))
+      const full = list.filter((r) => settledOrWaiting(r.decision) && !COPIES.get(r.decision)?.none)
+      const backed = full.filter((r) => full.some((o) => o !== r && withCopies(r).every((x) => withCopies(o).every((y) => agree(x, y)))))
+      backed.forEach((r) => corroborate(r.decision))
     }
     if (allAgree(g)) { support(g); continue }
     const settled = g.filter((r) => r.decision.state === 'confirmed')

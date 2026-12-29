@@ -397,6 +397,27 @@ it('一份独立抄录都没有的行，不拿来与另一行互相印证；数�
   }
   expect(across(2.016)).toEqual([['pending', 'single'], ['pending', 'single']])
   expect(across(2.009)).toEqual([['accepted', 'double'], ['accepted', 'double']])
+  // 有几份抄录就逐份比，不只比头一份；多出来的第三行对不上，不连累另外两行
+  const at = (n: number, by: EvidenceTagActor, id: string, value: number, op: 'add' | 'blind' | 'peek') => {
+    const effect = { ...input(2).effect, value }
+    return op === 'add' ? ann(n, by, 'row', 'add', `row:${id}`, { ...input(2, id), effect })
+      : ann(n, by, 'review', 'endorse', `row:${id}`, { kind: 'review', reason: null, re_extraction: { effect, direction: null }, peeked: op === 'peek' })
+  }
+  const settle = (...sets: Array<[string, number, EvidenceAnnotation[]]>) => {
+    const rows = sets.map(([id, value, list]) => ({ input: { ...input(2, id), effect: { ...input(2).effect, value } }, decision: one(list) }))
+    reconcileRows(rows)
+    return rows.map((r) => r.decision.verification)
+  }
+  const plain = (id: string, k: number, value = 2): [string, number, EvidenceAnnotation[]] => [id, value, [at(1, c(k), id, value, 'add'), at(2, c(k + 1), id, value, 'peek')]]
+  const wideCopy = (copy: number): [string, number, EvidenceAnnotation[]] => ['o2', 2.008, [at(1, c(6), 'o2', 2.008, 'add'), at(2, c(7), 'o2', copy, 'blind')]]
+  const byModel: [string, number, EvidenceAnnotation[]] = ['o2', 2.008, [at(1, model(), 'o2', 2.008, 'add'), at(2, c(6), 'o2', 2.008, 'blind'), at(3, c(7), 'o2', 2.016, 'blind')]]
+  expect(settle(plain('o1', 0), wideCopy(2.016))).toEqual(['single', 'double'])
+  expect(settle(plain('o1', 0), byModel)).toEqual(['single', 'double'])
+  // 同一行里两份抄录各自贴着提出的数、分在两边：不影响它与别的行印证
+  const spread: typeof byModel = ['o2', 2, [at(1, c(6), 'o2', 2, 'add'), at(2, c(7), 'o2', 1.995, 'blind'), at(3, c(8), 'o2', 2.007, 'blind')]]
+  expect(settle(plain('o1', 0), spread)).toEqual(['double', 'double'])
+  expect(settle(plain('o1', 0), wideCopy(2.009))).toEqual(['double', 'double'])
+  expect(settle(plain('o1', 0), wideCopy(2.016), plain('o3', 3))).toEqual(['double', 'double', 'double'])
   expect(pair(gone('o1', 0), [add(1, c(6), 'o2', 3), seen(2, c(7), 'row:o2', 3)], 3).map((r) => r[0])).toEqual(['disputed', 'disputed'])
 })
 
