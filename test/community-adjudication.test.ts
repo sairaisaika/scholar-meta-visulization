@@ -249,6 +249,15 @@ describe('编辑没写理由、数字一样却换了结局', () => {
 })
 
 // @spec SMV-ROW-012
+it('写了理由改数、差在相对容差边上：先前的认可算不算取代，以新的那份为准比，与计票同一个方向', () => {
+  const wide = (n: number, by: EvidenceTagActor, value: number, note: string | null = null) =>
+    ann(n, by, 'row', 'add', ROW, { ...input(value), effect: { ...input(value).effect, ci_low: 1, ci_high: 3 } }, note)
+  const clean = { state: 'confirmed', effective_id: 'a02', issues: [] }
+  expect(one([wide(1, ed, 2.01002), wide(2, ed2, 2, 'correction')])).toMatchObject({ ...clean, support: { editor: { add: 1, remove: 0 } } })
+  expect(one([wide(1, ed, 2), wide(2, ed2, 2.01002, 'correction')])).toMatchObject({ ...clean, support: { editor: { add: 2, remove: 0 } } })
+})
+
+// @spec SMV-ROW-012
 it('只补出处的例外不许顺带改数，差在第四位有效数字的 p 值也不行', () => {
   const at = (n: number, by: EvidenceTagActor, p_value: number, locator: string) =>
     ann(n, by, 'row', 'add', ROW, { ...input(-0.42), effect: { ...input(-0.42).effect, p_value }, context: { ...input(-0.42).context, locator } })

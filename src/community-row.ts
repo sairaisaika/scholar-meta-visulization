@@ -46,6 +46,11 @@ const SLOT = ['outcome', 'comparison', 'population', 'timepoint', 'unit', 'analy
 /** 两份说的是同一个结局位置（不计大小写与空白）：给旧位置的认可，换了位置就不算 */
 const sameSlot = (a: RowPayload, b: RowPayload) =>
   SLOT.every((f) => (normalizeTag(a.context?.[f]) ?? a.context?.[f] ?? null) === (normalizeTag(b.context?.[f]) ?? b.context?.[f] ?? null))
+/**
+ * 数字与结局位置都对得上。相对容差按第一个数算，所以谁当基准有讲究：`basis` 给生效的那份——判旧认可有没有被取代时是新的那份，
+ * 与计票同一个方向；反过来比，差在容差边上的一对会从「被取代」变成「反对」。
+ */
+const agrees = (basis: RowProposal, other: RowProposal, { same }: RowRules) => same(basis.payload, other.payload) && sameSlot(basis.payload, other.payload)
 /** 只补了原来空着的出处：数字与决定归在哪一格的语境都一个不差 */
 function onlyFillsLocator(held: RowPayload, next: RowPayload, identical: RowRules['identical']): boolean {
   const untouched = SLOT.every((f) => held.context?.[f] === next.context?.[f])
@@ -96,15 +101,14 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
     // 与同层、更低层已核过的比：更高层的人在场时也一样，免得他一收回，没写理由的数就生效
     const bare = editorial(a) && !text(a.note)
     const top = bare ? governing()?.content : null
-    const agrees = (x: RowProposal) => rules.same(x.payload, a.payload) && sameSlot(x.payload, a.payload)
-    const held = !bare ? null : top && agrees(top) ? top : (governing(rank) ?? displaced(rank))?.content ?? null
-    if (held && !agrees(held)) return false
+    const held = !bare ? null : top && agrees(top, a, rules) ? top : (governing(rank) ?? displaced(rank))?.content ?? null
+    if (held && !agrees(held, a, rules)) return false
     proposals.push(a)
     latest.set(actorKey(a.by), a)
     if (!editorial(a)) return true
     // 对得上又没写理由：算一次认可，生效的仍是原来那份——不然容差以内一次挪一点，数字就悄悄变了
     if (held && !onlyFillsLocator(held.payload, a.payload, rules.identical)) { seen.set(a, held); approve(a, held); return true }
-    const others = [...approvals].filter(([, given]) => given.rank >= rank && !agrees(given.content))
+    const others = [...approvals].filter(([, given]) => given.rank >= rank && !agrees(a, given.content, rules))
     for (const [key] of others) approvals.delete(key)
     if (others.length > 0) replaced.push(others.map(([, given]) => given))
     approve(a, a)
