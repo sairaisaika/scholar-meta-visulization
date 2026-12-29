@@ -13,7 +13,7 @@ import { normalizeTag } from './tags'
 import type { SynthesisContext } from './synthesis'
 import { actorKey, keepLatest, later } from './latest-per-actor'
 import { attributeClaims, fallbackValue, proposalBehind, tagText } from './community-claim'
-import { followRow, weighRowStance, type RowHistory, type RowRules } from './community-row'
+import { followRow, slotText, weighRowStance, type RowHistory, type RowRules } from './community-row'
 import { COUNTED, isPerson, text, tierRank } from './community-shared'
 
 /** 缺省参数（平台配置随导出下发时以导出里的为准）。 */
@@ -242,6 +242,8 @@ function compareReExtractions({ stances: latest, row, claims }: Latest, { rowRul
       stances.push({ op, a, counted: !claims || op !== 'add' || claim !== null, claim })
     }
   }
+  // 提出的人已经收回：头一个独立抄出的补他那一份，不算第二份
+  if (row && !row.vouched) for (const first of [...reExtractors].slice(0, 1)) reExtractors.delete(first)
   return { stances, reExtractors, conflict: found.has('contests') ? 'contests' : found.has('noted') ? 'noted' : 'none' }
 }
 
@@ -352,7 +354,7 @@ export function reconcileRows(
   const slot = (r: (typeof rows)[number]) => {
     const c = r.input.context
     return [
-      r.decision.work_id, ...[c.outcome, c.comparison, c.population, c.timepoint, c.unit, c.analysis].map((x) => normalizeTag(x) ?? x),
+      r.decision.work_id, ...(['outcome', 'comparison', 'population', 'timepoint', 'unit', 'analysis'] as const).map((f) => slotText(f, c[f])),
       c.kind, r.input.effect?.metric ?? '-',
     ].join('\u0000')
   }

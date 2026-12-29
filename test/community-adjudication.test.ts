@@ -355,6 +355,28 @@ it('结局与数字一起换：当时对得上的旧复录不再计票；当时�
     .toMatchObject({ state: 'pending', issues: ['needs_re_extraction'], support: { contributor: { add: 1, remove: 0 } } })
 })
 
+// @spec SMV-ROW-011
+it('提出的人收回之后，头一个独立抄出同一个数的人补的是他那一份，不算两人复录；再来一个才算', () => {
+  const peeked = { ...review(4, c3, 'endorse', ROW, 2), payload: { ...review(4, c3, 'endorse', ROW, 2).payload, peeked: true } as EvidenceAnnotation['payload'] }
+  const list = [row(1, c1, 2), review(2, c1, 'unsure'), review(3, c2, 'endorse', ROW, 2), peeked]
+  expect(one(list)).toMatchObject({ state: 'pending', verification: 'single', re_extractions: 0, issues: ['needs_re_extraction'] })
+  expect(one([...list, review(5, c4, 'endorse', ROW, 2)])).toMatchObject({ verification: 'double', re_extractions: 1 })
+  // 没收回的照旧
+  expect(one([row(1, c1, 2), review(3, c2, 'endorse', ROW, 2)])).toMatchObject({ state: 'accepted', verification: 'double', re_extractions: 1 })
+})
+
+// @spec SMV-ROW-012, SMV-ROW-013
+it('单位只差大小写也是两个单位（mPa 与 MPa）：旧单位的认可与复录不跟着走，换行号的两行也不拿来互相印证', () => {
+  const unit = (n: number, by: EvidenceTagActor, u: string, rowId = 'o1', note: string | null = null) =>
+    ann(n, by, 'row', 'add', `row:${rowId}`, { ...input(2, rowId), context: { ...input(2, rowId).context, unit: u } }, note)
+  expect(one([unit(1, ed, 'mPa'), review(2, c2, 'endorse', ROW, 2), unit(3, ed2, 'MPa', 'o1', 'unit')]))
+    .toMatchObject({ state: 'confirmed', effective_id: 'a03', support: { editor: { add: 1, remove: 0 } } })
+  expect(one([unit(1, ed, 'mPa'), unit(3, ed2, ' mPa  ', 'o1', 'tidy')])).toMatchObject({ support: { editor: { add: 2, remove: 0 } } })
+  const rows = [unit(1, c1, 'mPa'), unit(1, c2, 'MPa', 'o2')].map((a) => ({ input: a.payload as ReturnType<typeof input>, decision: resolveAnnotations([a])[0]! }))
+  reconcileRows(rows)
+  expect(rows.map((r) => r.decision.verification)).toEqual(['single', 'single'])
+})
+
 // @spec SMV-ROW-012
 it('只补出处的例外不许顺带改数，差在第四位有效数字的 p 值也不行', () => {
   const at = (n: number, by: EvidenceTagActor, p_value: number, locator: string) =>

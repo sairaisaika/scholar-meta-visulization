@@ -28,6 +28,8 @@ export interface RowHistory {
   latest: Map<string, EvidenceAnnotation>
   /** 生效的那一份 */
   content: RowProposal | null
+  /** 提出生效那份的人还在主张它；收回了的，头一个独立抄出同一个数的人补的是他那一份 */
+  vouched: boolean
   proposers: ReadonlySet<string>
   /** 已被后来的改数取代的认可：不再计票 */
   superseded: ReadonlySet<EvidenceAnnotation>
@@ -44,9 +46,14 @@ const figures = ({ payload }: EvidenceAnnotation): RowFigures | null =>
   (payload?.kind === 'row' ? payload : payload?.kind === 'review' ? payload.re_extraction ?? null : null)
 const isRowProposal = (a: EvidenceAnnotation): a is RowProposal => a.op === 'add' && a.payload?.kind === 'row'
 const SLOT = ['outcome', 'comparison', 'population', 'timepoint', 'unit', 'analysis', 'kind'] as const
-/** 两份说的是同一个结局位置（不计大小写与空白）：给旧位置的认可，换了位置就不算 */
+/** 语境的一项拿来比「是不是同一个结局位置」时的写法：不计空白与大小写；单位只去空白——`mPa` 与 `MPa` 是两个单位，与合成表分格一致 */
+export const slotText = (field: string, v: string | null | undefined): string | null => {
+  if (typeof v !== 'string') return v ?? null
+  return field === 'unit' ? v.trim().replace(/\s+/g, ' ') : normalizeTag(v) ?? v
+}
+/** 两份说的是同一个结局位置（不计空白；除单位外不计大小写）：给旧位置的认可，换了位置就不算 */
 const sameSlot = (a: RowPayload, b: RowPayload) =>
-  SLOT.every((f) => (normalizeTag(a.context?.[f]) ?? a.context?.[f] ?? null) === (normalizeTag(b.context?.[f]) ?? b.context?.[f] ?? null))
+  SLOT.every((f) => slotText(f, a.context?.[f]) === slotText(f, b.context?.[f]))
 /**
  * 数字与结局位置都对得上。相对容差按第一个数算，所以谁当基准有讲究：`basis` 给生效的那份——判旧认可有没有被取代时是新的那份，
  * 与计票同一个方向；反过来比，差在容差边上的一对会从「被取代」变成「反对」。
@@ -83,19 +90,21 @@ function caughtUp(now: EvidenceAnnotation, content: RowProposal, seen: RowHistor
 /** 名次高的在前，同层取最新 */
 const byRank = (x: Approval, y: Approval) => x.rank - y.rank || (x.since === y.since ? newestFirst(x, y) : newestFirst({ by: x.since }, { by: y.since }))
 
+/** 提出 `p` 的人还在主张它没有 */
+function stillClaimed(p: RowProposal, latest: ReadonlyMap<string, EvidenceAnnotation>, seen: RowHistory['seen'], { same }: RowRules): boolean {
+  const now = latest.get(actorKey(p.by))
+  if (now === p) return true
+  if (!now || now.op !== 'endorse') return false
+  // 改口认可了：他那时看到的（附了复录就看复录的数）还是自己这一份，才算还在主张
+  const then = seen.get(now)
+  return !!then && sameSlot(p.payload, then.payload) && same(p.payload, figures(now) ?? then.payload)
+}
+
 /** 编辑层没人核过时取哪一份：真人在前、模型在后；比例裁决那一层及以上在前；提出的人还在主张的在前；都一样取最新。 */
 function freshest(
-  proposals: readonly RowProposal[], latest: ReadonlyMap<string, EvidenceAnnotation>, seen: RowHistory['seen'], { quorumRank, same }: RowRules,
+  proposals: readonly RowProposal[], latest: ReadonlyMap<string, EvidenceAnnotation>, seen: RowHistory['seen'], rules: RowRules,
 ): RowProposal | null {
-  const stillClaimed = (p: RowProposal) => {
-    const now = latest.get(actorKey(p.by))
-    if (now === p) return true
-    if (!now || now.op !== 'endorse') return false
-    // 改口认可了：他那时看到的（附了复录就看复录的数）还是自己这一份，才算还在主张
-    const then = seen.get(now)
-    return !!then && sameSlot(p.payload, then.payload) && same(p.payload, figures(now) ?? then.payload)
-  }
-  const order = (p: RowProposal) => (isPerson(p) ? (tierRank(p.by.tier) <= quorumRank ? 0 : 2) : 4) + (stillClaimed(p) ? 0 : 1)
+  const order = (p: RowProposal) => (isPerson(p) ? (tierRank(p.by.tier) <= rules.quorumRank ? 0 : 2) : 4) + (stillClaimed(p, latest, seen, rules) ? 0 : 1)
   return proposals.map((p) => ({ by: p, order: order(p) })).sort((x, y) => x.order - y.order || newestFirst(x, y))[0]?.by ?? null
 }
 
@@ -162,7 +171,9 @@ export function followRow(ordered: readonly EvidenceAnnotation[], rules: RowRule
   }
   const inForce = new Set(standing(approvals, rules))
   const superseded = new Set([...approvals.values()].filter((x) => !inForce.has(x)).map((x) => x.by))
-  return { latest, content: current(), proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen, refused: [...refused.values()] }
+  const content = current()
+  const vouched = !!content && stillClaimed(content, latest, seen, rules)
+  return { latest, content, vouched, proposers: new Set(proposals.map((p) => actorKey(p.by))), superseded, seen, refused: [...refused.values()] }
 }
 
 /** 一个人最后的表态对生效的那份算什么 */
